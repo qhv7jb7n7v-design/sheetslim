@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "ci/**"]  # ci/…: a branch tried on the machines of the CI before main takes it
   pull_request:
 
 permissions:
