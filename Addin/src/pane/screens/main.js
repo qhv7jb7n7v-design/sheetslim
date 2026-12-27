@@ -1,6 +1,7 @@
-// The page in Excel: Office.js, the words and the pane put together. `client` (the core) and `show` come from other cards
-// (D1, H6); without `client`, «Check» says that the check could not be loaded.
+// The page in Excel: Office.js, the words and the pane put together. `client` (the core) comes from the build
+// (D1); without it, «Check» says that the check could not be loaded.
 import { describeBook } from '../book-reader.js';
+import { showPlace } from '../navigate.js';
 import { languageOf, STRINGS, wording } from '../strings.js';
 import { PAGE } from './health.js';
 import { isSaved, openPage, readGate, readHost, readTheme } from './host.js';
@@ -36,7 +37,7 @@ export function open({ Office, Excel, document }, {
     const { name, extension } = await describe();
     return { name, extension, isSaved: isSaved(Office) };
   };
-  const jobs = { gate: () => readGate(Excel), page: async () => openPage(Office, PAGE), ...services };
+  const jobs = { gate: () => readGate(Excel), page: async () => openPage(Office, PAGE), show: (job) => showPlace(job.place, { excel: Excel }), ...services };
   if (client) {
     const own = makeServices({ Office, Excel, document, language: words.language, template: STRINGS[words.language]['panel.copy.fileName'], client, storage });
     for (const [name, service] of Object.entries(own)) jobs[name] ??= service;

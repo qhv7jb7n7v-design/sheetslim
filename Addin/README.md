@@ -18,6 +18,7 @@
 | `manifest.dev.xml` | пробное описание «SheetSlim (dev)»: всегда `https://localhost:3000`. Свой `Id`, может стоять рядом с рабочим |
 | `manifest.template.xml` | образец, из которого сделаны оба. Править его, а не их |
 | `icons/` | значки, сделаны из значка приложения: `tools/make-icons.sh` |
+| `office-allowlist.json` | что панель может спросить у Excel; новое имя – решение, а не формальность. Проверка: `Tools/check-addin.sh` |
 | `tools/` | сервер, установка, проверки |
 | `tools/d0/` | набор для пробы на Windows |
 

@@ -1,0 +1,144 @@
+{
+  "about": [
+    "What the pane may ask of Excel and of the page: design 9.1, section 9; ADR-0016. Checked by Tools/check-addin.sh.",
+    "files: only these hold objects of Excel. `excel`: names of Office.js after a dot; `loads`: what `load` may ask for; `own`: fields of the pane itself; `changes`: the only calls that change the workbook or listen to it, word for word, and how many times each stands there; `sets`: the same words for a Set or a Map; `writes`: fields that are written; `except`: what is forbidden elsewhere.",
+    "A new name of Office.js here is a decision, not a formality: does it change the workbook, does it carry something out of it?"
+  ],
+  "language": [
+    "abort", "aborted", "addEventListener", "assign", "buffer", "byteLength", "byteOffset", "catch", "charCodeAt", "code",
+    "data", "digest", "entries", "every", "exec", "filter", "finally", "find", "first", "flatMap", "freeze", "get", "has",
+    "includes", "index", "isArray", "isInteger", "isSafeInteger", "isView", "join", "keys", "last", "length", "map", "max",
+    "message", "min", "of", "padStart", "pop", "push", "race", "reduce", "removeEventListener", "replace", "replaceAll", "set",
+    "signal", "size", "slice", "some", "sort", "split", "start", "stringify", "subtle", "test", "then", "toLowerCase",
+    "toUpperCase"
+  ],
+  "writes": ["checked", "disabled", "download", "hidden", "href", "onerror", "onmessage", "onmessageerror", "textContent"],
+  "changing": ["add", "clear", "delete"],
+  "never": {
+    "anywhere": [
+      "eval", "Function", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection", "SharedWorker",
+      "importScripts", "fetch", "Worker", "DOMParser"
+    ],
+    "afterDot": [
+      "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "srcdoc", "write", "writeln", "sendBeacon",
+      "save", "close", "calculate", "breakLinks", "unprotect", "protect", "settings", "bindings", "customXmlParts",
+      "createWorkbook", "insertWorksheetsFromBase64", "setSelectedDataAsync", "insert", "copyFrom", "moveTo", "replaceAllAsync",
+      "autoFill", "autofitRows", "autofitColumns", "merge", "unmerge", "setDirty", "addAsync", "setAsync", "saveAsync",
+      "refreshAll"
+    ]
+  },
+  "policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://officeapis.public.onecdn.static.microsoft; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src blob:; base-uri 'none'; form-action 'none'",
+  "scripts": ["https://officeapis.public.onecdn.static.microsoft/1/office.js", "screens/main.js"],
+  "files": {
+    "src/pane/book-reader.js": {
+      "excel": [
+        "Compressed", "Excel", "FileType", "Office", "closeAsync", "context", "document", "error", "getFileAsync",
+        "getSliceAsync", "load", "name", "run", "sliceCount", "status", "sync", "url", "value", "workbook"
+      ],
+      "loads": ["name"],
+      "own": [],
+      "writes": ["data"],
+      "sets": ["seen.add(print)"],
+      "except": ["[]="]
+    },
+    "src/pane/navigate.js": {
+      "excel": [
+        "Excel", "activate", "address", "getItemOrNullObject", "getRange", "isNullObject", "load", "select", "sync",
+        "visibility", "workbook", "worksheets"
+      ],
+      "loads": ["visibility"],
+      "own": ["sheet", "code"]
+    },
+    "src/pane/heal-guard.js": {
+      "excel": [
+        "autoSave", "borders", "builtIn", "code", "color", "context", "fill", "font", "format", "getIsActiveCollabSession",
+        "getItem", "getRange", "getSpecialCellsOrNullObject", "id", "isDirty", "isNullObject", "isReadOnly", "isSetSupported",
+        "items", "load", "name", "names", "previouslySaved", "protected", "protection", "readOnly", "remove", "requirements",
+        "rowHeight", "rowHidden", "run", "scope", "style", "styles", "sync", "value", "visibility", "visible", "workbook",
+        "worksheets"
+      ],
+      "loads": [
+        "autoSave", "bold", "color", "isDirty", "italic", "items/builtIn", "items/formula", "items/id", "items/name",
+        "items/scope", "items/style", "items/visibility", "items/visible", "name", "previouslySaved", "protected", "readOnly",
+        "rowHeight", "rowHidden", "size", "style", "underline"
+      ],
+      "own": [
+        "areas", "read", "book", "bottom", "isDoubtful", "isHopeless", "isLocked", "isShared", "left", "right", "rows", "sheet",
+        "sheets", "top", "treatments", "values"
+      ],
+      "changes": {
+        "add(async(event)=>{this.#hear(event);})": 1
+      },
+      "sets": ["seen.add(key)"]
+    },
+    "src/pane/heal.js": {
+      "excel": [
+        "Excel", "Office", "builtIn", "getItem", "getItemOrNullObject", "isNullObject", "load", "name", "names", "scope",
+        "styles", "visible", "workbook", "worksheets"
+      ],
+      "loads": ["builtIn", "formula", "name", "scope", "visible"],
+      "own": [
+        "blob", "book", "canHeal", "change", "client", "compare", "end", "examine", "excel", "expectNothing", "expectOwn",
+        "explain", "extension", "gate", "hasOneUndo", "heal", "id", "isHidden", "isHopeless", "isLocked", "isReadOnly",
+        "isSteady", "language", "limit", "listOf", "lists", "look", "mark", "needsScreen", "notRemoved", "offered", "office",
+        "onStage", "range", "read", "removed", "report", "result", "rows", "run", "sheet", "sheets", "silenceMs", "since",
+        "step", "stop", "tasks", "values"
+      ],
+      "changes": {
+        "item.delete()": 1,
+        "style.delete()": 1,
+        "asked.range.clear('RemoveHyperlinks')": 1
+      },
+      "sets": ["working.add(excel)", "working.delete(excel)"]
+    },
+    "src/pane/screens/host.js": {
+      "excel": [
+        "Excel", "Mac", "Office", "PlatformType", "autoSave", "bodyBackgroundColor", "context", "document",
+        "getIsActiveCollabSession", "isDarkTheme", "isDirty", "isSetSupported", "load", "officeTheme", "openBrowserWindow",
+        "platform", "previouslySaved", "readOnly", "requirements", "run", "sync", "ui", "url", "value"
+      ],
+      "loads": ["autoSave", "isDirty", "previouslySaved", "readOnly"],
+      "own": []
+    },
+    "src/pane/screens/main.js": {
+      "excel": ["Excel", "Office", "context", "displayLanguage", "onReady"],
+      "loads": [],
+      "own": [
+        "check", "defaultView", "documentElement", "getElementById", "language", "localStorage", "place", "removeAttribute",
+        "send", "setAttribute"
+      ],
+      "writes": ["check"],
+      "except": ["[]="]
+    },
+    "src/pane/screens/services.js": {
+      "excel": ["Excel", "Office", "context", "focus", "run", "sync", "workbook"],
+      "loads": [],
+      "own": [
+        "URL", "before", "blob", "book", "check", "dispose", "done", "examine", "extension", "getHours", "getItem", "getMinutes",
+        "name", "offer", "offered", "removeItem", "result", "setBook", "setItem", "stage", "tasks", "total"
+      ]
+    },
+    "src/pane/core-client.js": {
+      "writes": ["timer"],
+      "except": ["[]=", "fetch", "Worker"]
+    },
+    "src/pane/state.js": {
+      "writes": ["count", "doubt", "extension", "lines", "opening", "over", "warnings"],
+      "except": ["[]="]
+    },
+    "src/pane/screens/health.js": {
+      "addresses": ["https://", "https://github.com/qhv7jb7n7v-design/sheetslim/releases"]
+    },
+    "src/worker/main.js": {
+      "except": [".call"]
+    },
+    "src/worker/memfs.js": {
+      "writes": ["length"],
+      "except": ["[]=", "write"]
+    },
+    "src/worker/wasi.js": {
+      "writes": ["position", "proc_exit"],
+      "except": ["[]=", "write"]
+    }
+  }
+}
