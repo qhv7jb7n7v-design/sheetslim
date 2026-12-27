@@ -41,8 +41,11 @@ for (const { file, site } of MANIFESTS) {
   test(`${file}: rights, addresses, references, lengths`, () => {
     const text = manifest(file);
     if (spawnSync("xmllint", ["--version"]).status === 0) execFileSync("xmllint", ["--noout", join(addin, file)]);
-    assert.deepEqual(all(text, /<Permissions>([^<]*)</g), ["ReadAllDocument"]);
-    assert.doesNotMatch(text, /@[A-Z]+@|Excel Optimizer|AutoShowTaskpaneWithDocument/);
+    assert.deepEqual(all(text, /<Permissions>([^<]*)</g), ["ReadWriteDocument"]);
+    // Below this the panel cannot even go to a cell. Healing asks for 1.14 when it runs (design 9.1, section 7).
+    assert.deepEqual(all(text, /<Sets DefaultMinVersion="([^"]*)">\s*<Set Name="ExcelApi"\/>\s*<\/Sets>/g), ["1.7"]);
+    assert.ok(text.indexOf("</Hosts>") < text.indexOf("<Requirements>") && text.indexOf("</Requirements>") < text.indexOf("<DefaultSettings>"));
+    assert.doesNotMatch(text, /@[A-Z]+@|Excel Optimizer|AutoShowTaskpaneWithDocument|(не меняет|does not change)/);
 
     const links = all(text, /"(https?:\/\/[^"]*)"/g).filter((link) => !link.startsWith("http://"));
     const own = links.filter((link) => link.startsWith(site + "/"));
@@ -104,7 +107,7 @@ test("install, install again, another address, remove", () => {
   const target = join(wef, "sheetslim-manifest.xml");
   const first = install(home);
   assert.equal(first.status, 0, first.output);
-  for (const part of [target, MANIFESTS[0].id, "ReadAllDocument", `${MANIFESTS[0].site}/index.html`]) {
+  for (const part of [target, MANIFESTS[0].id, "ReadWriteDocument", `${MANIFESTS[0].site}/index.html`]) {
     assert.ok(first.output.includes(part), part);
   }
   assert.equal(readFileSync(target, "utf8"), manifest("manifest.xml"));

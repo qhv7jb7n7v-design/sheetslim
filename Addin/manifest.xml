@@ -10,8 +10,8 @@
   <ProviderName>SheetSlim</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="SheetSlim"/>
-  <Description DefaultValue="Shows what an Excel workbook does not need and what is worth correcting. Does not change the workbook.">
-    <Override Locale="ru-RU" Value="Показывает, что в книге Excel лишнего и что стоит исправить. Книгу не меняет."/>
+  <Description DefaultValue="Shows the health of the open workbook. When you press the button, removes the unused names, styles and empty rows you ticked.">
+    <Override Locale="ru-RU" Value="Показывает здоровье открытой книги. По кнопке убирает из неё отмеченное вами: неиспользуемые имена, стили и пустые строки."/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/icons/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/icons/icon-64.png"/>
@@ -19,10 +19,15 @@
   <Hosts>
     <Host Name="Workbook"/>
   </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.7">
+      <Set Name="ExcelApi"/>
+    </Sets>
+  </Requirements>
   <DefaultSettings>
     <SourceLocation DefaultValue="https://localhost:3000/index.html"/>
   </DefaultSettings>
-  <Permissions>ReadAllDocument</Permissions>
+  <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>
       <Host xsi:type="Workbook">
@@ -86,8 +91,8 @@
         <bt:String id="SheetSlim.Name" DefaultValue="SheetSlim"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="SheetSlim.Tip" DefaultValue="Check this workbook: what it does not need and what is worth correcting. The panel does not change the workbook.">
-          <bt:Override Locale="ru-RU" Value="Проверить эту книгу: что в ней лишнего и что стоит исправить. Панель книгу не меняет."/>
+        <bt:String id="SheetSlim.Tip" DefaultValue="Check this workbook and clean it up. Nothing is removed until you press the button.">
+          <bt:Override Locale="ru-RU" Value="Проверить эту книгу и убрать из неё лишнее. Пока вы не нажмёте кнопку, ничего не убирается."/>
         </bt:String>
       </bt:LongStrings>
     </Resources>
