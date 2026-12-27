@@ -196,6 +196,21 @@ private func laughs(_ body: String) -> String {
         #expect(failure(Array(xml.utf8)) == nil)
     }
 
+    /// A namespace URI that is not a valid URI is no error (Power Pivot writes such), and it hides no other: neither
+    /// what follows the root nor, after a hundred of them, a prefix without a declaration.
+    @Test func anInvalidNamespaceURIHidesNoError() {
+        let invalid = "xmlns:q=\"http://x y\""
+        #expect(failure(Array("<a \(invalid)/>".utf8)) == nil)
+        let many = String(repeating: "<b \(invalid)/>", count: 120)
+        #expect(failure(Array("<a>\(many)</a>".utf8)) == nil)
+        for broken in ["<a \(invalid)/><b/>", "<a \(invalid)></a>text", "<a>\(many)<p:c/></a>"] {
+            guard case .xml = failure(Array(broken.utf8)) else {
+                Issue.record("expected an XML error: \(broken.prefix(60))")
+                continue
+            }
+        }
+    }
+
     /// A reader that ignores cancellation is still bounded by the limits.
     @Test func stopsOnCancellationFalseIsBounded() async {
         let task = Task { () -> (errors: [PartReadError?], seconds: Double) in

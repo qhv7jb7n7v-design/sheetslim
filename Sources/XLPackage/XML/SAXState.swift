@@ -450,6 +450,7 @@ final class SAXState {
             // A namespace URI that is not a valid absolute URI leaves the document well formed, and Excel
             // writes such URIs itself (Power Pivot, non-ASCII table names).
             if error.pointee.code == XML_WAR_NS_URI.rawValue || error.pointee.code == XML_WAR_NS_URI_RELATIVE.rawValue {
+                if let context = SAXState.state(raw).context { xloptTakeBackError(context) }
                 return
             }
             let state = SAXState.state(raw)
