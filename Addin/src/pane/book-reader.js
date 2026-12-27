@@ -5,10 +5,11 @@
 export const SLICE_BYTES = 4 << 20;
 
 /**
- * The largest export the pane takes, in bytes. The only place these numbers live: card A8 measures them in Excel, the
- * aim of the design is 120 MB for a check and 60 MB for a clean-up. Decimal, as the sizes on the screen.
+ * The largest export the pane takes, in bytes: what Excel hands over, not the file on the disk. The only place these
+ * numbers live. The most that was measured: a workbook of 20 MB came as 24 149 882 bytes and went through twice
+ * (probe A1). Card A8 measures more; the aim of the design is 120 MB for a check and 60 MB for a clean-up.
  */
-export const BOOK_LIMITS = Object.freeze({ check: 20_000_000, heal: 20_000_000 });
+export const BOOK_LIMITS = Object.freeze({ check: 25_000_000, heal: 25_000_000 });
 
 const SILENCE_MS = 60_000;
 const CLOSE_MS = 5_000;
