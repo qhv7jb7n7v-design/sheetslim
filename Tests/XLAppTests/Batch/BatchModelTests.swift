@@ -5,6 +5,7 @@ import XLCore
 @testable import XLApp
 
 /// The queue, the choice and the result of the batch (design 8.1).
+/// CI runs the suite apart from the busy ones (`CLOCK_TESTS` in `ci.yml`).
 @MainActor @Suite(.timeLimit(.minutes(10))) struct BatchModelTests {
     typealias Bench = BatchBench
 

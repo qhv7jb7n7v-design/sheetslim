@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 90  # the tests alone took 55 min on a slow runner (26.12.2026); the app and release builds follow
     env:
       HEAVY_TESTS: "HeavyNamesTests|CombinationTests"
-      CLOCK_TESTS: "AnalyzerLoadTests|LinearTime|RepairClockTests"
+      CLOCK_TESTS: "AnalyzerLoadTests|LinearTime|RepairClockTests|BatchModelTests|BatchModelEndTests|BatchDeskTests"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Toolchain
@@ -37,6 +37,8 @@ jobs:
         run: swift build
       # Three steps, every test in at least one of them: the tests that look at the clock do not share the
       # runner with the ones that keep it busy for minutes (23.12.2026: 204 s for a test that takes 3 s alone on a Mac).
+      # The suites of the batch are here for their hundreds of steps on the main thread: beside the others each step
+      # waits its turn (27.12.2026: 23 min for a test that takes 0.01 s alone).
       - name: Test
         run: Tools/test.sh --skip "$HEAVY_TESTS" --skip "$CLOCK_TESTS"
         env:
