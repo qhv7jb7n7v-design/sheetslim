@@ -1,14 +1,20 @@
 // The only file of the pane that changes the open workbook, by three calls: `NamedItem.delete`, `Style.delete` and
 // `Range.clear('RemoveHyperlinks')` (design 9.1, sections 1 and 5 to 7; ADR-0016).
 //
-// What is touched is in two lists at once: what the person ticked and what the core names in the workbook as it is now.
+// The lists go by the lines of the screen. `tasks`, `offered` and the answer of `listOf` are arrays of `{id, tasks}`:
+//   [{ id: 'names', tasks: { names: [{ name, sheet, isHidden }], styles: [], rows: [] } }, { id: 'plain', tasks: … }, …]
+// `id` is any word of the caller, the same in all three; `tasks` has only the ticked lines, `offered` and `listOf` all of
+// them. An item is touched only if it stands in the same line, a ticked one, of the list the core makes of the workbook as
+// it is now. An item that has moved to another line, or any other difference between `offered` and `listOf` of the new
+// report, ends in `refused` / `changed`. The result speaks of items without lines: `kept` and `unknown` are plain `Tasks`.
+//
 // Styles go last, after a clean comparison, because nothing brings them back. Excel keeps what was done before an error,
 // so every item is accounted for: gone, left or not known.
 import { copyAdvice } from './backup.js';
 import { BOOK_LIMITS, readBook } from './book-reader.js';
 import {
-  Edits, ExcelError, askRows, countOf, healSupport, inBoth, inExcel, isLive, isNothing, knownName, nameLook, noTasks, sameTasks,
-  takeLists, tasksOf, whatChanged,
+  Edits, ExcelError, allOf, askRows, countOf, healSupport, inBoth, inExcel, isLive, isNothing, knownName, linesOf, nameLook, noTasks,
+  sameLines, takeLists, whatChanged,
 } from './heal-guard.js';
 
 const BATCH = 500;
@@ -32,6 +38,7 @@ class Refusal extends Error {
 
 /**
  * @typedef {{names: {name: string, sheet?: string | null, isHidden: boolean}[], styles: string[], rows: {sheet: string, first: number, last: number}[]}} Tasks
+ * @typedef {{id: string, tasks: Tasks}[]} Lines
  * @typedef {object} CopyQuestion
  * @property {Blob} blob the workbook as it is now, for `Backup.setBook`
  * @property {ReturnType<typeof copyAdvice>} advice which screen; `reason` is never `none`
@@ -42,9 +49,9 @@ class Refusal extends Error {
  * Cleans up the open workbook. Never throws because of Excel, the core or the workbook: the result says what happened.
  *
  * @param {object} options
- * @param {Tasks} options.tasks what the person ticked
- * @param {Tasks} options.offered everything the list on the screen had, ticked or not
- * @param {(report: object) => Tasks} [options.listOf] what of a new report the screen would show; must be the way
+ * @param {Lines} options.tasks what the person ticked
+ * @param {Lines} options.offered everything the list on the screen had, ticked or not
+ * @param {(report: object) => Lines} [options.listOf] what of a new report the screen would show; must be the way
  *   `offered` was made
  * @param {import('./core-client.js').CoreClient} options.client
  * @param {string | null} options.extension
@@ -63,13 +70,18 @@ class Refusal extends Error {
  * @property {'refused' | 'done' | 'partly' | 'stopped' | 'different' | 'unchecked'} outcome
  *   - `refused`: nothing was touched, see `reason`;
  *   - `done`: all that was ticked is gone, nothing else is different;
- *   - `partly`: the same, but some of it is left (`kept`); `detail`: `refused` or `error`;
- *   - `stopped`: the same, the rest was not begun; `detail`: `person`, `editing`, `live`, `protected`, `otherBook`, `readOnly`;
- *   - `different`: something else is different, nothing was touched after that was seen;
- *   - `unchecked`: something was touched and could not be compared
+ *   - `partly`: nothing else is different, but some of it is left (`kept`). `detail`: `refused`, Excel did not give it
+ *     away; `changed`, the pane left it alone because it is not what it was; `error`, Excel or the core broke off;
+ *   - `stopped`: nothing else is different, the rest was not done. `detail`: `person`, `editing`, `live`, `protected`,
+ *     `otherBook`, `readOnly`: the styles were not begun. `editingLate`: a part of the styles is gone. `undone`: something
+ *     that went is back, most likely by an undo, and the styles were not begun; `undoneLate`: the same, styles are gone;
+ *   - `different`: something else is different, nothing was touched after that was seen. `detail`: `early`, no style was
+ *     touched; `late`, some are gone;
+ *   - `unchecked`: something was touched and could not be compared; `removed` and `unknown` are the word of the pane alone
  * @property {'readOnly' | 'old' | 'editing' | 'changed' | 'cancelled' | 'busy' | 'failed' | null} reason of `refused`:
- *   `changed` comes with the new `report` and its workbook in `before`; `failed` with `error`; `busy`: Excel takes no request, or a clean-up is running
- * @property {string | null} detail
+ *   `changed` comes with the new `report` and its workbook in `before`, `detail` is `list` or `protected`; `failed` with
+ *   `error`; `busy`: Excel takes no request, or a clean-up is running (`detail` `running`)
+ * @property {string | null} detail one of the words above; with other reasons a code for a log
  * @property {{names: number, styles: number, rows: number}} removed counted by the core, without its answer by the pane
  * @property {Tasks} kept ticked and still there
  * @property {Tasks} unknown touched, and nobody can tell; empty unless `unchecked`
@@ -121,7 +133,8 @@ function resultOf(more, tasks) {
 
 class Healing {
   #o;
-  #tasks; // what the person ticked, a copy of our own
+  #lines; // what the person ticked, a copy of our own
+  #tasks; // the same without the lines
   #support;
   #edits = new Edits();
   #how;
@@ -134,8 +147,9 @@ class Healing {
   #error = null;
 
   constructor(options) {
-    this.#o = { office: globalThis.Office, read: readBook, listOf: tasksOf, onStage: () => {}, ...options };
-    this.#tasks = structuredClone(options.tasks);
+    this.#o = { office: globalThis.Office, read: readBook, listOf: linesOf, onStage: () => {}, ...options };
+    this.#lines = structuredClone(options.tasks);
+    this.#tasks = allOf(this.#lines);
     this.#how = options.silenceMs ? { silenceMs: options.silenceMs } : {};
   }
 
@@ -175,7 +189,7 @@ class Healing {
       this.#before = state;
       const listed = this.#o.listOf(state.report);
       if (state.lists.isLocked) throw new Refusal('changed', 'protected');
-      if (!sameTasks(this.#o.offered, listed)) throw new Refusal('changed', 'list');
+      if (!sameLines(this.#o.offered, listed)) throw new Refusal('changed', 'list');
 
       const hasChanged = copy !== null && !(await this.#isSameBook(copy, state));
       const advice = copyAdvice(state.lists.gate);
@@ -190,7 +204,7 @@ class Healing {
         continue; // the person was away from the pane: always read again
       }
 
-      const tasks = inBoth(this.#tasks, listed);
+      const tasks = inBoth(this.#lines, listed);
       const miss = hasFirst ? await this.#namesAndRows(state, tasks) : await this.#styles(state, tasks.styles);
       if (miss === 'person' && this.#areAllLeft) throw new Refusal('cancelled');
       if (miss === null || miss === 'person') return miss;
@@ -451,7 +465,7 @@ class Healing {
         continue;
       }
 
-      const styles = inBoth({ ...noTasks(), styles: this.#tasks.styles }, this.#o.listOf(state.report)).styles;
+      const styles = inBoth(this.#lines, this.#o.listOf(state.report)).styles;
       if (styles.length === 0) return this.#finished();
       let miss;
       try { miss = await this.#styles(state, styles); } catch (error) {

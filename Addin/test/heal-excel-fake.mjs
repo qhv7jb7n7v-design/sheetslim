@@ -278,6 +278,17 @@ export function listOfModel(model) {
   };
 }
 
+/** The same by the lines of the screen: a name that leads nowhere is not the same offer as one that does. */
+export function treatmentsOf(model) {
+  const { names, styles, rows } = listOfModel(model);
+  const isBroken = (task) => model.names.some((item) => item.name === task.name && item.sheet === (task.sheet ?? null) && item.formula.includes('#REF!'));
+  const none = { names: [], styles: [], rows: [] };
+  return [
+    { id: 'names', tasks: { ...none, names: names.filter(isBroken) } }, { id: 'plain', tasks: { ...none, names: names.filter((task) => !isBroken(task)) } },
+    { id: 'rows', tasks: { ...none, rows } }, { id: 'styles', tasks: { ...none, styles } },
+  ].filter(({ tasks }) => tasks.names.length + tasks.styles.length + tasks.rows.length > 0);
+}
+
 const nameOf = ({ sheet, name }) => JSON.stringify([sheet ?? null, name]);
 
 export function compareModels(a, b, tasks) {
@@ -348,7 +359,7 @@ export function healCore(at, { onRead = () => {}, core = () => null } = {}) {
     examine: ({ book, signal }) => ask('panel', async () => {
       const { book: model, read: result } = await take(book, signal);
       if (signal?.aborted) throw Object.assign(new Error('stopped'), { code: 'stopped' });
-      return { report: { treatments: [{ id: 'X-1', tasks: listOfModel(model) }] }, read: result };
+      return { report: { treatments: treatmentsOf(model) }, read: result };
     }),
     compare: ({ before, book, tasks = { names: [], styles: [], rows: [] }, signal }) => ask('check', async () => {
       const { book: a } = await take(before);
