@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- @NOTE@ -->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>@ID@</Id>
+  <Version>@VERSION@</Version>
+  <ProviderName>SheetSlim</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="@NAME@"/>
+  <Description DefaultValue="Shows what an Excel workbook does not need and what is worth correcting. Does not change the workbook.">
+    <Override Locale="ru-RU" Value="Показывает, что в книге Excel лишнего и что стоит исправить. Книгу не меняет."/>
+  </Description>
+  <IconUrl DefaultValue="@SITE@/icons/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="@SITE@/icons/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/qhv7jb7n7v-design/sheetslim"/>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="@SITE@/index.html"/>
+  </DefaultSettings>
+  <Permissions>ReadAllDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="SheetSlim.Group">
+                <Label resid="SheetSlim.Name"/>
+                <Icon>
+@ICONS@
+                </Icon>
+                <Control xsi:type="Button" id="SheetSlim.Open">
+                  <Label resid="SheetSlim.Name"/>
+                  <Supertip>
+                    <Title resid="SheetSlim.Name"/>
+                    <Description resid="SheetSlim.Tip"/>
+                  </Supertip>
+                  <Icon>
+@ICONS@
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SheetSlimPane</TaskpaneId>
+                    <SourceLocation resid="SheetSlim.Page"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+@IMAGES@
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="SheetSlim.Page" DefaultValue="@SITE@/index.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="SheetSlim.Name" DefaultValue="@NAME@"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="SheetSlim.Tip" DefaultValue="Check this workbook: what it does not need and what is worth correcting. The panel does not change the workbook.">
+          <bt:Override Locale="ru-RU" Value="Проверить эту книгу: что в ней лишнего и что стоит исправить. Панель книгу не меняет."/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
