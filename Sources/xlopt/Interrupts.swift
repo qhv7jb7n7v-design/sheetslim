@@ -1,7 +1,14 @@
-import Darwin
 import Dispatch
 import Synchronization
 import XLCore
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 /// SIGINT, SIGTERM and SIGHUP cancel the work, which removes what it has begun; a second one ends the process at once.
 ///
@@ -13,10 +20,15 @@ enum Interrupts {
 
     /// The signal sources; they work while they are held.
     static func cancel(_ work: Task<Outcome, Never>) -> [any DispatchSourceSignal] {
-        [SIGINT, SIGTERM, SIGHUP].compactMap { number in
+        #if !canImport(Darwin)
+            let registered = DispatchSemaphore(value: 0)
+        #endif
+        let sources = [SIGINT, SIGTERM, SIGHUP].compactMap { number -> (any DispatchSourceSignal)? in
             let before = signal(number, SIG_IGN)
             // `nohup` starts a command with SIGHUP ignored: it is to outlive the terminal
-            if number == SIGHUP, isIgnored(before) { return nil }
+            if number == SIGHUP, unsafeBitCast(before, to: Int.self) == unsafeBitCast(SIG_IGN, to: Int.self) {
+                return nil
+            }
             let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
             source.setEventHandler { @Sendable in
                 if first.compareExchange(expected: 0, desired: number, ordering: .relaxed).exchanged {
@@ -29,9 +41,18 @@ enum Interrupts {
                     _exit(128 + number)
                 }
             }
+            #if !canImport(Darwin)
+                source.setRegistrationHandler { @Sendable in _ = registered.signal() }
+            #endif
             source.resume()
             return source
         }
+        #if !canImport(Darwin)
+            // Without kqueue the source is registered later, on its queue, and a signal until then would be lost. It is a
+            // matter of microseconds; the limit is there so that the command never hangs on it.
+            for _ in sources { _ = registered.wait(timeout: .now() + .seconds(1)) }
+        #endif
+        return sources
     }
 
     /// The last thing before the process ends, however it ends: work that was given up may still run, and the corrected
@@ -43,9 +64,5 @@ enum Interrupts {
     static func exitCode(of outcome: Outcome) -> Int32 {
         let number = first.load(ordering: .relaxed)
         return outcome.exitCode == ExitCode.interrupted && number != 0 ? 128 + number : outcome.exitCode
-    }
-
-    private static func isIgnored(_ handler: sig_t?) -> Bool {
-        unsafeBitCast(handler, to: Int.self) == unsafeBitCast(SIG_IGN, to: Int.self)
     }
 }

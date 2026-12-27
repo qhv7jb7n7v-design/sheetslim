@@ -1,4 +1,3 @@
-import Darwin
 import Dispatch
 import Foundation
 import Synchronization
@@ -7,6 +6,14 @@ import XLModules
 import XLPackage
 
 @testable import xlopt
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // Signals. Every test runs in a process of its own, because a signal goes to the whole process, and waits for the
 // cancellation itself, never for a time.

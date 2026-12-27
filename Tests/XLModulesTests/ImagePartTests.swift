@@ -1,7 +1,15 @@
-import Darwin
+import Foundation
 import Testing
 
 @testable import XLModules
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // Design 1.6 T5: the facts read from the bytes of each image part against the A-03 reference.
 
@@ -31,14 +39,20 @@ private func examine(
         part, contentType: context.graph.contentTypes.contentType(of: part), package: package, findings: factory)
 }
 
+/// The memory in use now; Linux tells the resident pages, the second number of `statm`.
 private func footprint() -> Int64 {
-    var info = rusage_info_v4()
-    let status = withUnsafeMutablePointer(to: &info) { pointer in
-        pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-            proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+    #if canImport(Darwin)
+        var info = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+            }
         }
-    }
-    return status == 0 ? Int64(info.ri_phys_footprint) : 0
+        return status == 0 ? Int64(info.ri_phys_footprint) : 0
+    #else
+        let numbers = (try? String(contentsOfFile: "/proc/self/statm", encoding: .utf8))?.split(separator: " ") ?? []
+        return numbers.count > 1 ? (Int64(numbers[1]) ?? 0) * Int64(getpagesize()) : 0
+    #endif
 }
 
 @Suite struct ImagePartTests {

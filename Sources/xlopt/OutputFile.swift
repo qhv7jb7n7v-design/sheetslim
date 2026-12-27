@@ -1,7 +1,14 @@
-import Darwin
 import Foundation
 import Synchronization
 import XLPackage
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 /// `--out`: never one of the files that were read (НФТ-1), written whole or not at all.
 /// Files are compared by device and inode (`FileIdentity` of XLPackage), so a hard link to the source is the source.
