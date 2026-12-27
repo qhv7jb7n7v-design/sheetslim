@@ -98,6 +98,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
     <label>Язык <select id="lang"><option value="ru">RU</option><option value="en">EN</option></select></label>
     <label>Тема <select id="theme"><option value="light">светлая</option><option value="dark">тёмная</option></select></label>
     <label>Система <select id="os"><option value="mac">Mac</option><option value="win">Windows</option></select></label>
+    <label>Excel <select id="undo"><option value="yes">новый</option><option value="no">2021 и 2024</option></select></label>
   </div>
   <label>Экран <select id="pick"></select></label>
 </div>
@@ -195,11 +196,13 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.choose.styles": ["Убрать стили ячеек, которыми книга не пользуется: %1", "Remove cell styles that the workbook does not use: %1"],
 "panel.choose.undo": ["Можно вернуть: %1. Но если убрать и стили, вернуть не получится.", "Can be undone: %1. But not if you remove the styles as well."],
 "panel.choose.stylesMore": ["Вид ячеек не изменится. Но после этого %1 не вернёт ничего: ни стили, ни остальное, что уберём, ни ваши прежние правки.", "Cells will look the same. But after this %1 brings nothing back: neither the styles, nor the other things we remove, nor your earlier changes."],
+"panel.choose.stylesMoreOld": ["Вид ячеек не изменится. Отменить то, что вы делали в книге раньше, может уже не получиться.", "Cells will look the same. It may no longer be possible to undo what you did in the workbook before."],
 "panel.choose.stylesFile": ["Файл на диске останется прежним, пока вы не сохраните книгу.", "The file on the disk stays as it is until you save the workbook."],
 "panel.choose.macros": ["В книге есть макросы. Тот, которому нужно убранное имя или стиль, может перестать работать.", "The workbook has macros. One that needs a removed name or style may stop working."],
-"panel.choose.autosave": ["Включено автосохранение: правки сразу уйдут в файл, и их увидят все, у кого он открыт. Закрыть книгу без сохранения не поможет.", "AutoSave is on: the changes go to the file at once, and everyone who has it open sees them. Closing the workbook without saving will not help."],
+"panel.choose.autosave": ["Включено автосохранение: правки сразу уйдут в файл, и их увидят все, у кого он открыт. Закрыть книгу без сохранения не поможет. Автосохранение можно сначала выключить вверху окна.", "AutoSave is on: the changes go to the file at once, and everyone who has it open sees them. Closing the workbook without saving will not help. You can turn AutoSave off first at the top of the window."],
 "panel.choose.shared": ["Книгу сейчас правит кто-то ещё: правки сразу уйдут в файл и к другим людям. Закрыть книгу без сохранения не поможет.", "Someone else is editing this workbook: the changes go to the file and to other people at once. Closing the workbook without saving will not help."],
-"panel.choose.onlyCopy": ["Вернуться после этого можно будет только к копии.", "After this only a copy will take you back."],
+"panel.choose.quiet": ["Лучше лечить, когда с книгой никто не работает.", "It is best to clean up when nobody is working in the workbook."],
+"panel.choose.onlyCopy": ["Вернуть можно будет только копией.", "Only a copy will bring it back."],
 "panel.choose.cannotUndo": ["%1 после этого не вернёт ничего, и ваши прежние правки тоже.", "After this %1 brings nothing back, your earlier changes included."],
 "panel.choose.copySaid": ["Должно открыться окно сохранения. Посмотрите, появился ли файл: панель этого не видит.", "A save window should open. See whether the file is there: the panel cannot see it."],
 "panel.choose.sheet": ["Лист «%1» защищён: его имена и строки мы не тронем.", "The sheet “%1” is protected: we will leave its names and rows alone."],
@@ -212,7 +215,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.copy.askedText": ["Должно было открыться окно сохранения. Записался ли файл, панель не видит: посмотрите сами.", "A save window should have opened. The panel cannot see whether the file was written: look for it yourself."],
 "panel.copy.byHand": ["Окно не открылось?", "No window?"],
 "panel.copy.byHandText": ["Сохраните саму книгу: %1. До следующего сохранения файл на диске и будет вашей копией.", "Save the workbook itself: %1. Until you save it again, the file on the disk is your copy."],
-"panel.copy.byHandLive": ["Скопируйте файл книги там, где он лежит: в OneDrive или на диске.", "Copy the file of the workbook where it is kept: in OneDrive or on the disk."],
+"panel.copy.byHandLive": ["Сделайте копию в самом Excel: «Файл», «Сохранить копию».", "Make the copy in Excel itself: File, Save a Copy."],
 "panel.copy.again": ["Сохранить ещё раз…", "Save Again…"],
 "panel.copy.yes": ["Да, вылечить", "Yes, Clean Up"],
 "panel.choose.none": ["Отметьте хотя бы одну строку.", "Tick at least one line."],
@@ -239,9 +242,14 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.result.backNoUndo": ["%1 уже не поможет: стили убраны.", "%1 no longer helps: the styles are gone."],
 "panel.result.backClose": ["Чтобы вернуть всё, закройте книгу без сохранения: файл на диске прежний. То, чего в нём нет, останется только в копии, если вы её сохранили.", "To get everything back, close the workbook without saving: the file on the disk is as it was. What is not in it remains only in the copy, if you saved one."],
 "panel.result.saved": ["Изменения сразу уходят в файл. Посмотрите на главные листы сейчас.", "The changes go to the file at once. Look at the main sheets now."],
-"panel.result.backLive": ["Чтобы вернуть всё, откройте копию, если вы её сохранили. Закрыть книгу без сохранения не поможет.", "To get everything back, open the copy if you saved one. Closing the workbook without saving will not help."],
+"panel.result.backLive": ["Закрыть книгу без сохранения не поможет: вернуть всё можно копией.", "Closing the workbook without saving will not help: a copy brings everything back."],
+"panel.result.versions": ["Нет копии? В OneDrive и SharePoint есть журнал версий: щёлкните имя книги вверху окна Excel. Вернётся вся книга, поэтому пропадут и чужие правки, сделанные после той версии.", "No copy? OneDrive and SharePoint keep a version history: click the name of the workbook at the top of the Excel window. The whole workbook goes back, so changes others made after that version are lost too."],
+"panel.result.before": ["Сохранить прежнюю книгу…", "Save the Earlier Workbook…"],
+"panel.result.beforeNote": ["Это копия книги до лечения. Сделать её можно, пока открыт этот экран.", "This is a copy from before the clean-up. You can make it while this screen is open."],
 "panel.result.left": ["Excel не дал убрать: %1. Это осталось в книге.", "Excel did not let us remove: %1. That is still in the workbook."],
 "panel.result.recalc": ["Excel пересчитал формулы, которые меняются сами: с текущей датой, случайными числами или связями. Остальные значения, формулы и вид листов прежние.", "Excel recalculated the formulas that change by themselves: those with the current date, random numbers or links. The other values, the formulas and the look of the sheets are as before."],
+"panel.result.edited": ["Книгу правили во время лечения. Отличается и вот это:", "The workbook was edited during the clean-up. This is different too:"],
+"panel.result.editedDo": ["Проверьте, что так и задумано. Остальные значения, формулы и вид листов прежние.", "Check that this is as intended. The other values, the formulas and the look of the sheets are as before."],
 "panel.result.macros": ["Запустите главные макросы и сравните результат.", "Run the main macros and compare the results."],
 "panel.stopped.title": ["Лечение остановлено", "The clean-up was stopped"],
 "panel.stopped.text": ["Убрать успели вот что. Остальное на месте.", "This much was removed. The rest is still there."],
@@ -256,7 +264,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.unchecked.title": ["Сверить не получилось", "We could not compare"],
 "panel.unchecked.text": ["Лишнее убрано, но сравнить книгу с тем, что было, панель не смогла. Посмотрите на листы сами.", "What was not needed is gone, but the panel could not compare the workbook with what there was. Look at the sheets yourself."],
 "panel.differs.titleLive": ["Вернитесь к копии", "Go back to the copy"],
-"panel.differs.doLive": ["Изменения уже могли попасть в файл. Откройте копию, если вы её сохранили. Если нет, проверьте это место сами: панель вернуть ничего не может.", "The changes may already be in the file. Open the copy if you saved one. If not, check this place yourself: the panel cannot bring anything back."],
+"panel.differs.doLive": ["Изменения уже могли попасть в файл. Сама панель вернуть ничего не может.", "The changes may already be in the file. The panel itself cannot bring anything back."],
 "panel.differs.title": ["Не сохраняйте эту книгу", "Do not save this workbook"],
 "panel.differs.text": ["После лечения изменилось то, что меняться не должно:", "After the clean-up, something changed that should not have:"],
 "panel.differs.do": ["Закройте книгу без сохранения и откройте файл с диска или копию, если вы её сохранили. Панель сама вернуть ничего не может.", "Close the workbook without saving and open the file from the disk, or the copy if you saved one. The panel itself cannot bring anything back."],
@@ -269,7 +277,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.stop.large.text": ["Проверить её панель смогла, а лечит она книги до 60 МБ. То, что исправить можете только вы, всё равно можно посмотреть.", "The panel could check it, but it cleans up workbooks of up to 60 MB. You can still look at what only you can correct."],
 "panel.stop.large.mac": ["Лишнее из большой книги уберёт программа SheetSlim: она сделает уменьшенную копию.", "The SheetSlim app removes what a large workbook does not need: it makes a smaller copy."],
 "panel.stop.old.title": ["Для лечения нужен более новый Excel", "The clean-up needs a newer Excel"],
-"panel.stop.old.text": ["Эта версия не умеет отменять такие правки вместе. Проверить книгу она может. Обновите Excel, и появится лечение.", "This version cannot undo such changes together. It can still check the workbook. Update Excel to be able to clean up."],
+"panel.stop.old.text": ["Проверить книгу эта версия может, а вылечить нет. Обновите Excel, и появится лечение.", "This version can check the workbook but not clean it up. Update Excel to be able to clean up."],
 "panel.stop.changed.title": ["Книга изменилась после проверки", "The workbook has changed since the check"],
 "panel.stop.changed.text": ["Мы ничего не тронули и проверили её заново. Список теперь другой, поэтому отметки сняты.", "We touched nothing and checked it again. The list is different now, so the ticks are off."],
 "panel.stop.changed.go": ["Посмотреть новый список", "See the New List"],
@@ -294,7 +302,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 <script>
 'use strict';
 var T = JSON.parse(document.getElementById('texts').textContent);
-var S = { lang: 'ru', theme: 'light', os: 'mac', pick: 'walk' };
+var S = { lang: 'ru', theme: 'light', os: 'mac', pick: 'walk', undo: 'yes' };
 var walk = 'start';
 var live = false; /* AutoSave or other people: the changes reach the file at once */
 var ticks = {}; /* names, plain, rows, styles */
@@ -312,6 +320,7 @@ function h4(key) { return '<h4>' + esc(t(key)) + '</h4>'; }
 function mb(n) { return L(String(n).replace('.', ',') + '\u00a0МБ', n + '\u00a0MB'); }
 function num(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, L('\u00a0', ',')); }
 var mac = function () { return S.os === 'mac'; };
+var old = function () { return S.undo === 'no'; }; /* ExcelApi 1.14 to 1.19: no promise of undo */
 var undo = function () { return mac() ? '⌘Z' : 'Ctrl+Z'; };
 var save = function () { return mac() ? '⌘S' : 'Ctrl+S'; };
 function btn(text, go, cls, spoken) {
@@ -429,15 +438,18 @@ function question(id, title, short, more, never, on, extra) {
 }
 function chooseNote(on) {
   if (!Object.keys(on).some(function (k) { return on[k]; })) return t('panel.choose.none');
+  if (old()) return t('panel.choose.onlyCopy');
   if (on.styles) return live ? t('panel.choose.onlyCopy') : t('panel.choose.cannotUndo', undo());
   return t('panel.choose.canUndo', undo());
 }
+/* shows the copy button in the row of the styles */
+function final(on) { return on.styles || (old() && chooseNote(on) !== t('panel.choose.none')) ? 'final' : ''; }
 var ALL = { names: 1, plain: 1, rows: 1, styles: 1 };
 function choose(kind) {
   var macros = kind === 'macros', opening = kind === 'opening', now = kind === 'autosave' || kind === 'shared';
   var on = kind === 'ticked' || macros ? ALL : kind === 'undoable' ? { names: 1, plain: 1, rows: 1 } :
     kind === 'mine' || kind === 'dirty' || now ? ticks : {};
-  var back = t('panel.choose.undo', undo()), next = kind === 'dirty' || now;
+  var back = old() ? '' : t('panel.choose.undo', undo()), next = kind === 'dirty' || now;
   var rows = question('names', t('panel.choose.names', opening ? 2 : 63), t(opening ? 'ui.simple.q.names.fixes' : 'panel.choose.namesShort'),
     [t('panel.choose.namesMore'), t('panel.choose.namesLeave'), macros && t('ui.simple.q.names.macros'), back], false, on.names);
   if (!opening) {
@@ -445,13 +457,13 @@ function choose(kind) {
       [t('ui.simple.q.plainNames.text'), macros && t('ui.simple.q.names.macros'), back], false, on.plain) +
       question('rows', t('panel.choose.rows', num(18400)), t('panel.choose.rowsShort'), [t('panel.choose.rowsMore'), back], false, on.rows) +
       question('styles', t('panel.choose.styles', num(5162)), t('ui.simple.q.faster'),
-        [t('panel.choose.stylesMore', undo()), !now && t('panel.choose.stylesFile'), macros && t('ui.simple.q.macros.styles')], true, on.styles,
+        [old() ? t('panel.choose.stylesMoreOld') : t('panel.choose.stylesMore', undo()), !now && t('panel.choose.stylesFile'), macros && t('ui.simple.q.macros.styles')], true, on.styles,
         next ? '' : '<div class="copy">' + btn(t('panel.choose.copy'), 'copy', 'small') + '<p class="said" role="status"></p></div>');
   }
   var warn = kind === 'sheet' ? t('panel.choose.sheet', L('Итоги', 'Totals')) : now || macros ? t('panel.choose.' + kind) : '';
   return pane({
-    now: 'choose', screen: on.styles ? 'final' : '', title: t('panel.choose.title'),
-    body: (warn ? p(warn, 'warn') : '') + p(t('panel.choose.hint')) + rows,
+    now: 'choose', screen: final(on), title: t('panel.choose.title'),
+    body: (warn ? p(warn + (now ? ' ' + t('panel.choose.quiet') : ''), 'warn') : '') + p(t('panel.choose.hint')) + rows,
     note: chooseNote(on),
     nav: btn(t('ui.simple.back'), opening ? 'opening' : 'health') +
       btn(t(next ? 'ui.simple.next' : 'panel.heal'), now ? 'copyLive' : next ? 'copyFirst' : 'healing', 'primary')
@@ -488,6 +500,11 @@ function thing(name, before, after, removed) {
     '<p class="sr">' + esc(t('ui.simple.cleaned.spoken', name, before, after, removed)) + '</p></div>';
 }
 function count(key, before, after) { return thing(t(key), num(before), num(after), num(before - after)); }
+function wayBack(atOnce, close) {
+  return p(t(atOnce ? 'panel.result.backLive' : close)) +
+    '<div class="group">' + btn(t('panel.result.before'), 'copy', 'small') + '<p class="said" role="status"></p>' + p(t('panel.result.beforeNote'), 'dim') + '</div>' +
+    (atOnce ? p(t('panel.result.versions')) : '');
+}
 function result(kind) {
   var atOnce = live || kind === 'atOnce' || kind === 'atOnceUndoable';
   var early = kind === 'stopped', half = kind === 'half', part = early || half, unchecked = kind === 'unchecked';
@@ -498,12 +515,14 @@ function result(kind) {
     (on.styles ? count('ui.simple.cleaned.styles', 5210, half ? 2610 : 48) : '');
   var size = part || unchecked ? '' : thing(t('panel.result.size'), mb(3.1), mb(on.styles ? 2.2 : 2.8), mb(on.styles ? 0.9 : 0.3)) +
     details(t(mac() ? 'panel.found.whySize' : 'panel.found.whySizeOther'), p(t('panel.result.whySizeText')));
-  var back = h4('panel.result.back') + p(t(on.styles ? 'panel.result.backNoUndo' : 'panel.result.backUndo', undo())) + p(t(atOnce ? 'panel.result.backLive' : 'panel.result.backClose'));
+  var back = h4('panel.result.back') + (old() ? '' : p(t(on.styles ? 'panel.result.backNoUndo' : 'panel.result.backUndo', undo()))) +
+    wayBack(atOnce, 'panel.result.backClose');
   return pane({
     now: 'result', title: t(part || unchecked ? 'panel.' + kind + '.title' : 'panel.result.title'),
     body: (part || unchecked ? p(t('panel.' + kind + '.text'), unchecked ? 'warn' : '') : '') + done +
       (left ? p(t('panel.result.left', t('ui.simple.cleaned.names').toLowerCase() + ' (' + left + ')')) : '') + size +
-      (unchecked ? '' : p(t(kind === 'recalc' ? 'panel.result.recalc' : 'panel.result.same'))) +
+      (unchecked ? '' : kind === 'edited' ? p(t('panel.result.edited')) + '<div class="group">' + place(L('План', 'Plan'), 'D14') + said + '</div>' + p(t('panel.result.editedDo'))
+        : p(t(kind === 'recalc' ? 'panel.result.recalc' : 'panel.result.same'))) +
       (atOnce ? p(t('panel.result.saved'), 'warn') : unchecked ? '' : p(t('panel.result.save', save()), 'warn')) +
       (kind === 'macros' ? p(t('panel.result.macros')) : '') + back + (part ? '' : you(false) + app(false)),
     nav: again()
@@ -513,11 +532,11 @@ function differs(kind) {
   if (kind === 'undone') {
     return pane({ title: t('panel.undone.title'), body: p(t('panel.undone.text')), nav: again() });
   }
-  var early = kind === 'early', atOnce = live || kind === 'atOnce';
+  var early = kind === 'early' && !old(), atOnce = live || kind === 'atOnce';
   return pane({
     now: 'result', title: t(early ? 'panel.early.title' : atOnce ? 'panel.differs.titleLive' : 'panel.differs.title'),
     body: p(t(early ? 'panel.early.text' : 'panel.differs.text'), 'warn') + '<div class="group">' + place(L('План', 'Plan'), 'D14') + said + '</div>' +
-      (early ? p(t('panel.early.do', undo())) : p(t(atOnce ? 'panel.differs.doLive' : 'panel.differs.do')) + p(t('panel.differs.report'))) + '<p class="said" role="status"></p>',
+      (early ? p(t('panel.early.do', undo())) : (atOnce ? p(t('panel.differs.doLive')) : '') + wayBack(atOnce, 'panel.differs.do') + p(t('panel.differs.report'))) + '<p class="said" role="status"></p>',
     nav: early ? btn(t('panel.early.done'), 'undone', 'primary') : btn(t('panel.page'), 'browser')
   });
 }
@@ -568,6 +587,7 @@ var SCREENS = {};
   ['healingStyles', 'Лечение: стили', healing, 'styles'], ['comparingLast', 'Лечение: вторая сверка', healing, 'last'],
   ['result', '3. Результат', result], ['resultLive', '3. Результат по вашим отметкам', result, 'mine'], ['resultUndoable', '3. Результат без стилей', result, 'undoable'], ['resultMacros', '3. Результат: есть макросы', result, 'macros'],
   ['resultLeft', '3. Результат: удалилось не всё', result, 'left'], ['resultRecalc', '3. Результат: Excel пересчитал', result, 'recalc'],
+  ['resultEdited', '3. Результат: книгу правили во время лечения', result, 'edited'],
   ['resultAtOnce', '3. Результат: правки уже в файле', result, 'atOnce'], ['resultAtOnceUndoable', '3. То же, без стилей', result, 'atOnceUndoable'],
   ['stoppedHeal', '3. Остановил человек', result, 'stopped'], ['half', '3. Ошибка на середине', result, 'half'],
   ['early', '3. Отличие до стилей', differs, 'early'], ['undone', 'После отмены', differs, 'undone'],
@@ -620,7 +640,7 @@ document.getElementById('shelf').addEventListener('change', function (event) {
   screen.querySelectorAll('[data-tick]').forEach(function (b) { on[b.dataset.tick] = b.checked; });
   if (S.pick !== 'all') ticks = on;
   screen.querySelector('.note').textContent = chooseNote(on);
-  screen.dataset.screen = on.styles ? 'final' : '';
+  screen.dataset.screen = final(on);
   screen.querySelector('.primary').disabled = chooseNote(on) === t('panel.choose.none');
 });
 document.getElementById('shelf').addEventListener('click', function (event) {
@@ -637,7 +657,7 @@ document.getElementById('shelf').addEventListener('click', function (event) {
 var pick = document.getElementById('pick');
 pick.innerHTML = '<option value="walk">Пройти по шагам</option><option value="all">Все экраны сразу</option>' +
   Object.keys(SCREENS).filter(function (id) { return id !== 'resultLive'; }).map(function (id) { return '<option value="' + id + '">' + esc(SCREENS[id][0]) + '</option>'; }).join('');
-['lang', 'theme', 'os'].forEach(function (id) {
+['lang', 'theme', 'os', 'undo'].forEach(function (id) {
   document.getElementById(id).addEventListener('change', function (e) { S[id] = e.target.value; show(); });
 });
 pick.addEventListener('change', function () {
@@ -651,10 +671,11 @@ location.hash.slice(1).split('-').forEach(function (word) {
   if (word === 'ru' || word === 'en') S.lang = word;
   else if (word === 'light' || word === 'dark') S.theme = word;
   else if (word === 'mac' || word === 'win') S.os = word;
+  else if (word === 'old') S.undo = 'no';
   else if (word === 'all') S.pick = 'all';
   else if (SCREENS[word]) { S.pick = word; step(word); }
 });
-['lang', 'theme', 'os', 'pick'].forEach(function (id) { document.getElementById(id).value = S[id]; });
+['lang', 'theme', 'os', 'undo', 'pick'].forEach(function (id) { document.getElementById(id).value = S[id]; });
 show();
 </script>
 </body>
