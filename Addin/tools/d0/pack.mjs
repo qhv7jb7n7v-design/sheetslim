@@ -32,6 +32,11 @@ if (existsSync(kit) || existsSync(kit + ".zip")) fail(`already there: ${kit}`);
 const files = (folder) => readdirSync(folder).filter((name) => lstatSync(join(folder, name)).isFile());
 const windowsText = (text) => "\ufeff" + text.replace(/^\ufeff/, "").replace(/\r?\n/g, "\r\n");
 
+// The compiler leaves the build folder in the names of source files that messages carry. It is replaced
+// with as many other characters, so that nothing in the module moves.
+const withoutFolders = (bytes) => Buffer.from(bytes.toString("latin1")
+  .replace(/\/(?:Users|private\/tmp|private\/var\/folders)\/[^\0]*?(?=\/Sources\/)/g, (folder) => "/" + "x".repeat(folder.length - 1)), "latin1");
+
 const steps = readFileSync(join(here, "steps.txt"), "utf8");
 const books = new Set([...steps.matchAll(/^\{.*"book":"([^"]+)"/gm)].map((match) => match[1]));
 for (const book of books) if (!existsSync(join(values.books, book))) fail(`steps.txt needs the workbook ${book}`);
@@ -58,7 +63,10 @@ try {
     const target = join(kit, "page", name);
     if (extname(name) === ".html") {
       writeFileSync(target, readFileSync(join(values.page, name), "utf8").replaceAll("%CSP%", POLICY));
+    } else if (extname(name) === ".wasm") {
+      writeFileSync(target, withoutFolders(readFileSync(join(values.page, name))));
     } else copyFileSync(join(values.page, name), target);
+    if (/\/Users\/|\/private\/(tmp|var\/folders)\//.test(readFileSync(target, "latin1"))) fail(`${name} names a folder of this Mac`);
   }
   for (const name of files(join(values.page, "icons"))) {
     if (extname(name) === ".png") copyFileSync(join(values.page, "icons", name), join(kit, "page", "icons", name));
