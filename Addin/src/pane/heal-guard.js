@@ -171,36 +171,47 @@ export const countOf = ({ names, styles, rows }) => ({
   names: names.length, styles: styles.length, rows: rows.reduce((sum, { first, last }) => sum + last - first + 1, 0),
 });
 
-/** Everything a report of the core offers. */
-export function tasksOf(report) {
+/** The treatments of a report as lines: for a screen that shows each on its own. */
+export const linesOf = (report) => report.treatments.map(({ id, tasks }) => ({ id, tasks }));
+
+/** All of it, whatever line it stands in. */
+export function allOf(lines) {
   const all = noTasks();
-  for (const { tasks } of report.treatments) for (const kind of Object.keys(all)) for (const task of tasks[kind]) all[kind].push(task);
+  for (const { tasks } of lines) for (const kind of Object.keys(all)) for (const task of tasks[kind]) all[kind].push(task);
   return all;
 }
 
+const byLine = (lines) => new Map([...new Set(lines.map(({ id }) => id))].map((id) => [id, allOf(lines.filter((line) => line.id === id))]));
 const nameTaskKey = ({ name, sheet, isHidden }) => JSON.stringify([sheet ?? null, name, isHidden]);
 
-/** Both lists name the same things, in any order. Another range of rows is another thing. */
-export function sameTasks(a, b) {
-  const keys = ({ names, styles, rows }) => JSON.stringify([
-    names.map(nameTaskKey).sort(), [...styles].sort(), rows.map(({ sheet, first, last }) => JSON.stringify([sheet, first, last])).sort(),
-  ]);
+/** Both have the same things in the same lines, in any order. Another range of rows is another thing. */
+export function sameLines(a, b) {
+  const keys = (lines) => JSON.stringify([...byLine(lines)].filter(([, tasks]) => !isNothing(tasks)).map(([id, { names, styles, rows }]) => [
+    id, names.map(nameTaskKey).sort(), [...styles].sort(), rows.map(({ sheet, first, last }) => JSON.stringify([sheet, first, last])).sort(),
+  ]).sort(([one], [other]) => (one < other ? -1 : 1)));
   return keys(a) === keys(b);
 }
 
-/** What is in both: nothing is touched that the person did not tick or the core does not name now. */
+/**
+ * What is in the same line of both, all of it together: a name ticked as broken that leads somewhere now stands in
+ * another line, and nobody ticked that one.
+ */
 export function inBoth(ticked, listed) {
-  const names = new Set(listed.names.map(nameTaskKey));
-  const styles = new Set(listed.styles);
+  const result = noTasks();
   const seen = new Set();
   const once = (key) => !seen.has(key) && Boolean(seen.add(key));
-  return {
-    names: ticked.names.filter((task) => names.has(nameTaskKey(task)) && once(`name ${nameTaskKey(task)}`)),
-    styles: ticked.styles.filter((name) => styles.has(name) && once(`style ${name}`)),
-    rows: ticked.rows.flatMap((task) => listed.rows.filter(({ sheet }) => sheet === task.sheet)
+  const now = byLine(listed);
+  for (const [id, tasks] of byLine(ticked)) {
+    const line = now.get(id) ?? noTasks();
+    const names = new Set(line.names.map(nameTaskKey));
+    const styles = new Set(line.styles);
+    result.names.push(...tasks.names.filter((task) => names.has(nameTaskKey(task)) && once(`name ${nameTaskKey(task)}`)));
+    result.styles.push(...tasks.styles.filter((name) => styles.has(name) && once(`style ${name}`)));
+    result.rows.push(...tasks.rows.flatMap((task) => line.rows.filter(({ sheet }) => sheet === task.sheet)
       .map(({ first, last }) => ({ sheet: task.sheet, first: Math.max(first, task.first), last: Math.min(last, task.last) }))
-      .filter(({ first, last }) => first <= last)).filter((task) => once(`rows ${JSON.stringify(task)}`)),
-  };
+      .filter(({ first, last }) => first <= last)).filter((task) => once(`rows ${JSON.stringify(task)}`)));
+  }
+  return result;
 }
 
 // MARK: edits Excel tells of

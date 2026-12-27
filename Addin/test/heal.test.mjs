@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
 import { checkUndone, heal } from '../src/pane/heal.js';
-import { areasOf, inBoth, inExcel, sameTasks } from '../src/pane/heal-guard.js';
-import { SECRET, healCore, healExcel, listOfModel, newBook } from './heal-excel-fake.mjs';
+import { areasOf, inBoth, inExcel, sameLines } from '../src/pane/heal-guard.js';
+import { SECRET, healCore, healExcel, newBook, treatmentsOf } from './heal-excel-fake.mjs';
 
 const EMPTY = { names: [], styles: [], rows: [] };
 const NAMES = ['names', 'rows'];
@@ -13,12 +13,13 @@ async function run({ model = newBook(), ticks = ['names', 'styles', 'rows'], exc
   const at = healExcel(model, excel);
   const brain = healCore(at, core);
   const start = structuredClone(model);
-  const offered = more.offered ?? listOfModel(model);
-  const tasks = more.tasks ?? { ...EMPTY, ...Object.fromEntries(ticks.map((kind) => [kind, offered[kind]])) };
+  const offered = more.offered ?? treatmentsOf(model);
+  const lines = more.tasks ?? offered.filter(({ id }) => ticks.includes(id));
+  const tasks = Object.fromEntries(Object.keys(EMPTY).map((kind) => [kind, lines.flatMap((line) => line.tasks[kind])]));
   const asked = [];
   const stages = [];
   const result = await heal({
-    client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, offered, tasks,
+    client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, offered, tasks: lines,
     onCopy: async (question) => { asked.push(question); return onCopy ? onCopy(asked.length, model, question) : 'without'; },
     ...more, onStage: (step) => { stages.push(step); more.onStage?.(step, model); },
   });
@@ -107,27 +108,30 @@ test('an Excel without 1.20: no promise of undo; without 1.14: nothing at all', 
   assert.deepEqual([older.result.reason, older.at.log.calls, older.brain.log.reads], ['old', [], 0]);
 });
 
-test('only what is in both lists', () => {
+test('only what is in both lists, and in the same line of them', () => {
   const listed = { names: [{ name: 'a', isHidden: false }, { name: 'a', sheet: 'S', isHidden: false }], styles: ['x'], rows: [{ sheet: 'S', first: 10, last: 20 }, { sheet: 'S', first: 30, last: 40 }] };
   const ticked = {
     names: [{ name: 'a', sheet: null, isHidden: false }, { name: 'A', isHidden: false }, { name: 'a', sheet: 'T', isHidden: false }, { name: 'a', sheet: 'S', isHidden: true }],
     styles: ['X', 'x', 'x'], rows: [{ sheet: 'S', first: 15, last: 35 }, { sheet: 'T', first: 10, last: 20 }],
   };
-  assert.deepEqual(inBoth(ticked, listed), {
+  const at = (id, tasks) => [{ id, tasks }];
+  assert.deepEqual(inBoth(at('a', ticked), at('a', listed)), {
     names: [{ name: 'a', sheet: null, isHidden: false }], styles: ['x'], rows: [{ sheet: 'S', first: 15, last: 20 }, { sheet: 'S', first: 30, last: 35 }],
   });
-  assert.ok(sameTasks(listed, { ...listed, names: [...listed.names].reverse() }));
-  assert.ok(!sameTasks(listed, { ...listed, rows: [{ sheet: 'S', first: 10, last: 40 }] }));
+  assert.deepEqual(inBoth(at('a', ticked), at('b', listed)), EMPTY);
+  assert.ok(sameLines(at('a', listed), [{ id: 'empty', tasks: EMPTY }, ...at('a', { ...listed, names: [...listed.names].reverse() })]));
+  assert.ok(!sameLines(at('a', listed), at('b', listed)));
+  assert.ok(!sameLines(at('a', listed), at('a', { ...listed, rows: [{ sheet: 'S', first: 10, last: 40 }] })));
 });
 
 test('the list is another one than on the screen: nothing is touched, the new report comes back', async () => {
   const model = newBook();
-  const offered = listOfModel(model);
+  const offered = treatmentsOf(model);
   model.names.push({ sheet: null, name: 'новое', formula: '=#REF!', visible: true, unused: true });
   const { result } = await run({ model, offered, tasks: offered });
   assert.deepEqual([result.reason, result.detail, result.report.treatments[0].tasks.names.length], ['changed', 'list', 8]);
   const locked = newBook();
-  const before = listOfModel(locked);
+  const before = treatmentsOf(locked);
   locked.isLocked = true;
   const refused = await run({ model: locked, offered: before, tasks: before });
   assert.deepEqual([refused.result.reason, refused.result.detail], ['changed', 'protected']);
@@ -136,7 +140,7 @@ test('the list is another one than on the screen: nothing is touched, the new re
 
 test('a protected sheet keeps its rows and names even if the list has them', async () => {
   const model = newBook();
-  const offered = listOfModel(model);
+  const offered = treatmentsOf(model);
   model.sheets[1].isLocked = true;
   const { result } = await run({ model, offered, tasks: offered, listOf: () => offered });
   assert.deepEqual([result.outcome, result.detail, result.kept.names.length, result.kept.rows.length], ['partly', 'refused', 1, 1]);
@@ -388,7 +392,7 @@ test('an edit Excel tells of right before the change: read again, so that it doe
 });
 test('a built-in style stays, whatever the lists say', async () => {
   const model = newBook();
-  const tasks = { ...EMPTY, styles: ['Normal', `${SECRET} стиль 1`] };
+  const tasks = [{ id: 'styles', tasks: { ...EMPTY, styles: ['Normal', `${SECRET} стиль 1`] } }];
   const { result } = await run({ model, offered: tasks, tasks, listOf: () => tasks });
   assert.deepEqual([result.outcome, result.kept.styles, model.styles.some(({ builtIn }) => builtIn)], ['partly', ['Normal'], true]);
 });
@@ -427,7 +431,7 @@ test('a second start while the first one runs does nothing', async () => {
   const model = newBook();
   const at = healExcel(model);
   const brain = healCore(at);
-  const tasks = listOfModel(model);
+  const tasks = treatmentsOf(model);
   const options = { client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: null, language: 'en', tasks, offered: tasks, onCopy: async () => 'cancel' };
   const [first, second] = await Promise.all([heal(options), heal(options)]);
   assert.deepEqual([first.outcome, second.outcome, second.reason, second.detail], ['done', 'refused', 'busy', 'running']);
@@ -440,7 +444,7 @@ test('a pane closed in the middle: a new one starts from a new list', async () =
   const model = newBook();
   const first = healExcel(model, { fail: (number, ops) => (number === 14 ? { after: Math.ceil(ops / 2), silent: true } : null) });
   const brain = healCore(first);
-  const offered = listOfModel(model);
+  const offered = treatmentsOf(model);
   void heal({ client: brain.client, read: brain.read, excel: first.excel, office: first.office, extension: null, language: 'en', silenceMs: 200, tasks: offered, offered, onCopy: async () => 'cancel' });
   await pause(50);
   assert.ok(first.log.changes.length > 0 && first.log.changes.length < 15, 'it was cut off half way');
