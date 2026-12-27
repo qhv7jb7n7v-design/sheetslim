@@ -103,7 +103,7 @@ struct SimplePresenter: Sendable {
         return screen.total?.status == .exact && !screen.isLocked && !screen.canSave
     }
 
-    private static func refusal(_ policy: FormatPolicy) -> SimpleRefusal? {
+    static func refusal(_ policy: FormatPolicy) -> SimpleRefusal? {
         switch policy.displayVerdict {
         case .legacyXls: .legacyXls
         case .encrypted: .encrypted
@@ -116,7 +116,7 @@ struct SimplePresenter: Sendable {
     }
 
     /// The extension comes before the damage: with a wrong one Excel does not open the file to repair it.
-    private static func refusal(_ blockers: [WriteBlocker]) -> SimpleRefusal? {
+    static func refusal(_ blockers: [WriteBlocker]) -> SimpleRefusal? {
         if blockers.isEmpty { return nil }
         if blockers.contains(.addIn) { return .addIn }
         if blockers.contains(.extensionMismatch) { return .wrongExtension }
