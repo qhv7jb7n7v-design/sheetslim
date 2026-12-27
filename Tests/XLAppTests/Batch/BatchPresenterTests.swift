@@ -72,9 +72,9 @@ func batchWritten(_ book: BatchBook, _ after: Int64, _ items: [Cleanup.Item] = [
 }
 
 private func screen(
-    _ snapshot: BatchSnapshot, _ language: ReportLanguage = .ru, count: @escaping BatchCounter = BatchFigures.sums
+    _ snapshot: BatchSnapshot, _ language: ReportLanguage = .ru
 ) -> BatchScreen {
-    BatchPresenter(language: language, count: count).screen(snapshot)
+    BatchPresenter(language: language).screen(snapshot)
 }
 
 private func found(_ snapshot: BatchSnapshot) throws -> BatchFoundScreen {
@@ -83,9 +83,9 @@ private func found(_ snapshot: BatchSnapshot) throws -> BatchFoundScreen {
 }
 
 private func permissions(
-    _ snapshot: BatchSnapshot, _ language: ReportLanguage = .ru, count: @escaping BatchCounter = BatchFigures.sums
+    _ snapshot: BatchSnapshot, _ language: ReportLanguage = .ru
 ) throws -> BatchPermissionsScreen {
-    guard case .permissions(let shown) = screen(snapshot, language, count: count).content else { throw Missing() }
+    guard case .permissions(let shown) = screen(snapshot, language).content else { throw Missing() }
     return shown
 }
 
@@ -111,13 +111,13 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         #expect(all.title == "2 книги можно уменьшить")
         #expect(plain(all.sizes?.sizes) == "40,0 МБ → ≈ 30,0 МБ")
         #expect(plain(all.sizes?.less) == "меньше на ≈ 10,0 МБ (25 %)")
-        #expect(all.sizes?.status == nil)
+        #expect(all.sizes?.status == "это оценка, точно – после сохранения")
         #expect(all.books.map(\.name) == ["b.xlsx", "a.xlsx"], "the heaviest first")
 
         let one = try found(batchSnapshot(books: [small, big], included: [small]))
         #expect(one.title == all.title, "a heading that changes takes the focus of VoiceOver")
         #expect(plain(one.sizes?.sizes) == "10,0 МБ → ≈ 9,0 МБ")
-        #expect(one.sizes?.status == "по отмеченным книгам: 1 из 2")
+        #expect(one.sizes?.status == "это оценка по отмеченным книгам: 1 из 2, точно – после сохранения")
         #expect(one.books.map(\.isOn) == [false, true])
     }
 
@@ -246,23 +246,15 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         #expect(row.texts.allSatisfy { row.spoken.contains($0) }, "the tick is the consent to all of it")
     }
 
-    @Test func theFiguresComeFromTheCounter() throws {
-        let book = batchBook("a.xlsx", 9_000_000)
-        let names = batchAsked(.names, [(book, batchQuestion(.names, grants: [.definedNameRemoval], count: 5))])
-        let id = book.id
-        let counter: BatchCounter = { _, ticked in
-            let numbers = BatchNumbers(count: ticked.contains(.plainNames) ? 12 : 7)
-            return [.names: BatchFigures(total: numbers, books: 4, warnings: [.queries: 2], byBook: [id: numbers])]
-        }
-        func row(_ ticked: Set<SimpleQuestion.Kind>) throws -> BatchQuestionRow? {
-            let snapshot = batchSnapshot(step: .permissions, books: [book], questions: [names], ticked: ticked)
-            return try permissions(snapshot, count: counter).questions.first
-        }
-        #expect(try row([])?.title == "Убрать неиспользуемые имена: 7")
-        #expect(try row([.plainNames])?.title == "Убрать неиспользуемые имена: 12")
-        #expect(try row([])?.figure == "В 4 книгах")
-        #expect(try row([])?.texts.last?.hasPrefix("В 2 книгах есть запросы Power Query") == true)
-        #expect(try row([])?.books.first?.text == "имён: 7")
+    /// A lead with its own number for what is about other workbooks.
+    @Test func theNumbersOfMacrosDoNotMix() throws {
+        let books = (0..<3).map { batchBook("\($0).xlsm", 9, hasMacros: $0 > 0) }
+        let grants: [Set<WriteConfirmation>] = [[], [.usedRangeChange], [.usedRangeChange, .macrosMayUseStyleNames]]
+        let merge = batchAsked(
+            .styleMerge,
+            zip(books, grants).map { ($0, batchQuestion(.styleMerge, grants: $1.union([.namedStyleMerge]))) })
+        let row = try permissions(batchSnapshot(step: .permissions, books: books, questions: [merge])).questions.first
+        #expect(row?.texts.dropFirst().map { $0.prefix(10) } == ["В 1 книге ", "В 2 книгах"])
     }
 
     /// Every consent of every workbook has its words, and a warning of macros is not said to all.
@@ -369,7 +361,9 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
             batchBook("d.xls", 9, .skipped(.refused(.legacyXls))), batchBook("e (optimized).xlsx", 9_000),
         ]
         let result = batchResult([(books[0], batchWritten(books[0], 4)), (books[1], .failed(.signatureNotAllowed))])
-        let rows = try finished(result, books).lists.flatMap(\.rows)
+        let shown = try finished(result, books)
+        #expect(shown.title == "Сохранено копий: 1 из 1", "the signed one is left out by the user")
+        let rows = shown.lists.flatMap(\.rows)
         #expect(rows.count == books.count && Set(rows.map(\.id)) == Set(books.map(\.id)))
     }
 
@@ -396,7 +390,7 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
     func everyFailureHasWords(language: ReportLanguage) throws {
         let book = batchBook("a.xlsx", 9_000)
         let failures: [BatchFailure] = [
-            .sourceChanged, .planChanged, .unreadable, .signatureNotAllowed, .execution(.targetExists),
+            .sourceChanged, .planChanged, .unreadable, .execution(.targetExists),
             .execution(.io(errno: 5)), .execution(.confirmationMissing([.usedRangeChange])),
             .execution(.replacementDirectoryUnavailable), .execution(.validationFailed(batchFailedCheck)),
         ]

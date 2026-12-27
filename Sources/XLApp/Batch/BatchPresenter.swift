@@ -6,81 +6,6 @@ import XLReport
 // The words and figures of the batch (design 8.1). A consequence is said with the words of the simple view; only what
 // speaks of one workbook there has words of its own here. No SwiftUI.
 
-/// What a question of the batch has to say about some of its workbooks, with the number of them.
-enum BatchWarning: Sendable, Equatable, CaseIterable {
-    case macros, macrosUnread, formulas, queries, controls
-}
-
-/// What the tick takes away.
-struct BatchNumbers: Sendable, Equatable {
-    /// Names for `.names` and `.plainNames`, sheets for `.printer`.
-    var count = 0
-    var links = 0
-    /// nil: not known, or not worth a figure.
-    var savedBytes: Int64?
-}
-
-/// The figures of one question with the ticks of the moment.
-struct BatchFigures: Sendable, Equatable {
-    var total = BatchNumbers()
-    /// How many workbooks have the question.
-    var books = 0
-    var warnings: [BatchWarning: Int] = [:]
-    /// By the id of the workbook; one that is not there is shown with the numbers of its own question.
-    var byBook: [UUID: BatchNumbers] = [:]
-}
-
-/// The questions and the ticks in, the figures of every question out.
-typealias BatchCounter =
-    @Sendable (_ questions: [BatchQuestion], _ ticked: Set<SimpleQuestion.Kind>) -> [SimpleQuestion.Kind: BatchFigures]
-
-extension BatchFigures {
-    /// The plain sums. What goes only when another question is ticked too is not in them.
-    static let sums: BatchCounter = { questions, _ in
-        Dictionary(questions.map { ($0.kind, sum($0)) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    private static func sum(_ question: BatchQuestion) -> BatchFigures {
-        var figures = BatchFigures(books: question.entries.count)
-        for entry in question.entries {
-            let numbers = BatchNumbers(
-                count: entry.question.count, links: entry.question.links, savedBytes: entry.question.savedBytes)
-            figures.byBook[entry.id] = numbers
-            figures.total.count += numbers.count
-            figures.total.links += numbers.links
-            if let bytes = numbers.savedBytes { figures.total.savedBytes = (figures.total.savedBytes ?? 0) + bytes }
-            for warning in entry.warnings { figures.warnings[warning, default: 0] += 1 }
-        }
-        return figures
-    }
-}
-
-extension BatchQuestion.Entry {
-    /// By the same signs as the question of one workbook in the simple view.
-    var warnings: Set<BatchWarning> {
-        func warns(_ warning: BookWarning) -> Bool {
-            question.warnings.contains { $0.hasSuffix("." + warning.rawValue) }
-        }
-        var found: Set<BatchWarning> = []
-        switch question.kind {
-        case .names, .plainNames: if hasMacros || warns(.vba) { found.insert(.macros) }
-        case .rules: if hasMacros { found.insert(.macros) }
-        case .futureFormat, .blankSheets, .styleMerge:
-            if !question.grants.isDisjoint(with: BatchPresenter.ofMacros) { found.insert(.macros) }
-        // the title of `.macros` speaks of nothing else
-        case .signature, .printer, .macros, .fromAdvanced: break
-        }
-        if warns(.vbaUnreadable) {
-            found.remove(.macros)
-            found.insert(.macrosUnread)
-        }
-        if warns(.indirect) { found.insert(.formulas) }
-        if warns(.powerQuery) { found.insert(.queries) }
-        if warns(.activeXBinary) { found.insert(.controls) }
-        return found
-    }
-}
-
 struct BatchPresenter: Sendable {
     /// Consents that only a workbook with macros needs.
     static let ofMacros: Set<WriteConfirmation> = [.usedRangeChange, .macrosMayUseStyleNames]
@@ -89,12 +14,10 @@ struct BatchPresenter: Sendable {
 
     private let localizer: Localizer
     private let simple: SimplePresenter
-    private let count: BatchCounter
 
-    init(language: ReportLanguage, count: @escaping BatchCounter = BatchFigures.sums) {
+    init(language: ReportLanguage) {
         localizer = Localizer(language: language)
         simple = SimplePresenter(language: language)
-        self.count = count
     }
 
     func screen(_ snapshot: BatchSnapshot) -> BatchScreen {
@@ -178,9 +101,11 @@ struct BatchPresenter: Sendable {
     private func roughSizes(_ books: [BatchBook], of ready: Int) -> SimpleSizes {
         let before = books.reduce(0) { $0 + $1.size }
         let saved = books.reduce(0) { $0 + max(0, $1.automaticBytes) }
+        // the figures of a workbook that is packed well already are too good: the exact ones come with the result
         let status =
             books.count == ready
-            ? nil : string(.batchFoundTicked, .integer(Int64(books.count)), .integer(Int64(ready)))
+            ? string(.batchFoundEstimate)
+            : string(.batchFoundTicked, .integer(Int64(books.count)), .integer(Int64(ready)))
         return sizes(before: before, after: before - saved, isRough: true, status: status)
     }
 
@@ -204,8 +129,8 @@ struct BatchPresenter: Sendable {
             return string(isLittleLeft ? .batchFoundNoQuestionsLittle : .simpleFoundNoQuestions)
         }
         if snapshot.questions.allSatisfy({ $0.kind == .signature }) { return string(.batchFoundAskSigned) }
-        let figures = count(snapshot.questions, Set(snapshot.questions.map(\.kind)))
-        let more = figures.values.reduce(0) { $0 + max(0, $1.total.savedBytes ?? 0) }
+        let all = Set(snapshot.questions.map(\.kind))
+        let more = snapshot.questions.reduce(0) { $0 + BatchQuestions.shown($1, ticked: all).bytes }
         return more > 0
             ? string(.batchFoundAskMore, .literal(localizer.byteCount(more))) : string(.batchFoundAsk)
     }
@@ -286,102 +211,103 @@ struct BatchPresenter: Sendable {
     // MARK: Permissions
 
     private func permissions(_ snapshot: BatchSnapshot) -> BatchPermissionsScreen {
-        let figures = count(snapshot.questions, snapshot.ticked)
         let isSignedOnly = snapshot.questions.allSatisfy { $0.kind == .signature }
         return BatchPermissionsScreen(
             title: string(isSignedOnly ? .simplePermTitleSigned : .simplePermTitle),
             hint: string(isSignedOnly ? .batchPermHintSigned : .batchPermHint),
-            questions: snapshot.questions.map { question in
-                row(question, figures[question.kind] ?? BatchFigures(), isOn: snapshot.ticked.contains(question.kind))
-            })
+            questions: snapshot.questions.map { row(BatchQuestions.shown($0, ticked: snapshot.ticked)) })
     }
 
-    private func row(_ question: BatchQuestion, _ figures: BatchFigures, isOn: Bool) -> BatchQuestionRow {
-        let isSignature = question.kind == .signature
-        let common = common(question, figures)
-        let title =
-            isSignature ? string(.batchQSignedTitle) : simple.title(common)
-        let texts = isSignature ? [string(.batchQSignedText)] : texts(question, common, figures)
-        let books = TextArgument.integer(Int64(figures.books))
+    private func row(_ shown: BatchQuestionShown) -> BatchQuestionRow {
+        let isSignature = shown.kind == .signature
+        let common = common(shown)
+        let title = isSignature ? string(.batchQSignedTitle) : simple.title(common)
+        let texts = isSignature ? [string(.batchQSignedText)] : texts(shown, common)
+        let books = TextArgument.integer(Int64(shown.books))
         let figure =
-            figures.total.savedBytes.flatMap { $0 > 0 ? $0 : nil }.map {
-                string(.batchPermBooksSaving, books, .literal(localizer.byteCount($0)))
-            } ?? string(.batchPermBooks, books)
+            shown.bytes > 0
+            ? string(.batchPermBooksSaving, books, .literal(localizer.byteCount(shown.bytes)))
+            : string(.batchPermBooks, books)
         return BatchQuestionRow(
-            kind: question.kind, title: title, figure: figure, texts: texts, isOn: isOn, isImportant: isSignature,
+            kind: shown.kind, title: title, figure: figure, texts: texts, isOn: shown.isOn, isImportant: isSignature,
             spoken: ([title, figure] + texts).map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " "),
-            booksTitle: string(.batchPermShow),
-            books: question.entries.map { bookRow($0, figures.byBook[$0.id]) })
+            booksTitle: string(.batchPermShow), books: shown.entries.map(bookRow))
     }
 
     /// The question of the simple view with the numbers of all the workbooks. What only some of them need is left out:
     /// it is said after this, with the number of those workbooks.
-    private func common(_ question: BatchQuestion, _ figures: BatchFigures) -> SimpleQuestion {
-        let grants = question.entries.reduce(into: Set<WriteConfirmation>()) { $0.formUnion($1.question.grants) }
+    private func common(_ shown: BatchQuestionShown) -> SimpleQuestion {
+        let grants = Set(shown.grants.map(\.confirmation))
         return SimpleQuestion(
-            id: "batch", kind: question.kind,
-            opportunities: question.entries.reduce(into: []) { $0.formUnion($1.question.opportunities) },
-            grants: question.kind == .macros ? grants : grants.subtracting(Self.ofMacros),
-            savedBytes: figures.total.savedBytes, isRequired: false, fixesOpening: false, count: figures.total.count,
-            links: figures.total.links)
+            id: "batch", kind: shown.kind,
+            opportunities: shown.entries.reduce(into: []) { $0.formUnion($1.question.opportunities) },
+            grants: shown.kind == .macros ? grants : grants.subtracting(Self.ofMacros), savedBytes: shown.bytes,
+            isRequired: false, fixesOpening: false, count: shown.names + shown.sheets, links: shown.links)
     }
 
-    private func texts(_ question: BatchQuestion, _ common: SimpleQuestion, _ figures: BatchFigures) -> [String] {
-        func books(_ condition: (SimpleQuestion) -> Bool) -> TextArgument? {
-            let number = question.entries.count { condition($0.question) }
-            return number > 0 ? .integer(Int64(number)) : nil
-        }
+    private func texts(_ shown: BatchQuestionShown, _ common: SimpleQuestion) -> [String] {
         var texts = [simple.consequence(common, screen: nil, hasMacros: false)]
-        if question.kind == .names || question.kind == .plainNames, question.entries.count > 1 {
+        if shown.kind == .names || shown.kind == .plainNames, shown.books > 1 {
             texts[0] += " " + string(.batchPermOtherBook)
         }
-        if let fixed = books(\.fixesOpening) { texts.append(string(.batchQFixes, fixed)) }
-        if let faster = books(\.savesFaster) { texts.append(string(.batchQFaster, faster)) }
-        for warning in BatchWarning.allCases {
-            guard let number = figures.warnings[warning], number > 0 else { continue }
-            let some = TextArgument.integer(Int64(number))
-            switch warning {
-            case .macros:
-                texts.append(([string(.batchWMacros, some)] + ofMacros(question)).joined(separator: " "))
-            case .macrosUnread: texts.append(string(.batchWUnread, some))
-            case .formulas: texts.append(string(.batchWFormulas, some))
-            case .queries: texts.append(string(.batchWQueries, some))
-            case .controls: texts.append(string(.batchWControls, some))
+        func say(_ key: UIKey, _ books: Int) {
+            if books > 0 { texts.append(string(key, .integer(Int64(books)))) }
+        }
+        say(.batchQFixes, shown.openingBooks)
+        say(.batchQFaster, shown.fasterBooks)
+        texts += ofMacros(shown)
+        for warning in shown.warnings where !Self.macroWarnings.contains(warning.text) {
+            if let key = Self.counted[warning.text] {
+                say(key, warning.books)
+            } else {
+                texts.append(string(warning.text))
             }
         }
         return texts
     }
 
-    /// What a macro may lose, in the words of the simple view.
-    private func ofMacros(_ question: BatchQuestion) -> [String] {
-        let grants = question.entries.filter { $0.warnings.contains(.macros) }
-            .reduce(into: Set<WriteConfirmation>()) { $0.formUnion($1.question.grants) }
-        var words: [UIKey] = []
-        if grants.contains(.definedNameRemoval) { words.append(.simpleQNamesMacros) }
-        if grants.contains(.externalLinkRemoval) { words.append(.simpleQLinksMacros) }
-        if question.kind == .rules { words.append(.simpleQRulesMacros) }
-        if grants.contains(.macrosMayUseStyleNames) { words.append(.simpleQMergeMacros) }
-        if grants.contains(.usedRangeChange) { words.append(.simpleQFormatMacros) }
-        return words.map { string($0) }
+    private static let macroWarnings: Set<UIKey> = [.simpleQNamesMacros, .simpleQLinksMacros]
+    /// The warnings of the simple view that speak of "the workbook", and the same of several.
+    private static let counted: [UIKey: UIKey] = [
+        .simpleQMacrosUnread: .batchWUnread, .simpleQNamesFormulas: .batchWFormulas,
+        .simpleQNamesQueries: .batchWQueries, .simpleQNamesControls: .batchWControls,
+    ]
+
+    /// What a macro may lose, in the words of the simple view, after the number of the workbooks it is about.
+    private func ofMacros(_ shown: BatchQuestionShown) -> [String] {
+        // the title of `.macros` speaks of nothing else
+        guard shown.kind != .macros else { return [] }
+        var said = shown.warnings.filter { Self.macroWarnings.contains($0.text) }
+        func add(_ text: UIKey, _ books: Int) {
+            if books > 0 { said.append(BatchQuestionShown.Warning(text: text, books: books)) }
+        }
+        func books(_ grant: WriteConfirmation) -> Int { shown.grants.first { $0.confirmation == grant }?.books ?? 0 }
+        if shown.kind == .rules { add(.simpleQRulesMacros, shown.macroBooks) }
+        add(.simpleQMergeMacros, books(.macrosMayUseStyleNames))
+        add(.simpleQFormatMacros, books(.usedRangeChange))
+        // one lead for all that is about the same number of workbooks
+        var leads: [Int] = []
+        for warning in said where !leads.contains(warning.books) { leads.append(warning.books) }
+        return leads.map { number in
+            ([string(.batchWMacros, .integer(Int64(number)))]
+                + said.filter { $0.books == number }.map { string($0.text) }).joined(separator: " ")
+        }
     }
 
-    private func bookRow(_ entry: BatchQuestion.Entry, _ figures: BatchNumbers?) -> BatchListRow {
-        let numbers =
-            figures
-            ?? BatchNumbers(
-                count: entry.question.count, links: entry.question.links, savedBytes: entry.question.savedBytes)
+    private func bookRow(_ entry: BatchQuestion.Entry) -> BatchListRow {
+        let question = entry.question
         var words: [String] = []
         func say(_ key: UIKey, _ number: Int) {
             if number > 0 { words.append(string(key, .integer(Int64(number)))) }
         }
-        switch entry.question.kind {
+        switch question.kind {
         case .names, .plainNames:
-            say(.batchPermNames, numbers.count)
-            say(.batchPermLinks, numbers.links)
-        case .printer: say(.batchPermSheets, numbers.count)
+            say(.batchPermNames, question.count)
+            say(.batchPermLinks, question.links)
+        case .printer: say(.batchPermSheets, question.count)
         case .signature, .futureFormat, .blankSheets, .rules, .styleMerge, .macros, .fromAdvanced: break
         }
-        if let bytes = numbers.savedBytes, bytes > 0 {
+        if let bytes = question.savedBytes, bytes > 0 {
             words.append(string(.batchPermSaving, .literal(localizer.byteCount(bytes))))
         }
         if entry.hasMacros { words.append(string(.batchPermHasMacros)) }
@@ -401,11 +327,13 @@ struct BatchPresenter: Sendable {
             snapshot, at: .copy, isDone: !written.isEmpty, safeLine: string(.batchReadOnly),
             primary: written.isEmpty ? another : finder, extra: written.isEmpty ? [] : [another])
 
+        // those left out by the user's own choice are not among "of 74"
+        let asked = result.entries.count { $0.outcome != .failed(.signatureNotAllowed) }
         let stopped = result.wasCancelled || result.stoppedBy != nil
         let lists = finalLists(result, snapshot)
         let reasons = reasons(result, hasCopies: !written.isEmpty)
         guard !written.isEmpty else {
-            let isCompact = !stopped && result.entries.allSatisfy { $0.outcome == .nothingToGain }
+            let isCompact = !stopped && asked > 0 && result.entries.count { $0.outcome == .nothingToGain } == asked
             let compact = SimpleLine(text: string(.batchDoneCompactText))
             return BatchScreen(
                 chrome: frame,
@@ -428,7 +356,7 @@ struct BatchPresenter: Sendable {
                 BatchFinishedScreen(
                     title: string(
                         stopped ? .batchDoneStopped : .batchDoneTitle, .integer(Int64(written.count)),
-                        .integer(Int64(result.entries.count))),
+                        .integer(Int64(asked))),
                     hasCopies: true, isComplete: !stopped,
                     folder: string(.batchDoneFolder, .literal(TextSafety.line(result.folder.lastPathComponent))),
                     sizes: sizes(
@@ -459,8 +387,8 @@ struct BatchPresenter: Sendable {
     /// Every workbook that was given is in one of them: first those that need the user.
     private func finalLists(_ result: BatchResult, _ snapshot: BatchSnapshot) -> [BatchList] {
         let sizes = Dictionary(snapshot.books.map { ($0.id, $0.size) }, uniquingKeysWith: { first, _ in first })
-        var (failed, waiting, gainless, saved): ([BatchListRow], [BatchListRow], [BatchListRow], [BatchListRow]) =
-            ([], [], [], [])
+        var (failed, signed, waiting): ([BatchListRow], [BatchListRow], [BatchListRow]) = ([], [], [])
+        var (gainless, saved): ([BatchListRow], [BatchListRow]) = ([], [])
         for entry in result.entries {
             let name = TextSafety.line(entry.name)
             switch entry.outcome {
@@ -472,6 +400,7 @@ struct BatchPresenter: Sendable {
             case .nothingToGain:
                 gainless.append(
                     BatchListRow(id: entry.id, name: name, figure: sizes[entry.id].map(localizer.byteCount)))
+            case .failed(.signatureNotAllowed): signed.append(BatchListRow(id: entry.id, name: name))
             case .failed(let failure): failed.append(BatchListRow(id: entry.id, name: name, text: words(failure)))
             case .notStarted: waiting.append(BatchListRow(id: entry.id, name: name))
             }
@@ -488,6 +417,7 @@ struct BatchPresenter: Sendable {
         }
         let compact = gainless + compactRows(snapshot.books)
         return list(.failed, .batchDoneFailed, failed, isOpen: true)
+            + list(.signed, .batchDoneSigned, signed)
             + list(.notStarted, .batchDoneNotStarted, waiting)
             + (compact.isEmpty ? [] : [compactList(compact)])
             + list(.skipped, .batchDoneSkipped, skippedRows(snapshot.books))
@@ -501,7 +431,7 @@ struct BatchPresenter: Sendable {
         // a missing consent is a change of the plan too: nobody is asked twice
         case .planChanged, .execution(.confirmationMissing): string(.batchFailPlanChanged)
         case .unreadable: string(.batchSkipUnreadable)
-        case .signatureNotAllowed: string(.batchFailSignature)
+        case .signatureNotAllowed: string(.batchQSignedTitle)
         // its own words offer to choose another name
         case .execution(.targetExists): string(.batchFailTargetExists)
         case .execution(let error): simple.reason(error)
