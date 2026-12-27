@@ -33,20 +33,23 @@ import XLCore
         defer { folder.remove() }
         let books = isWhole ? Self.allBooks : Self.someBooks
         #expect(books.count > (isWhole ? 800 : 150))
-        let copies = Mutex(0)
-        await withTaskGroup(of: Void.self) { group in
+        let copies = await withTaskGroup(of: Int.self) { group in
             var waiting = books.enumerated().makeIterator()
             func add() {
                 guard let (index, url) = waiting.next() else { return }
                 group.addTask {
-                    let written = await compare(url, in: folder.url.appending(path: "\(index)"))
-                    copies.withLock { $0 += written }
+                    await compare(url, in: folder.url.appending(path: "\(index)"))
                 }
             }
             for _ in 0..<8 { add() }
-            for await _ in group { add() }
+            var copies = 0
+            for await written in group {
+                copies += written
+                add()
+            }
+            return copies
         }
-        #expect(copies.withLock(\.self) > (isWhole ? 600 : 100))
+        #expect(copies > (isWhole ? 600 : 100))
     }
 
     private func compare(_ url: URL, in folder: URL) async -> Int {
