@@ -1,0 +1,122 @@
+{
+  "health" : {
+    "kind" : "canHeal",
+    "text" : "Click a line to learn more.",
+    "title" : "There is something to clean up"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "fine",
+  "problems" : [
+
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "together" : [
+    {
+      "needs" : [
+        "NAME-001.broken",
+        "NAME-001.ordinary"
+      ],
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Bad"
+          },
+          {
+            "isHidden" : false,
+            "name" : "Mid"
+          },
+          {
+            "isHidden" : false,
+            "name" : "Low"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      }
+    }
+  ],
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 6
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 1
+    }
+  ],
+  "treatments" : [
+    {
+      "before" : 6,
+      "id" : "NAME-001.broken",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 1,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Free"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Remove broken names and names that lead to other workbooks: 1",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "before" : 6,
+      "id" : "NAME-001.ordinary",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 2,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Left"
+          },
+          {
+            "isHidden" : true,
+            "name" : "LeftHidden"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Remove working names that the workbook does not use: 2",
+      "warnings" : [
+
+      ]
+    }
+  ],
+  "unchecked" : [
+
+  ]
+}

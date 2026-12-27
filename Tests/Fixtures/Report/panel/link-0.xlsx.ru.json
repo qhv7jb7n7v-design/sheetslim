@@ -1,0 +1,470 @@
+{
+  "health" : {
+    "kind" : "canHeal",
+    "text" : "Нажмите на строку, чтобы узнать подробности.",
+    "title" : "Есть что подлечить"
+  },
+  "links" : [
+    {
+      "book" : "trial-source.xlsx",
+      "formulas" : 199,
+      "morePlaces" : 194,
+      "places" : [
+        {
+          "address" : "I2",
+          "sheet" : "Данные",
+          "text" : "Данные, I2",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "I3",
+          "sheet" : "Данные",
+          "text" : "Данные, I3",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "I4",
+          "sheet" : "Данные",
+          "text" : "Данные, I4",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "I5",
+          "sheet" : "Данные",
+          "text" : "Данные, I5",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "I6",
+          "sheet" : "Данные",
+          "text" : "Данные, I6",
+          "visibility" : "visible"
+        }
+      ]
+    }
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "fine",
+  "problems" : [
+
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 3,
+      "total" : 64
+    },
+    {
+      "kind" : "styles",
+      "needed" : 2,
+      "total" : 52
+    }
+  ],
+  "treatments" : [
+    {
+      "before" : 64,
+      "id" : "NAME-001.broken",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 50,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "битое_1",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : true,
+            "name" : "битое_10"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_11"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_13"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_14",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_16"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_17"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_19"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_2"
+          },
+          {
+            "isHidden" : true,
+            "name" : "битое_20"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_22",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_23"
+          },
+          {
+            "isHidden" : true,
+            "name" : "битое_25"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_26"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_28",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_29",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_31"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_32"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_34"
+          },
+          {
+            "isHidden" : true,
+            "name" : "битое_35",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_37"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_38"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_4"
+          },
+          {
+            "isHidden" : true,
+            "name" : "битое_5"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_7",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "битое_8",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_0"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_10"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_12"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_14"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_16"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_18"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_2"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_4"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_6"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_8"
+          },
+          {
+            "isHidden" : true,
+            "name" : "old.name\\0",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\12"
+          },
+          {
+            "isHidden" : true,
+            "name" : "old.name\\15",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\18"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\21",
+            "sheet" : "Настройки"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\24"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\27"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\3"
+          },
+          {
+            "isHidden" : true,
+            "name" : "old.name\\30"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\33"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\36",
+            "sheet" : "Данные"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\39"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\6"
+          },
+          {
+            "isHidden" : false,
+            "name" : "old.name\\9"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Убрать сломанные имена и имена, которые ведут в другие книги: 50",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "before" : 64,
+      "id" : "NAME-001.ordinary",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 11,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "лишнее_1"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_11"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_13"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_15"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_17"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_19"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_3"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_5"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_7"
+          },
+          {
+            "isHidden" : false,
+            "name" : "лишнее_9"
+          },
+          {
+            "isHidden" : false,
+            "name" : "Местное",
+            "sheet" : "Данные"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Убрать рабочие имена, которыми книга не пользуется: 11",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "before" : 300,
+      "id" : "RANGE-001",
+      "isTickedByDefault" : true,
+      "isUndoable" : true,
+      "removed" : 300,
+      "tasks" : {
+        "names" : [
+
+        ],
+        "rows" : [
+          {
+            "first" : 201,
+            "last" : 500,
+            "sheet" : "Данные"
+          }
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Сбросить формат пустых строк ниже данных: 300",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "before" : 52,
+      "id" : "STYLE-003",
+      "isTickedByDefault" : true,
+      "isUndoable" : false,
+      "removed" : 50,
+      "tasks" : {
+        "names" : [
+
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+          "Старый стиль 0",
+          "Старый стиль 1",
+          "Старый стиль 10",
+          "Старый стиль 11",
+          "Старый стиль 12",
+          "Старый стиль 13",
+          "Старый стиль 14",
+          "Старый стиль 15",
+          "Старый стиль 16",
+          "Старый стиль 17",
+          "Старый стиль 18",
+          "Старый стиль 19",
+          "Старый стиль 2",
+          "Старый стиль 20",
+          "Старый стиль 21",
+          "Старый стиль 22",
+          "Старый стиль 23",
+          "Старый стиль 24",
+          "Старый стиль 25",
+          "Старый стиль 26",
+          "Старый стиль 27",
+          "Старый стиль 28",
+          "Старый стиль 29",
+          "Старый стиль 3",
+          "Старый стиль 30",
+          "Старый стиль 31",
+          "Старый стиль 32",
+          "Старый стиль 33",
+          "Старый стиль 34",
+          "Старый стиль 35",
+          "Старый стиль 36",
+          "Старый стиль 37",
+          "Старый стиль 38",
+          "Старый стиль 39",
+          "Старый стиль 4",
+          "Старый стиль 40",
+          "Старый стиль 41",
+          "Старый стиль 42",
+          "Старый стиль 43",
+          "Старый стиль 44",
+          "Старый стиль 45",
+          "Старый стиль 46",
+          "Старый стиль 47",
+          "Старый стиль 48",
+          "Старый стиль 49",
+          "Старый стиль 5",
+          "Старый стиль 6",
+          "Старый стиль 7",
+          "Старый стиль 8",
+          "Старый стиль 9"
+        ]
+      },
+      "title" : "Убрать стили ячеек, которыми книга не пользуется: 50",
+      "warnings" : [
+
+      ]
+    }
+  ],
+  "unchecked" : [
+
+  ]
+}

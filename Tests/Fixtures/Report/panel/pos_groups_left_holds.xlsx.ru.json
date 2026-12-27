@@ -1,0 +1,122 @@
+{
+  "health" : {
+    "kind" : "canHeal",
+    "text" : "Нажмите на строку, чтобы узнать подробности.",
+    "title" : "Есть что подлечить"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "fine",
+  "problems" : [
+
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "together" : [
+    {
+      "needs" : [
+        "NAME-001.broken",
+        "NAME-001.ordinary"
+      ],
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Bad"
+          },
+          {
+            "isHidden" : false,
+            "name" : "Mid"
+          },
+          {
+            "isHidden" : false,
+            "name" : "Low"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      }
+    }
+  ],
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 6
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 1
+    }
+  ],
+  "treatments" : [
+    {
+      "before" : 6,
+      "id" : "NAME-001.broken",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 1,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Free"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Убрать сломанные имена и имена, которые ведут в другие книги: 1",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "before" : 6,
+      "id" : "NAME-001.ordinary",
+      "isTickedByDefault" : false,
+      "isUndoable" : true,
+      "removed" : 2,
+      "tasks" : {
+        "names" : [
+          {
+            "isHidden" : false,
+            "name" : "Left"
+          },
+          {
+            "isHidden" : true,
+            "name" : "LeftHidden"
+          }
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+
+        ]
+      },
+      "title" : "Убрать рабочие имена, которыми книга не пользуется: 2",
+      "warnings" : [
+
+      ]
+    }
+  ],
+  "unchecked" : [
+
+  ]
+}

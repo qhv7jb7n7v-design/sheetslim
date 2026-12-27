@@ -1,0 +1,130 @@
+{
+  "health" : {
+    "kind" : "attention",
+    "text" : "То, что ниже, исправить можете только вы.",
+    "title" : "Лечить нечего, но есть что посмотреть"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "otherReasons",
+  "problems" : [
+    {
+      "advice" : "Исправьте эти формулы: функциям нужны два аргумента – число и точность.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A22",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A22",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Формулы, где у ОКРВНИЗ или ОКРВВЕРХ неверное число аргументов",
+      "why" : "Excel может сообщить, что книга повреждена, и предложить её восстановить. При восстановлении часть содержимого может пропасть."
+    },
+    {
+      "advice" : "Исправьте адреса в этих формулах.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A21",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A21",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A23",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A23",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Формулы с адресом, который Excel не понимает",
+      "why" : "Excel может сообщить, что книга повреждена, и предложить её восстановить. При восстановлении часть содержимого может пропасть."
+    },
+    {
+      "advice" : "Замените эти формулы их значениями или формулами Excel.",
+      "morePlaces" : 3,
+      "places" : [
+        {
+          "address" : "A1",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A1",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A2",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A2",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A3",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A3",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A4",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A4",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A5",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A5",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Формулы Google Таблиц, которые Excel не принимает",
+      "why" : "Google Таблицы записывают эти формулы не так, как требует Excel. Книги с такими формулами Excel в нашей проверке не открывал."
+    },
+    {
+      "advice" : "Введите новую функцию в ячейке заново: Excel запишет её правильно. Функцию, которая есть только в Google Таблицах, замените другой формулой.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A20",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A20",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A23",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A23",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Формулы с функцией, которую Excel может не узнать",
+      "why" : "После пересчёта Excel вместо результата покажет ошибку, а правило или проверка с такой функцией не сработает."
+    }
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 0
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 1
+    }
+  ],
+  "treatments" : [
+
+  ],
+  "unchecked" : [
+
+  ]
+}
