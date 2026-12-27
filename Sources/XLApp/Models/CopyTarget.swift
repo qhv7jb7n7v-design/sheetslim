@@ -40,16 +40,29 @@ public struct CopyTarget: Sendable {
 
     /// "Budget (optimized).xlsx" / "Бюджет (оптимизировано).xlsx", "Budget (fixed).xlsx": not hidden, not too long for the disk.
     public var defaultName: String {
+        Self.name(for: displayName, extension: fileExtension, language: language, isRepaired: isRepaired)
+    }
+
+    /// The name of a copy, the same for one workbook and for many. `number` tells apart the copies of a batch that
+    /// would be called the same: "Budget (optimized) 2.xlsx".
+    static func name(
+        for displayName: String, extension fileExtension: String, language: ReportLanguage, isRepaired: Bool = false,
+        number: Int? = nil
+    ) -> String {
+        let suffix = suffix(language: language, isRepaired: isRepaired)
+        let ending = (number.map { " \($0)" } ?? "") + (fileExtension.isEmpty ? "" : "." + fileExtension)
+        var stem = String(
+            clean((displayName as NSString).deletingPathExtension).drop { $0 == "." || $0 == " " })
+        while !stem.isEmpty, (stem + suffix + ending).utf8.count > nameLimit { stem.removeLast() }
+        return stem.isEmpty ? String(suffix.dropFirst()) + ending : stem + suffix + ending
+    }
+
+    /// What the name of a copy adds to the name of its source, with the space before it.
+    static func suffix(language: ReportLanguage, isRepaired: Bool) -> String {
         let localizer = Localizer(language: language)
-        let suffix =
-            isRepaired
+        return isRepaired
             ? localizer.string(UIKey.repairCopyName.rawValue, [.literal("")])
             : " (" + localizer.string(UIKey.optimizeCopySuffix.rawValue) + ")"
-        let ending = fileExtension.isEmpty ? "" : "." + fileExtension
-        var stem = String(
-            Self.clean((displayName as NSString).deletingPathExtension).drop { $0 == "." || $0 == " " })
-        while !stem.isEmpty, (stem + suffix + ending).utf8.count > Self.nameLimit { stem.removeLast() }
-        return stem.isEmpty ? String(suffix.dropFirst()) + ending : stem + suffix + ending
     }
 
     /// What the disk says about a place the user chose: the extension of its real name and whether it is the

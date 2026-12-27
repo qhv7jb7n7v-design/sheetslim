@@ -103,7 +103,7 @@ struct SimplePresenter: Sendable {
         return screen.total?.status == .exact && !screen.isLocked && !screen.canSave
     }
 
-    private static func refusal(_ policy: FormatPolicy) -> SimpleRefusal? {
+    static func refusal(_ policy: FormatPolicy) -> SimpleRefusal? {
         switch policy.displayVerdict {
         case .legacyXls: .legacyXls
         case .encrypted: .encrypted
@@ -116,7 +116,7 @@ struct SimplePresenter: Sendable {
     }
 
     /// The extension comes before the damage: with a wrong one Excel does not open the file to repair it.
-    private static func refusal(_ blockers: [WriteBlocker]) -> SimpleRefusal? {
+    static func refusal(_ blockers: [WriteBlocker]) -> SimpleRefusal? {
         if blockers.isEmpty { return nil }
         if blockers.contains(.addIn) { return .addIn }
         if blockers.contains(.extensionMismatch) { return .wrongExtension }
@@ -367,7 +367,10 @@ struct SimplePresenter: Sendable {
         let count = TextArgument.integer(Int64(question.count))
         switch question.kind {
         case .signature: return string(.simpleQSignedTitle)
-        case .names where question.count == 0 && question.links == 0:
+        case .names where question.count == 0 && question.links == 0 && question.grants == [.externalLinkRemoval]:
+            return string(.optimizeOpLink001Title)
+        case .names where question.count == 0 && question.links == 0,
+            .plainNames where question.count == 0:
             return string(.optimizeConfirmDefinedNameRemovalTitle)
         case .names where question.count == 0: return string(.optimizeOpLink001Title)
         case .names where question.links == 0: return string(.simpleQNamesTitle, count)
@@ -398,6 +401,7 @@ struct SimplePresenter: Sendable {
             if question.fixesOpening { say(.simpleQNamesFixes) }
             if question.grants.contains(.definedNameRemoval) { say(.simpleQNamesText, .definedNameRemoval) }
         case .plainNames:
+            if question.fixesOpening { say(.simpleQNamesFixes) }
             say(.simpleQPlainNamesText, .definedNameRemoval, .plainNameRemoval)
             if question.links > 0 {
                 words.append(string(.simpleQPlainNamesLinks, .integer(Int64(question.links))))
@@ -438,12 +442,12 @@ struct SimplePresenter: Sendable {
             grant == .signedPackage
                 ? string(.simpleQSignedText) : confirmations.warning(grant, sheets: question.count)
         }
-        return (words + unseen(question, hasMacros: hasMacros).map { string($0) }).joined(separator: " ")
+        return (words + Self.unseen(question, hasMacros: hasMacros).map { string($0) }).joined(separator: " ")
     }
 
     /// What the modules could not look through, in the words of the user. That a macro may name a removed style is in
     /// the text of its question already.
-    private func unseen(_ question: SimpleQuestion, hasMacros: Bool) -> [UIKey] {
+    static func unseen(_ question: SimpleQuestion, hasMacros: Bool) -> [UIKey] {
         func warns(_ warning: BookWarning, _ module: ModuleID) -> Bool {
             question.warnings.contains("\(module.rawValue).\(warning.rawValue)")
         }

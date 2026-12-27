@@ -4,7 +4,8 @@ import Foundation
 /// temporary file of the writer behind. The program asks the user, stops the writes, waits until they have
 /// cleaned up after themselves and only then quits. The original file and a copy that was finished before
 /// are not touched by any of it. The same for a repair, whose corrected file stays on the disk until the copy is
-/// saved: a repair that is running is asked about, a file that only waits is removed without a question.
+/// saved: a repair that is running is asked about, a file that only waits is removed without a question. The writing of
+/// a batch is a write; its analysis writes nothing and is not waited for.
 @MainActor
 public final class QuitGuard {
     public static let shared = QuitGuard()
@@ -17,8 +18,13 @@ public final class QuitGuard {
         weak var model: ContentModel?
     }
 
+    private struct WeakBatch {
+        weak var model: BatchModel?
+    }
+
     private var models: [Weak] = []
     private var repairs: [WeakRepair] = []
+    private var batches: [WeakBatch] = []
     /// What is in flight and writes a file: held strongly from the start to the end, whether or not the window
     /// or the model of the write is still there (review small-0.3.1, В-1, М-1).
     private var jobs: [UUID: (owner: ObjectIdentifier?, cleans: Bool, task: Task<Void, Never>)] = [:]
@@ -33,6 +39,11 @@ public final class QuitGuard {
     func register(_ repair: ContentModel) {
         repairs.removeAll { $0.model == nil }
         repairs.append(WeakRepair(model: repair))
+    }
+
+    func register(_ batch: BatchModel) {
+        batches.removeAll { $0.model == nil }
+        batches.append(WeakBatch(model: batch))
     }
 
     /// Starts `work` as a job the end of the program waits for. The job leaves the list when it ends. `cleans`: it has
@@ -55,7 +66,11 @@ public final class QuitGuard {
         models.compactMap(\.model).filter(\.isWriting)
     }
 
-    public var isWriting: Bool { !writing.isEmpty }
+    private var writingBatches: [BatchModel] {
+        batches.compactMap(\.model).filter(\.isWriting)
+    }
+
+    public var isWriting: Bool { !writing.isEmpty || !writingBatches.isEmpty }
 
     /// All that runs is a replacement of formulas of Google Sheets: the question names it so.
     var isAdapting: Bool {
@@ -82,12 +97,17 @@ public final class QuitGuard {
         let watched = { only ?? self.models.compactMap(\.model) }
         // for given models only (tests) no other repair is touched
         let repairing = { onlyRepairs ?? (only == nil ? self.repairs.compactMap(\.model) : []) }
+        // for given models only (tests) no batch is touched
+        let batching = { only == nil ? self.writingBatches : [] }
         // only a write the user can see is asked about; a write of a closed window and an export of a report
         // are awaited without a question (they are short, atomic, and nobody could answer for them)
-        if watched().contains(where: \.isWriting) || repairing().contains(where: \.isWorking) {
+        if watched().contains(where: \.isWriting) || repairing().contains(where: \.isWorking) || !batching().isEmpty {
             guard await ask() else { return false }
             // the answer took time: a write may have ended, or another may have begun, in the meantime
+            // told at once: a batch does not begin the next copy while another window is waited for
+            for batch in batching() { batch.perform(.cancel) }
             for model in watched() { await model.cancelWriteAndWait() }
+            for batch in batching() { await batch.cancelWriteAndWait() }
         }
         // after the writes: they read the corrected file
         for repair in repairing() { await repair.shutDownAndWait() }

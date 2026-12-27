@@ -503,6 +503,13 @@ private func jargon(in value: Any) throws -> [String] {
         let alone = try row(question(.names, [links], grants: [.externalLinkRemoval], links: 1))
         #expect(alone.title == l.t(.optimizeOpLink001Title))
         #expect(alone.text == l.t(.optimizeWarnExternalLinkRemoval))
+        // none of them goes with what else is ticked
+        #expect(
+            try row(question(.names, [links], grants: [.externalLinkRemoval])).title == l.t(.optimizeOpLink001Title))
+        #expect(try row(question(.plainNames)).title == l.t(.optimizeConfirmDefinedNameRemovalTitle))
+        let plain = try row(question(.plainNames, fixes: true, count: 2, links: 1)).text
+        #expect(plain.hasPrefix(l.t(.simpleQNamesFixes)))
+        #expect(plain.hasSuffix(l.t(.simpleQPlainNamesLinks, [.integer(1)])))
         #expect(try row(question(.printer, count: 4)).title == l.t(.simpleQPrinterTitle, [.integer(4)]))
         #expect(try row(question(.rules)).title == l.t(.optimizeOpRange003Title))
 
@@ -513,6 +520,31 @@ private func jargon(in value: Any) throws -> [String] {
             !(try row(question(.names, [links], links: 1), hasMacros: true).text.contains(l.t(.simpleQNamesMacros))))
         #expect(try row(question(.rules), hasMacros: true).text.hasSuffix(l.t(.simpleQRulesMacros)))
         #expect(try row(question(.rules)).text == l.t(.simpleQRulesText))
+    }
+
+    /// The row of the names that still work follows the tick at the other names.
+    @Test(arguments: languages)
+    func theNamesThatGoOnlyWithTheOthers(language: ReportLanguage) {
+        let l = Localizer(language: language)
+        let (broken, ordinary) = (opportunityID("NAME-001.broken"), opportunityID("NAME-001.ordinary"))
+        func removal(_ names: Int) -> SimpleQuestion.Removal {
+            .init(names: names, links: 0, fixesOpening: false, mightFixOpening: false)
+        }
+        var names = question(.names, [broken], count: 1)
+        names.removals = [[broken]: removal(1), [broken, ordinary]: removal(1)]
+        var plain = question(.plainNames, [ordinary], count: 2)
+        plain.removals = [[ordinary]: removal(2), [broken, ordinary]: removal(5)]
+        func titles(_ selection: Set<OpportunityID>) -> [String] {
+            SimplePresenter(language: language).permissions(
+                simplePlan([pack], [names, plain]), selection: selection, isSignatureTicked: false,
+                showsSignatureHint: false, screen: nil, hasMacros: false
+            ).questions.map(\.title)
+        }
+        let first = l.t(.simpleQNamesTitle, [.integer(1)])
+        #expect(titles([pack]) == [first, l.t(.simpleQPlainNamesTitle, [.integer(2)])])
+        #expect(titles([pack, ordinary]) == [first, l.t(.simpleQPlainNamesTitle, [.integer(2)])])
+        #expect(titles([pack, broken]) == [first, l.t(.simpleQPlainNamesTitle, [.integer(5)])])
+        #expect(titles([pack, broken, ordinary]) == [first, l.t(.simpleQPlainNamesTitle, [.integer(5)])])
     }
 
     /// Everything the sheet of the advanced view warns about is in the text of the question, on every fixture: the

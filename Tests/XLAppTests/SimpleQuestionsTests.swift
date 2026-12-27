@@ -180,6 +180,18 @@ private func checked(
     return plan
 }
 
+/// xorshift64: always the same.
+private struct SeededDice: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state ^= state << 13
+        state ^= state >> 7
+        state ^= state << 17
+        return state
+    }
+}
+
 @Suite struct SimpleQuestionsTests {
     // MARK: What is asked
 
@@ -392,9 +404,9 @@ private func checked(
         #expect(shown.id == asked.id && shown.savedBytes == 50_000 && shown.grants == [.definedNameRemoval])
         // unticked, it is again about all that the tick gives
         #expect(asked.shown(for: ids("PKG-001")).count == 4)
-        // another part than the one that was counted: no number and no promise
+        // another part than the one that was selected: its names are counted, its bytes are not
         let other = asked.shown(for: ids("NAME-001.external"))
-        #expect(other.count == 0 && other.links == 0 && !other.fixesOpening && other.savedBytes == nil)
+        #expect(other.count == 2 && other.links == 0 && other.fixesOpening && other.savedBytes == nil)
 
         let fixing = checked(
             proposal([pack] + offered), selection: ids("PKG-001", "NAME-001.external", "LINK-001"), opening: found)
@@ -549,6 +561,188 @@ private func checked(
         let half = PlanSeparate(bytes: 7, isMeasured: true, isApproximate: false, guessScale: 0.5)
         let plan = checked(offered, separate: [opportunityID("LINK-001"): half])
         #expect(plan.questions.map(\.savedBytes) == [125_000])
+    }
+
+    // MARK: Two questions about names
+
+    /// What is ticked, shown and written, for every selection the ticks can make of `start`. Returns how many of them
+    /// both questions had a number in.
+    @discardableResult
+    private func everyTick(
+        _ offered: [OptimizationOpportunity], start: Set<OpportunityID> = [],
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) throws -> Int {
+        let plan = checked(proposal([pack] + offered), selection: start.union([pack.id]))
+        let named = plan.questions.filter { $0.kind == .names || $0.kind == .plainNames }
+        let free = Set(plan.questions.filter { $0.kind == .fromAdvanced }.flatMap(\.opportunities)).union([pack.id])
+        let planner = try Planner(
+            policy: FormatPolicy(verdict: .spreadsheet, canAnalyze: true, writeScope: .full),
+            opportunities: [pack] + offered)
+        func removed(_ selection: Set<OpportunityID>) throws -> (names: Int, links: Int) {
+            let book = try planner.plan(selection: selection).book
+            return (book?.removedNames.count ?? 0, book?.removedLinks.count ?? 0)
+        }
+        var both = 0
+        // off, all of it, what of it was selected at the start
+        func states(_ question: SimpleQuestion?) -> Set<Set<OpportunityID>> {
+            guard let question else { return [[]] }
+            return [[], question.opportunities, question.opportunities.intersection(start)]
+        }
+        for first in states(named.first { $0.kind == .names }) {
+            for second in states(named.first { $0.kind == .plainNames }) {
+                let selection = first.union(second).union(free)
+                let ticked = named.filter { !$0.opportunities.isDisjoint(with: selection) }
+                let rows = ticked.map { $0.shown(for: selection) }
+                #expect(rows.allSatisfy { $0.count >= 0 && $0.links >= 0 }, sourceLocation: sourceLocation)
+                if ticked.count == 2, rows.allSatisfy({ $0.count > 0 }) { both += 1 }
+                if !ticked.isEmpty {
+                    let write = try removed(selection)
+                    #expect(rows.reduce(0) { $0 + $1.count } == write.names, sourceLocation: sourceLocation)
+                    #expect(rows.reduce(0) { $0 + $1.links } == write.links, sourceLocation: sourceLocation)
+                    let cleanup = Self.cleanup(selection, of: [pack] + offered)
+                    #expect((cleanup[.names] ?? 0) == Int64(write.names), sourceLocation: sourceLocation)
+                    #expect((cleanup[.links] ?? 0) == Int64(write.links), sourceLocation: sourceLocation)
+                }
+                // a row that is off says what it will say once it is on, and so much more goes then
+                for question in named where question.opportunities.isDisjoint(with: selection) {
+                    let after = selection.union(question.opportunities)
+                    let promised = question.shown(for: selection)
+                    #expect(promised == question.shown(for: after), sourceLocation: sourceLocation)
+                    if question.kind == .plainNames, !first.isEmpty {
+                        let more = try removed(after).names - removed(selection).names
+                        #expect(promised.count == more, sourceLocation: sourceLocation)
+                    }
+                }
+            }
+        }
+        return both
+    }
+
+    /// The numbers the screen of the result would show after such a write.
+    private static func cleanup(
+        _ selection: Set<OpportunityID>, of offered: [OptimizationOpportunity]
+    ) -> [Cleanup.Kind: Int64] {
+        let none = Fixed1(rounding: 0)
+        let report = ExecutionReport(
+            target: URL(filePath: "/copy.xlsx"), selected: selection.sorted(), sourceSize: 2, resultSize: 1,
+            sourceSHA256: "", parts: [], becameZip64: false,
+            l1: L1Report(failures: [], partsChecked: 0, duration: none),
+            l2: L2Report(sheetsChecked: 0, partsChecked: 0, differences: []), savings: [], overhead: 0, codecs: "",
+            durations: PhaseDurations(
+                verifyingSource: none, writing: none, validating: none, accounting: none, committing: none))
+        let cleanup = Cleanup(report, of: offered, sheets: [], findings: [])
+        return Dictionary(uniqueKeysWithValues: cleanup.items.map { ($0.kind, $0.removed) })
+    }
+
+    /// One and two by themselves, six together: three broken names are held by an ordinary one.
+    @Test func theNamesThatGoOnlyTogether() throws {
+        let offered = names([
+            name(0, .broken), name(1, .broken), name(2, .broken, mentions: [1]), name(3, .broken),
+            name(4, .ordinary, mentions: [2, 3]), name(5, .ordinary),
+        ])
+        let plan = checked(proposal([pack] + offered))
+        let (first, second) = (plan.questions[0], plan.questions[1])
+        #expect(first.kind == .names && second.kind == .plainNames)
+        func counts(_ selection: Set<OpportunityID>) -> [Int] {
+            [first, second].map { $0.shown(for: selection).count }
+        }
+        #expect(counts([]) == [1, 2])
+        #expect(counts(second.opportunities) == [1, 2])
+        // the promise of the second changes with the tick of the first
+        #expect(counts(first.opportunities) == [1, 5])
+        #expect(counts(first.opportunities.union(second.opportunities)) == [1, 5])
+        #expect(try everyTick(offered) == 1)
+    }
+
+    /// A link that names of both questions hold goes with the second tick, and only once.
+    @Test func theLinksThatGoOnlyTogether() throws {
+        let offered = names(
+            [
+                name(0, .external, links: [1]), name(1, .external, links: [2]), name(2, .ordinary, links: [2]),
+                name(3, .hidden, mentions: [0]), name(4, .external),
+            ], links: 3)
+        let plan = checked(proposal([pack] + offered))
+        let (first, second) = (plan.questions[0], plan.questions[1])
+        #expect(first.opportunities.contains(opportunityID("LINK-001")))
+        #expect(!second.opportunities.contains(opportunityID("LINK-001")))
+        let both = first.opportunities.union(second.opportunities)
+        #expect(first.shown(for: both).links == 1 && second.shown(for: both).links == 2)
+        #expect(second.shown(for: []).links == 0)
+        #expect(try everyTick(offered) == 1)
+    }
+
+    /// The links both questions free would move the number of one that must stay, so none goes: not the promised one.
+    @Test func theLinksThatStayTogether() throws {
+        let links = [true, false, true].enumerated().map {
+            BookLink(
+                part: PartName(rawValue: "/xl/externalLinks/externalLink\($0 + 1).xml"), relationship: "rId\($0 + 1)",
+                hasRelationships: true, isHeld: $0 == 1, isMovable: $1)
+        }
+        let basis = BookBasis(
+            workbook: workbook, names: 2,
+            candidates: [name(0, .external, links: [3]), name(1, .ordinary, links: [1])], links: links, places: [])
+        func change(_ part: BookChangePart) -> ChangeSet { ChangeSet([], book: BookChange(basis: basis, part: part)) }
+        let offered = [
+            operation("NAME-001.external", .medium, [.definedNameRemoval], changes: change(.names(.external))),
+            operation(
+                "NAME-001.ordinary", .medium, [.definedNameRemoval, .plainNameRemoval],
+                changes: change(.names(.ordinary))),
+            operation("LINK-001", .medium, [.externalLinkRemoval], changes: change(.links)),
+        ]
+        let plan = checked(proposal([pack] + offered))
+        let all = plan.questions.reduce(into: Set()) { $0.formUnion($1.opportunities) }
+        #expect(plan.questions[0].shown(for: []).links == 1)
+        #expect(plan.questions[0].shown(for: all).links == 0)
+        try everyTick(offered)
+    }
+
+    /// The reason why Excel may not open the workbook goes with the second tick: the row of that tick says so.
+    @Test func theReasonThatGoesOnlyWithBoth() {
+        let offered = names([name(0, .broken), name(1, .broken), name(2, .ordinary, mentions: [1])], blocking: [0, 1])
+        let plan = checked(proposal([pack] + offered), opening: [opening("lostColumnsInNames", 2)])
+        let (first, second) = (plan.questions[0], plan.questions[1])
+        #expect(!first.fixesOpening && !second.fixesOpening && !second.shown(for: []).fixesOpening)
+        #expect(second.shown(for: first.opportunities).fixesOpening)
+        let both = first.opportunities.union(second.opportunities)
+        #expect(second.shown(for: both).fixesOpening && !first.shown(for: both).fixesOpening)
+    }
+
+    /// Any graph of names and links, any choice made in the advanced view, any ticks after that.
+    @Test func whateverHoldsWhat() throws {
+        var dice = SeededDice(state: 0x9E37_79B9_7F4A_7C15)
+        var both = 0
+        for _ in 0..<400 {
+            let count = UInt32.random(in: 1...9, using: &dice)
+            let links = Int.random(in: 0...4, using: &dice)
+            let candidates = (0..<count).map { index in
+                name(
+                    index, NameGroup.allCases.randomElement(using: &dice) ?? .broken,
+                    mentions: (0..<count).filter { $0 != index && UInt32.random(in: 0..<count * 2, using: &dice) == 0 },
+                    links: links == 0 || Bool.random(using: &dice)
+                        ? [] : [UInt32.random(in: 1...UInt32(links), using: &dice)])
+            }
+            let offered = names(candidates, links: links)
+            both += try everyTick(offered)
+            both += try everyTick(offered, start: Set(offered.map(\.id).filter { _ in Bool.random(using: &dice) }))
+        }
+        #expect(both > 200)
+    }
+
+    /// With very many names only what the ticks can make is counted; the rest has no number rather than a wrong one.
+    @Test func aGreatManyNames() {
+        let count: UInt32 = 200_000
+        let offered = names(
+            (0..<count).map {
+                name($0, $0 % 2 == 0 ? .broken : .ordinary, mentions: $0 % 4 == 1 ? [$0 - 1] : [])
+            } + [name(count, .external)])
+        let given = proposal([pack] + offered)
+        let questions = SimpleQuestions.plan(
+            proposal: given, selection: given.defaultSelection, separate: [:], sourceSize: 50_000_000, opening: []
+        ).questions
+        #expect(questions.map { $0.shown(for: []).count } == [50_001, 100_000])
+        #expect(questions.map { $0.shown(for: questions[0].opportunities).count } == [50_001, 150_000])
+        let half = questions[0].shown(for: ids("NAME-001.external"))
+        #expect(half.count == 0 && half.savedBytes == nil)
     }
 
     // MARK: From the advanced view

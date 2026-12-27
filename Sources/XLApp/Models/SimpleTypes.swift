@@ -31,7 +31,7 @@ public enum SimpleStep: Int, Sendable, CaseIterable {
 
 /// One checkbox of the step "Permissions": the operations it selects and the consent it gives.
 public struct SimpleQuestion: Sendable, Equatable, Identifiable {
-    public enum Kind: Sendable, Equatable {
+    public enum Kind: Sendable, Equatable, CaseIterable {
         case signature, names, plainNames, futureFormat, blankSheets, rules, styleMerge, printer, macros, fromAdvanced
     }
 
@@ -48,7 +48,7 @@ public struct SimpleQuestion: Sendable, Equatable, Identifiable {
     /// Without it nothing can be saved: the signature.
     public let isRequired: Bool
     /// It removes every reason why Excel may not open the workbook. Only when that is certain.
-    public let fixesOpening: Bool
+    public var fixesOpening: Bool
     /// All the reasons are in names, but whether those that go are the ones is not known: no promise.
     public var mightFixOpening = false
     /// `.names`, `.plainNames`: the names that go (0: only links are offered). `.printer`: the sheets. 0 for the others.
@@ -63,9 +63,36 @@ public struct SimpleQuestion: Sendable, Equatable, Identifiable {
     /// some of `opportunities`.
     public var parts: [SimpleQuestion] = []
 
+    /// What goes with the names of a ticked question.
+    struct Removal: Sendable, Equatable {
+        var names: Int
+        var links: Int
+        var fixesOpening: Bool
+        var mightFixOpening: Bool
+    }
+
+    /// `.names`, `.plainNames`: what goes with every selection that the ticks can make. The keys have all the selected
+    /// operations on names and links, those of the other question too: together they free more names than one by one.
+    var removals: [Set<OpportunityID>: Removal] = [:]
+
     /// What the row has to say with this selection: about the selected operations when only some of them are, about
-    /// all that the tick gives otherwise.
+    /// all that the tick gives otherwise. The numbers of the names and links are those with what else is selected now;
+    /// in the ticked rows they add up to what the write removes.
     func shown(for selection: Set<OpportunityID>) -> SimpleQuestion {
+        var question = shownAlone(for: selection)
+        guard !removals.isEmpty else { return question }
+        var state = selection.intersection(removals.keys.reduce(into: []) { $0.formUnion($1) })
+        if state.isDisjoint(with: opportunities) { state.formUnion(opportunities) }
+        // not counted: no number, as below
+        let removal = removals[state]
+        question.count = removal?.names ?? 0
+        question.links = removal?.links ?? 0
+        question.fixesOpening = removal?.fixesOpening ?? false
+        question.mightFixOpening = removal?.mightFixOpening ?? false
+        return question
+    }
+
+    private func shownAlone(for selection: Set<OpportunityID>) -> SimpleQuestion {
         let chosen = opportunities.intersection(selection)
         if chosen.isEmpty || chosen == opportunities { return self }
         if let part = parts.first(where: { $0.opportunities == chosen }) { return part }
