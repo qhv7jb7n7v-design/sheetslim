@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { reasonOf } from '../src/pane/screens/pane.js';
 import { shown } from '../src/pane/screens/dom.js';
 import { readTheme } from '../src/pane/screens/host.js';
 import { open } from '../src/pane/screens/main.js';
@@ -114,7 +113,8 @@ test('errors of the reader and of the core have screens', async () => {
     [{ name: 'BookReadError', code: 'silent' }, 'Excel не передал книгу'], [{ name: 'BookReadError', code: 'excel' }, 'Excel не передал книгу'],
     [{ name: 'BookReadError', code: 'unavailable' }, 'Эта версия Excel не подходит'],
     [{ name: 'CoreError', code: 'load' }, 'Не удалось загрузить проверку'], [{ name: 'CoreError', code: 'outOfMemory' }, 'Книга слишком большая для панели'],
-    [{ name: 'CoreError', code: 'silent' }, 'Не удалось проверить книгу'], [new TypeError('x'), 'Не удалось проверить книгу'], [undefined, 'Не удалось проверить книгу'],
+    ...['silent', 'crashed', 'badAnswer'].map((code) => [{ name: 'CoreError', code }, 'Не удалось проверить книгу']),
+    [{ name: 'BookReadError', code: 'stopped' }, 'Проверим здоровье книги'], [new TypeError('x'), 'Не удалось проверить книгу'], [undefined, 'Не удалось проверить книгу'],
   ];
   for (const [error, title, words = /./] of cases) {
     const it = await pane({ check: () => Promise.reject(error) });
@@ -122,7 +122,6 @@ test('errors of the reader and of the core have screens', async () => {
     assert.equal(it.title(), title);
     assert.match(it.text(), words);
   }
-  assert.equal(reasonOf({ reason: 'busy' }), 'busy');
 });
 
 test('what the workbook says is text, cut to a bearable length, but Excel is asked by the full name', async () => {

@@ -16,7 +16,6 @@ export function no(ui, state) {
       screen.over ? t('panel.no.memory.text', { limit: words.size(screen.over.limit), size: words.size(screen.over.size) }) : null,
       isMac ? t('panel.no.memory.mac') : null,
     ],
-    unread: () => [screen.text === null ? t('panel.no.unread.text') : shown(screen.text, 1000)],
   }[screen.kind]?.() ?? [t(`panel.no.${screen.kind}.text`)];
   const isFinal = screen.kind === 'memory' || screen.kind === 'old';
   return {

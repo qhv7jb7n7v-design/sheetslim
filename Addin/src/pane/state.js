@@ -8,7 +8,12 @@
 const FASTER = 1000;
 
 const CHECKED = ['xlsx', 'xlsm'];
-const NO = ['format', 'network', 'busy', 'memory', 'unread', 'old'];
+
+/** The screen (`panel.no.*`) for every code of `BookReadError` and `CoreError`; `stopped` is «Cancel». */
+const NO = {
+  book: { tooLarge: 'memory', unavailable: 'old', excel: 'busy', silent: 'busy' },
+  core: { load: 'network', outOfMemory: 'memory', crashed: 'unread', silent: 'unread', badAnswer: 'unread' },
+};
 const STOPS = ['readOnly', 'old', 'changed', 'editing'];
 
 /** The line of step 2 an operation of the core belongs to. An id that is not here is not offered. */
@@ -216,7 +221,8 @@ export function verdict(report) {
  * @typedef {{system: 'mac' | 'other', canRead: boolean, canHeal: boolean, canUndo: boolean, canFocusGrid: boolean}} Host
  *   canHeal: ExcelApi 1.14; canUndo: 1.20; canFocusGrid: ExcelApiDesktop 1.1
  * @typedef {{name: string | null, extension: string | null, isSaved: boolean}} Book extension: lower case, without the dot
- * @typedef {{readOnly: boolean, autosave: boolean, shared: boolean, dirty: boolean, saved: boolean}} Gate
+ * @typedef {{readOnly: boolean, autoSave: boolean | null, isShared: boolean | null, isDirty: boolean | null, wasSaved: boolean | null}} Gate
+ *   the names of `backup.js`; null: Excel did not say, which counts as the worse answer
  */
 
 /** Before the first event `opened`. */
@@ -308,9 +314,11 @@ const ON = {
     if (report === null) return refuse(state, 'unread');
     return { ...state, job: null, screen: { name: 'health' }, report, size: isNumber(size) ? size : null, time };
   },
-  /** `text`: ready words of the core about a workbook it does not take. `size`, `limit`: bytes, with `memory`. */
-  'check.failed'(state, { reason, ...more }) {
-    return refuse(state, NO.includes(reason) ? reason : 'unread', more);
+  /** `source`: 'book' for `BookReadError`, 'core' for the rest; `size` and `limit`, in bytes, come with `tooLarge`. */
+  'check.failed'(state, { source, code, size, limit }) {
+    if (code === 'stopped') return { ...state, job: null, screen: start({ stopped: true }) };
+    const screens = source === 'book' ? NO.book : NO.core;
+    return refuse(state, Object.hasOwn(screens, code) ? screens[code] : 'unread', { size, limit });
   },
   cancel(state) {
     return state.job?.kind === 'check' ? { ...state, job: null, screen: start({ stopped: true }) } : state;
@@ -323,9 +331,9 @@ const ON = {
     return begin(state, { kind: 'gate' }, { said: null });
   },
   'gate.done'(state, { gate }) {
-    const known = ['readOnly', 'autosave', 'shared', 'dirty', 'saved'].every((key) => typeof gate?.[key] === 'boolean');
-    if (!known) return ON['gate.failed'](state);
-    const next = { ...state, job: null, gate: { ...gate } };
+    if (typeof gate?.readOnly !== 'boolean') return ON['gate.failed'](state);
+    const facts = ['autoSave', 'isShared', 'isDirty', 'wasSaved'].map((key) => [key, typeof gate[key] === 'boolean' ? gate[key] : null]);
+    const next = { ...state, job: null, gate: { readOnly: gate.readOnly, ...Object.fromEntries(facts) } };
     return { ...next, screen: gate.readOnly ? { name: 'stop', kind: 'readOnly' } : { name: 'choose' } };
   },
   'gate.failed'(state) {
@@ -391,12 +399,11 @@ const ON = {
   'copy.done': (state) => ({ ...state, job: null }),
 };
 
-function refuse(state, kind, { size, limit, text } = {}) {
+function refuse(state, kind, { size, limit } = {}) {
   const screen = { name: 'no', kind };
   // A smaller workbook the memory did not suffice for: «up to 20 MB, and this one is 15 MB» would make no sense.
   if (kind === 'memory') screen.over = isNumber(size) && isNumber(limit) && size > limit ? Object.freeze({ size, limit }) : null;
   if (kind === 'format') screen.extension = state.book.extension;
-  if (kind === 'unread') screen.text = typeof text === 'string' && text !== '' ? text : null;
   return { ...state, job: null, report: null, gate: null, ticks: noTicks, said: null, screen };
 }
 
@@ -414,10 +421,10 @@ export function placeOf(report, id) {
 
 export const canShow = (place) => Boolean(place.sheet) && Boolean(place.address);
 export const isTicked = (state) => LINES.some((line) => state.ticks[line]);
-/** The changes reach the file, and maybe other people, at once. */
-export const isLive = (state) => state.gate !== null && (state.gate.autosave || state.gate.shared);
-/** The file on the disk is no copy to go back to, so a screen of its own offers one. */
-export const copyComesFirst = (state) => state.gate !== null && (isLive(state) || state.gate.dirty || !state.gate.saved);
+/** The changes reach the file, and maybe other people, at once, or nobody can say that they do not. */
+export const isLive = (state) => state.gate !== null && (state.gate.autoSave !== false || state.gate.isShared !== false);
+/** The file on the disk is no copy to go back to, so a screen of its own offers one: `needsScreen` of `copyAdvice`. */
+export const copyComesFirst = (state) => state.gate !== null && (isLive(state) || state.gate.wasSaved !== true || state.gate.isDirty !== false);
 /** «Save a copy…» on step 2: something ticked can be brought back by a copy only, and no screen of the copy follows. */
 export const offersCopy = (state) => !copyComesFirst(state) && (state.ticks.styles || (!state.host.canUndo && isTicked(state)));
 export const isFaster = (line) => line.count >= FASTER;

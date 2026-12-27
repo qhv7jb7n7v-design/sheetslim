@@ -15,7 +15,7 @@ const STEPS = ['health', 'choose', 'result'];
  * @typedef {object} Services what the page does outside of the state; a job without its service fails as if Excel did
  * @property {(job, tools: {signal: AbortSignal, send: (event) => void}) => Promise<object | void>} check
  *   Sends `check.book` and `check.progress` itself, gives back `{report, size, time}`.
- *   Throws a `BookReadError` or a `CoreError`, or anything with `reason`, `size`, `limit` and `text` of `check.failed`.
+ *   Throws a `BookReadError` or a `CoreError`; any other error is one of the page and reads as `crashed`.
  * @property gate gives back a `Gate` of `state.js`
  * @property show gives back 'done', 'hidden', 'gone' or 'busy'
  * @property page opens the page of SheetSlim in the browser
@@ -23,16 +23,11 @@ const STEPS = ['health', 'choose', 'result'];
  * @property heal of the card H5: sends its own events
  */
 
-/** The screen for an error of `book-reader.js` or `core-client.js` (design 9.1, section 10). */
-export function reasonOf(error) {
-  if (typeof error?.reason === 'string') return error.reason;
-  if (error?.name === 'BookReadError') return { tooLarge: 'memory', unavailable: 'old' }[error.code] ?? 'busy';
-  return { load: 'network', outOfMemory: 'memory' }[error?.code] ?? 'unread';
-}
-
 /** What a job sends when it is over, and what when it broke down. */
 const ENDS = {
-  check: [(result) => ({ type: 'check.done', ...result }), (error) => ({ type: 'check.failed', reason: reasonOf(error), size: error?.size, limit: error?.limit, text: error?.text })],
+  check: [(result) => ({ type: 'check.done', ...result }), (error) => ({
+    type: 'check.failed', source: error?.name === 'BookReadError' ? 'book' : 'core', code: error?.code, size: error?.size, limit: error?.limit,
+  })],
   gate: [(gate) => ({ type: 'gate.done', gate }), () => ({ type: 'gate.failed' })],
   show: [(outcome) => ({ type: 'show.done', outcome }), () => ({ type: 'show.done', outcome: 'busy' })],
   page: [() => ({ type: 'page.done' }), () => ({ type: 'page.failed' })],
@@ -64,7 +59,7 @@ export function mount({ document, root, live, words, services }) {
     const answer = (event) => send({ ...event, job: job.id });
     const [done, failed] = ENDS[job.kind];
     try {
-      if (!services[job.kind]) throw Object.assign(new Error(`no service: ${job.kind}`), { reason: 'network' });
+      if (!services[job.kind]) throw Object.assign(new Error(`no service: ${job.kind}`), { code: 'load' });
       const result = await services[job.kind](job, { signal: controller.signal, send: answer });
       if (done !== null) answer(done(result));
     } catch (error) {

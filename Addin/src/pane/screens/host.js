@@ -24,8 +24,8 @@ export function readGate(Excel) {
     const shared = workbook.getIsActiveCollabSession();
     await context.sync();
     return {
-      readOnly: workbook.readOnly, autosave: workbook.autoSave, shared: shared.value,
-      dirty: workbook.isDirty, saved: workbook.previouslySaved,
+      readOnly: workbook.readOnly, autoSave: workbook.autoSave, isShared: shared.value,
+      isDirty: workbook.isDirty, wasSaved: workbook.previouslySaved,
     };
   });
 }

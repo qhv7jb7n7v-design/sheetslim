@@ -45,7 +45,7 @@ export const full = (language = 'ru', more = {}) => {
   const words = WORDS[language];
   const [a, b, c] = words.sheets;
   return report({
-    health: { kind: 'canHeal', title: '', text: '' },
+    health: { kind: 'canHeal', title: 'x', text: '' },
     totals: [{ kind: 'names', total: 1284, needed: 31 }, { kind: 'styles', total: 5210, needed: 48 }],
     problems: [{ title: words.lost, why: words.why, advice: words.advice, places: [place(a, 'B7'), place(b, 'D14:D16', 'hidden')], morePlaces: 0 }],
     links: [
@@ -59,4 +59,4 @@ export const full = (language = 'ru', more = {}) => {
 };
 
 /** Only what a person corrects. */
-export const look = (language, more = {}) => full(language, { health: { kind: 'attention', title: '', text: '' }, treatments: [], totals: [], ...more });
+export const look = (language, more = {}) => full(language, { health: { kind: 'attention', title: 'x', text: '' }, treatments: [], totals: [], ...more });

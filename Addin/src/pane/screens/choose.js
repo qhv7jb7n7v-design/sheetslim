@@ -41,8 +41,8 @@ function noteOf(t, state, keys) {
 function warnings({ t }, state) {
   const { report, gate } = state;
   const texts = [];
-  if (gate.shared) texts.push(t('panel.choose.shared'));
-  if (gate.autosave) texts.push(t('panel.choose.autosave'));
+  if (gate.isShared) texts.push(t('panel.choose.shared'));
+  if (gate.autoSave) texts.push(t('panel.choose.autosave'));
   if (texts.length > 0) texts.push(`${texts.pop()} ${t('panel.choose.quiet')}`);
   if (hasMacros(state)) texts.push(t('panel.choose.macros'));
   texts.push(...report.warnings.map((text) => shown(text, 1000)));

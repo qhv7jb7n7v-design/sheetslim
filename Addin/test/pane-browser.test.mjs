@@ -192,10 +192,10 @@ const SCREENS = {
   readOnly: [checkedAs('reports.full(LANG)'), 2, { facts: { readOnly: true } }],
   oldHeal: [checkedAs('reports.full(LANG)'), 2, { api: { ExcelApi: '1.13', CompressedFile: '1.1' } }],
   noFormat: [failedAs('0', 'xlsb'), 1],
-  noNetwork: [failedAs("{ reason: 'network' }"), 1],
-  noBusy: [failedAs("{ reason: 'busy' }"), 1],
-  noMemory: [failedAs("{ reason: 'memory', size: 34600000, limit: 20000000 }"), 1],
-  noUnread: [failedAs("{ reason: 'unread' }"), 1],
+  noNetwork: [failedAs("{ name: 'CoreError', code: 'load' }"), 1],
+  noBusy: [failedAs("{ name: 'BookReadError', code: 'excel' }"), 1],
+  noMemory: [failedAs("{ name: 'BookReadError', code: 'tooLarge', size: 34600000, limit: 20000000 }"), 1],
+  noUnread: [failedAs("{ name: 'CoreError', code: 'badAnswer' }"), 1],
   noOld: [checkedAs('null'), 0, { api: {} }],
 };
 

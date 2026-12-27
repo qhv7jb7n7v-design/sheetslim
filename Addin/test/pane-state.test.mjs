@@ -5,7 +5,7 @@ import { full, look, report, treatments } from './panel-reports.js';
 
 const HOST = { system: 'mac', canRead: true, canHeal: true, canUndo: true, canFocusGrid: true };
 const BOOK = { name: 'Book.xlsx', extension: 'xlsx', isSaved: true };
-const QUIET = { readOnly: false, autosave: false, shared: false, dirty: false, saved: true };
+const QUIET = { readOnly: false, autoSave: false, isShared: false, isDirty: false, wasSaved: true };
 
 /** Answers go to the present job unless they name another one. */
 const play = (state, ...events) => events.reduce((now, event) => {
@@ -70,16 +70,23 @@ test('a file of another kind is not read', () => {
 
 test('every reason a check fails', () => {
   const failed = (more) => play(opened(), 'check', { type: 'check.failed', ...more });
-  for (const reason of ['format', 'network', 'busy', 'memory', 'unread', 'old']) {
-    const state = failed({ reason });
-    assert.deepEqual([at(state), state.job, state.report], [`no.${reason}`, null, null]);
-    assert.equal(at(play(state, 'check')), ['memory', 'old'].includes(reason) ? `no.${reason}` : 'progress');
+  const screens = {
+    book: { tooLarge: 'memory', unavailable: 'old', excel: 'busy', silent: 'busy' },
+    core: { load: 'network', outOfMemory: 'memory', crashed: 'unread', silent: 'unread', badAnswer: 'unread' },
+  };
+  for (const [source, codes] of Object.entries(screens)) {
+    for (const [code, kind] of Object.entries(codes)) {
+      const state = failed({ source, code });
+      assert.deepEqual([at(state), state.job, state.report], [`no.${kind}`, null, null]);
+      assert.equal(at(play(state, 'check')), ['memory', 'old'].includes(kind) ? `no.${kind}` : 'progress');
+    }
+    assert.deepEqual(failed({ source, code: 'stopped' }).screen, { name: 'start', stopped: true, interrupted: false });
+    for (const code of ['constructor', undefined, 'new one']) assert.equal(at(failed({ source, code })), 'no.unread');
   }
-  for (const reason of ['constructor', undefined, 'new one']) assert.equal(at(failed({ reason })), 'no.unread');
-  assert.deepEqual(failed({ reason: 'memory', size: 34_600_000, limit: 20_000_000 }).screen.over, { size: 34_600_000, limit: 20_000_000 });
-  assert.equal(failed({ reason: 'memory', size: 15_000_000, limit: 20_000_000 }).screen.over, null);
-  assert.equal(failed({ reason: 'memory' }).screen.over, null);
-  assert.equal(failed({ reason: 'unread', text: 'The workbook has a password.' }).screen.text, 'The workbook has a password.');
+  const large = { source: 'book', code: 'tooLarge' };
+  assert.deepEqual(failed({ ...large, size: 34_600_000, limit: 20_000_000 }).screen.over, { size: 34_600_000, limit: 20_000_000 });
+  assert.equal(failed({ ...large, size: 15_000_000, limit: 20_000_000 }).screen.over, null);
+  assert.equal(failed({ source: 'core', code: 'outOfMemory' }).screen.over, null);
 });
 
 test('the conclusion of step 1', () => {
@@ -131,7 +138,7 @@ test('a report with a field missing or of another type is no report', () => {
 });
 
 test('fields nobody knows are left out', () => {
-  const raw = full('ru', { extra: { deep: [1] }, health: { kind: 'canHeal', title: '', text: '', score: 97 } });
+  const raw = full('ru', { extra: { deep: [1] }, health: { kind: 'canHeal', title: 'x', text: '', score: 97 } });
   const known = readReport(raw);
   assert.deepEqual(known, readReport(full()));
   assert.equal('extra' in known, false);
@@ -166,7 +173,7 @@ test('«Next» asks Excel first', () => {
   assert.equal(at(choosing()), 'choose');
   assert.equal(at(choosing({ readOnly: true })), 'stop.readOnly');
   assert.equal(at(play(checked(full(), { canHeal: false }), 'next')), 'stop.old');
-  for (const answer of [{ type: 'gate.failed' }, { type: 'gate.done', gate: { ...QUIET, autosave: undefined } }, { type: 'gate.done' }]) {
+  for (const answer of [{ type: 'gate.failed' }, { type: 'gate.done', gate: { ...QUIET, readOnly: undefined } }, { type: 'gate.done' }]) {
     const state = play(asked, answer);
     assert.deepEqual([at(state), state.job, state.said.at, state.said.key], ['health', null, 'next', 'panel.show.busy']);
   }
@@ -199,7 +206,7 @@ test('«Clean up» takes exactly what is ticked', () => {
 
 test('when the screen of the copy comes first', () => {
   const tick = { type: 'tick', line: 'styles', on: true };
-  for (const gate of [{ dirty: true }, { saved: false }, { autosave: true }, { shared: true }]) {
+  for (const gate of [{ isDirty: true }, { wasSaved: false }, { autoSave: true }, { isShared: true }, { isDirty: null }, { wasSaved: undefined }, { autoSave: null }, { isShared: null }]) {
     const state = play(choosing(gate), tick);
     assert.deepEqual([copyComesFirst(state), offersCopy(state), play(state, 'heal').job.copyFirst], [true, false, true]);
     assert.equal(play(state, 'copy'), state);
@@ -222,8 +229,8 @@ test('the sentence above the button', () => {
   assert.equal(note([]), 'none');
   assert.equal(note(['names', 'plain', 'rows']), 'canUndo keys');
   assert.equal(note(['names', 'styles']), 'cannotUndo keys');
-  assert.equal(note(['names'], { autosave: true }), 'canUndo keys');
-  assert.equal(note(['styles'], { shared: true }), 'onlyCopy');
+  assert.equal(note(['names'], { autoSave: true }), 'canUndo keys');
+  assert.equal(note(['styles'], { isShared: true }), 'onlyCopy');
   for (const ticks of [['names'], ['styles']]) assert.equal(note(ticks, {}, { canUndo: false }), 'onlyCopy');
 });
 
