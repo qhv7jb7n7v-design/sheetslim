@@ -120,6 +120,15 @@ enum BatchFailure: Sendable, Equatable {
         guard case .execution(let error) = self else { return false }
         return BatchStop.isFatal(error)
     }
+
+    /// Somebody else wrote to the original while the batch was at it.
+    var sawSourceChange: Bool {
+        switch self {
+        case .sourceChanged, .execution(.sourceChanged): true
+        case .execution(.validationFailed(let report)): report.failures.contains { $0.check == .sourceUnchanged }
+        case .planChanged, .unreadable, .signatureNotAllowed, .execution: false
+        }
+    }
 }
 
 enum BatchOutcome: Sendable, Equatable {
@@ -140,6 +149,7 @@ struct BatchCopy: Sendable, Equatable {
 
 /// The work on one workbook. Stubs in tests; `BatchBookWorker` in the program. Two calls may run at once, for two
 /// workbooks. Neither keeps a file open or a package in memory when it returns.
+/// The same worker examines and writes: it may keep a few counts of a workbook in between.
 protocol BatchWorker: Sendable {
     /// Never throws: what goes wrong is a `.skipped`. nil: the task was cancelled.
     func examine(_ file: BatchFile, progress: @escaping @Sendable (Double) -> Void) async -> BatchBook?
@@ -171,8 +181,9 @@ struct BatchResult: Sendable, Equatable {
         let outcome: BatchOutcome
     }
 
+    /// Gone when no copy was written.
     let folder: URL
-    /// All that were to be written, in the order of the list.
+    /// All that were ticked, in the order of the list; the signed ones too when their tick is off.
     let entries: [Entry]
     let wasCancelled: Bool
     /// What stopped the batch before its end; nil when nothing did.

@@ -379,7 +379,7 @@ final class BatchModel {
                 wasCancelled: cancelWasAsked && stoppedBy == nil && entries.contains { $0.outcome == .notStarted },
                 stoppedBy: stoppedBy,
                 originalsVerified: !entries.contains {
-                    $0.outcome == .failed(.sourceChanged) || $0.outcome == .failed(.execution(.sourceChanged))
+                    if case .failed(let failure) = $0.outcome { failure.sawSourceChange } else { false }
                 }))
     }
 
