@@ -26,6 +26,10 @@ struct HealStyles {
     private(set) var others: [(name: String, content: UInt32)] = []
     /// Codes given to the numbers Excel knows by itself.
     private(set) var ownCodes: [UInt32: String] = [:]
+    /// The numbers formats and styles have.
+    private(set) var codesInUse: Set<UInt32> = []
+    /// By number: `phoneticPr` of a sheet and of a text says one.
+    private(set) var fonts: [[UInt8]] = []
     let looks: L2Styles
 
     /// Excel does without `styles.xml` no more than we do; a book of another program may have none.
@@ -83,6 +87,8 @@ struct HealStyles {
             }
             parts.append(list)
         }
+        fonts = parts[0]
+        var inUse: Set<UInt32> = []
 
         /// What an `xf` shows, and the sample it is on.
         func describe(_ node: Int) -> (shows: [UInt8], sample: Int)? {
@@ -106,7 +112,8 @@ struct HealStyles {
                 guard let number = Int(attribute.value), number >= 0 else { return nil }
                 switch place {
                 case 0:
-                    let id = UInt32(truncatingIfNeeded: number)
+                    guard let id = UInt32(exactly: number) else { return nil }
+                    inUse.insert(id)
                     let code = id < Self.firstOwnCode ? nil : codes[id]
                     guard id < Self.firstOwnCode || code != nil else { return nil }
                     pieces[0] = Array((code.map { "c" + $0 } ?? "n\(id)").utf8)
@@ -162,6 +169,7 @@ struct HealStyles {
             HealCanonical.append(ofStyle.isEmpty ? [] : ofStyle[sample], to: &bytes)
             formats.append(numbers.number(of: bytes))
         }
+        codesInUse = inUse
         // a cell without a number is of format 0
         return !formats.isEmpty
     }
@@ -173,6 +181,22 @@ struct HealStyles {
 
     /// Samples some format is on, whether a cell has it or not.
     var samplesOfFormats: Set<Int> { Set(samples) }
+}
+
+extension HealStyleChanges {
+    /// Codes below 164. Excel may write one it left out before, for a number whose code depends on the language; a code
+    /// that is gone while its number is in use leaves another format, and so does another code.
+    private static func agree(_ old: HealStyles, _ new: HealStyles) -> Bool {
+        for (id, code) in old.ownCodes where new.ownCodes[id] != code {
+            if new.ownCodes[id] != nil || new.codesInUse.contains(id) { return false }
+        }
+        return new.ownCodes.allSatisfy { id, _ in
+            old.ownCodes[id] != nil || !fixed.contains(id) || !new.codesInUse.contains(id)
+        }
+    }
+
+    /// Numbers with one code in every language (ECMA-376 Part 1, 18.8.30): Excel has no reason to write it.
+    private static let fixed: Set<UInt32> = Set(0...4).union(9...13).union([48, 49])
 }
 
 /// What the two lists of styles say about each other.
@@ -203,9 +227,6 @@ struct HealStyleChanges {
         {
             others.append(name)
         }
-        // Excel may write a code it left out before; another code for one number is another format
-        if old.ownCodes.contains(where: { id, code in new.ownCodes[id].map { $0 != code } ?? false }) {
-            others.append("numFmts")
-        }
+        if !Self.agree(old, new) { others.append("numFmts") }
     }
 }

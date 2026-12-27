@@ -32,8 +32,12 @@ final class HealBook {
         case workbook, styles, strings, sheet
         /// Another workbook, one of `externalReferences`.
         case link
-        /// Excel writes it anew with every export, or it is about the pane itself.
+        /// Excel writes it anew with every export: the order of calculation, a picture of the first page.
         case passing
+        /// Of `docProps`.
+        case properties
+        /// Add-ins at the side of the window (`readPanes`).
+        case pane
         case other
     }
 
@@ -48,6 +52,9 @@ final class HealBook {
     private(set) var roles: [String: Role] = [:]
     private var types = HealContentTypes()
     private(set) var workbookLinks: [HealLink] = []
+    /// Every line that leads to a part: a part is what its lines and its first tag say, not one of them alone.
+    private var lines: [String: [(owner: PartName?, type: String, id: String)]] = [:]
+    private var lists: [String: [HealLink]] = [:]
     private(set) var styles: PartName?
     private(set) var strings: PartName?
 
@@ -97,6 +104,19 @@ final class HealBook {
     func readRoles() throws(HealFailure) {
         types = try HealContentTypes(tree(of: .contentTypes))
         workbookLinks = try links(of: workbook)
+        for rels in package.index.parts {
+            let owner: PartName?
+            switch rels.relationshipsSource {
+            case .part(let part): owner = part
+            case .packageRoot: owner = nil
+            case nil: continue
+            }
+            // one that cannot be read fails where the lists are compared
+            for link in (try? links(in: rels, from: owner)) ?? [] {
+                guard let part = link.part else { continue }
+                lines[part.asciiLowercased, default: []].append((owner, link.type, link.id ?? ""))
+            }
+        }
         styles = try only("styles")
         strings = try only("sharedStrings")
         var sheets = Set(workbookLinks.filter(\.isSheet).compactMap(\.part?.asciiLowercased))
@@ -117,12 +137,89 @@ final class HealBook {
                 roles[key] = (try? role(byRootOf: part)) ?? .other
             }
         }
-        // a picture of the first page
-        let ofPackage = try rootLinks()
-        for link in ofPackage where link.type.hasSuffix("/metadata/thumbnail") {
-            guard let part = link.part, role(of: part) == .other, (try? isPicture(part)) == true else { continue }
-            roles[part.asciiLowercased] = .passing
+        for link in try rootLinks() {
+            guard let part = link.part.flatMap(name) else { continue }
+            if leads(only: "/metadata/thumbnail", from: nil, to: part), role(of: part) == .other,
+                (try? isPicture(part)) == true
+            {
+                roles[part.asciiLowercased] = .passing
+            }
+            guard role(of: part) == .pane else { continue }
+            for link in (try? links(of: part)) ?? [] {
+                guard let addIn = link.part.flatMap(name), role(of: addIn) == .other,
+                    leads(only: "/webextension", from: part, to: addIn),
+                    let root = try? root(of: addIn), root.local == "webextension",
+                    root.uri.hasPrefix(Self.addInNamespace)
+                else { continue }
+                roles[addIn.asciiLowercased] = .pane
+            }
         }
+    }
+
+    /// Nothing else needs the part: every line that leads to it is of this type and stands in this list.
+    private func leads(only type: String, from owner: PartName?, to part: PartName) -> Bool {
+        let own = lines[part.asciiLowercased] ?? []
+        return !own.isEmpty
+            && own.allSatisfy { $0.owner?.asciiLowercased == owner?.asciiLowercased && $0.type.hasSuffix(type) }
+    }
+
+    /// The colours of the workbook, for a part that says one by its name.
+    func themeColors() throws(HealFailure) -> [String: String] {
+        let themes = workbookLinks.filter { $0.type.hasSuffix("/theme") }
+        guard themes.count == 1, let part = themes[0].part.flatMap(name) else { return [:] }
+        return HealTheme.colors(of: try tree(of: part))
+    }
+
+    /// Of the shapes a drawing or a VML part speaks of: a drawing has them in the VML of the same sheet.
+    func shapeNumbers(for part: PartName) throws(HealFailure) -> [String: Int] {
+        guard let root = try root(of: part) else { return [:] }
+        if root.local == "xml" { return HealShapes.numbers(of: try tree(of: part)) ?? [:] }
+        guard let owners = lines[part.asciiLowercased], owners.count == 1, let sheet = owners[0].owner else {
+            return [:]
+        }
+        let drawings = try links(of: sheet).filter { $0.type.hasSuffix("/vmlDrawing") }
+        guard drawings.count == 1, let drawing = drawings[0].part.flatMap(name) else { return [:] }
+        return HealShapes.numbers(of: try tree(of: drawing)) ?? [:]
+    }
+
+    /// Whatever shows this picture shows cells with it.
+    func isPictureOfCells(_ part: PartName) throws(HealFailure) -> Bool {
+        let lines = lines[part.asciiLowercased] ?? []
+        for line in lines {
+            guard let owner = line.owner, line.type.hasSuffix("/image"), let root = try root(of: owner),
+                root.local == "xml" || HealShapes.drawing.contains(root.uri),
+                HealShapes.isOfCells(line.id, in: try tree(of: owner), try shapeNumbers(for: owner))
+            else { return false }
+        }
+        return !lines.isEmpty
+    }
+
+    /// nil: more than a picture or a project of macros may take.
+    func bytes(of part: PartName) throws(HealFailure) -> [UInt8]? {
+        let all = try read(part, upTo: Int(min(limits.maxVBAProjectBytes, 64 << 20)))
+        return all.isWhole ? all.bytes : nil
+    }
+
+    /// Reads every text and every attribute.
+    func read(_ part: PartName, _ handler: HealTexts) throws(HealFailure) {
+        let source = try open(part)
+        do throws(PartReadError) {
+            _ = try XMLReader(vocabulary: XMLVocabulary([]), limits: limits).parse(source, handler: handler)
+        } catch {
+            throw HealFailure(part, side, error)
+        }
+    }
+
+    /// A line whose target is told by itself, or is of no interest.
+    func isPassing(_ link: HealLink, of owner: PartName?) -> Bool {
+        guard let part = link.part, let role = role(of: part) else { return false }
+        if owner == nil {
+            return role == .pane && link.type.hasSuffix("/webextensiontaskpanes")
+                || role == .passing && link.type.hasSuffix("/metadata/thumbnail")
+        }
+        guard let owner, self.role(of: owner) == .workbook else { return false }
+        return role == .passing && link.type.hasSuffix("/calcChain")
+            || role == .link && link.type.hasSuffix("/externalLink")
     }
 
     private func role(byRootOf part: PartName) throws(HealFailure) -> Role {
@@ -132,12 +229,14 @@ final class HealBook {
         switch (root.uri, root.local) {
         case (let uri, "worksheet") where Self.mainNamespaces.contains(uri): return .sheet
         case (Self.macroNamespace, "macrosheet"): return .sheet
-        case (let uri, "calcChain") where Self.mainNamespaces.contains(uri): return .passing
-        case ("http://schemas.openxmlformats.org/package/2006/metadata/core-properties", "coreProperties"),
-            ("http://schemas.openxmlformats.org/officeDocument/2006/extended-properties", "Properties"),
-            ("http://purl.oclc.org/ooxml/officeDocument/extendedProperties", "Properties"):
-            return .passing
-        case (let uri, _) where uri.hasPrefix("http://schemas.microsoft.com/office/webextensions/"): return .passing
+        case (let uri, "calcChain") where Self.mainNamespaces.contains(uri):
+            return leads(only: "/calcChain", from: workbook, to: part) ? .passing : .other
+        case (HealProperties.core, "coreProperties"):
+            return leads(only: "/metadata/core-properties", from: nil, to: part) ? .properties : .other
+        case (let uri, "Properties") where HealProperties.application.contains(uri):
+            return leads(only: "/extended-properties", from: nil, to: part) ? .properties : .other
+        case (let uri, "taskpanes") where uri.hasPrefix(Self.addInNamespace):
+            return leads(only: "/webextensiontaskpanes", from: nil, to: part) ? .pane : .other
         default: return .other
         }
     }
@@ -210,6 +309,7 @@ final class HealBook {
     }
 
     func links(in rels: PartName, from source: PartName?) throws(HealFailure) -> [HealLink] {
+        if let known = lists[rels.asciiLowercased] { return known }
         let tree = try tree(of: rels)
         var links: [HealLink] = []
         for node in tree.tops.flatMap(tree.children) {
@@ -223,6 +323,7 @@ final class HealBook {
                     part: isOutside || target?.hasPrefix("#") != false
                         ? nil : target.map { PartName.resolve(target: $0, from: source) }))
         }
+        lists[rels.asciiLowercased] = links
         return links
     }
 
@@ -272,7 +373,8 @@ final class HealBook {
         return (bytes, isWhole)
     }
 
-    /// `hasLinks`: somewhere in it stands `[12]`, in any encoding of XML.
+    /// `hasLinks`: somewhere in it stands `[12]`, in any encoding of XML, or a character by its number, which may be
+    /// a bracket.
     func digest(of part: PartName) throws(HealFailure) -> (sum: SHA256Digest, hasLinks: Bool) {
         var hasher = SHA256()
         // 1: after `[`, 2: after a digit behind it
@@ -282,6 +384,8 @@ final class HealBook {
             for byte in piece where !hasLinks && byte != 0 {
                 switch byte {
                 case HealLinkNumbers.open: state = 1
+                case UInt8(ascii: "&"): state = -1
+                case UInt8(ascii: "#") where state == -1: hasLinks = true
                 case 48...57 where state > 0: state = 2
                 case UInt8(ascii: "]") where state == 2: hasLinks = true
                 default: state = 0
@@ -290,6 +394,16 @@ final class HealBook {
             return true
         }
         return (hasher.finalize(), hasLinks)
+    }
+
+    /// libxml2 can read it to the end.
+    func checkMarkup(of part: PartName) throws(HealFailure) {
+        let source = try open(part)
+        do throws(PartReadError) {
+            _ = try XMLReader(vocabulary: XMLVocabulary([]), limits: limits).parse(source, handler: HealNothing())
+        } catch {
+            throw HealFailure(part, side, error)
+        }
     }
 
     /// A whole part in elements. libxml2 has to take it first: it knows what is well formed, and refuses a DTD.
@@ -378,6 +492,12 @@ struct HealCanonical {
     /// Attributes, by the element they are of.
     var skipsAttribute: (_ element: String, _ uri: String, _ local: String) -> Bool = { _, _, _ in false }
 
+    /// The fonts of the workbook: `phoneticPr` says the number of one, and Excel gives new ones.
+    var fonts: [[UInt8]]?
+    /// `schemeClr` by what it looks like, so that it is the same as the colour itself.
+    var colors: [String: String] = [:]
+    /// Of a drawing: the numbers Excel gives to shapes, by the place of the shape.
+    var shapes: [String: Int] = [:]
     /// The list of the part: `r:id` stands for what it leads to.
     var relations: [HealLink]?
     /// `[2]` in a formula stands for another workbook.
@@ -405,8 +525,15 @@ struct HealCanonical {
         return out
     }
 
-    private func said(_ attribute: ElementTree.Attribute) -> [UInt8]? {
+    private func said(_ attribute: ElementTree.Attribute, of element: String) -> [UInt8]? {
         let value = Array(attribute.value.utf8)
+        if let fonts, element == "phoneticPr", attribute.local == "fontId", attribute.uri.isEmpty {
+            guard let index = Int(attribute.value), fonts.indices.contains(index) else { return [0] + value }
+            return fonts[index]
+        }
+        if attribute.local == "spid" || attribute.local == "id", let shape = shapes[attribute.value] {
+            return [0, 1] + Array(String(shape).utf8)
+        }
         if let relations, attribute.uri.hasSuffix("/relationships") {
             let own = relations.filter { $0.id == attribute.value }
             // two lines with one `Id` can be read two ways; none at all is a fact
@@ -444,8 +571,10 @@ struct HealCanonical {
 
     private func append(_ node: Int, of tree: ElementTree, to out: inout [UInt8]) -> Bool {
         guard let uri = tree.uri(node), let attributes = tree.attributes(node) else { return false }
-        let local = tree.local(node)
+        var local = tree.local(node)
         out.append(1)
+        let color = colors.isEmpty ? nil : HealTheme.color(node, in: tree, colors)
+        if color != nil { local = "srgbClr" }
         Self.append(uri, to: &out)
         Self.append(local, to: &out)
         for attribute in Self.sorted(attributes)
@@ -453,8 +582,13 @@ struct HealCanonical {
             out.append(2)
             Self.append(attribute.uri, to: &out)
             Self.append(attribute.local, to: &out)
-            guard let value = said(attribute) else { return false }
+            guard let value = color.map({ Array($0.utf8) }) ?? said(attribute, of: local) else { return false }
             Self.append(value, to: &out)
+        }
+        // what is done to the colour is in it
+        if color != nil {
+            out.append(4)
+            return true
         }
         let children = tree.children(node)
         let pieces = tree.pieces(node)

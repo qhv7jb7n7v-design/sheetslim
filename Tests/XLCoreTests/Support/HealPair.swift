@@ -9,11 +9,14 @@ import XLPackage
 struct HealPair {
     var before: [String: String]
     var after: [String: String]
+    /// Parts that are no text.
+    var oldBytes: [String: [UInt8]]
+    var newBytes: [String: [UInt8]]
     var ticked = HealRemoval()
 
-    init(_ before: String, _ after: String) async throws {
-        self.before = try await Self.parts(Fixtures.url("heal/\(before).xlsx"))
-        self.after = try await Self.parts(Fixtures.url("heal/\(after).xlsx"))
+    init(_ before: String, _ after: String, _ type: String = "xlsx") async throws {
+        (self.before, oldBytes) = try await Self.parts(Fixtures.url("heal/\(before).\(type)"))
+        (self.after, newBytes) = try await Self.parts(Fixtures.url("heal/\(after).\(type)"))
     }
 
     /// The healed pair without what the probe of the experiment got wrong itself: the cells it cleared had a white fill,
@@ -84,31 +87,54 @@ struct HealPair {
 
     // MARK: comparison
 
-    func report() async throws -> HealReport { try await Self.compare(file(before), file(after), ticked) }
-
-    static func compare(_ before: URL, _ after: URL, _ ticked: HealRemoval) async throws -> HealReport {
-        try await HealCheck.compare(
-            before: preflight(before, limits: ReadLimits(), log: QuietLog()),
-            after: preflight(after, limits: ReadLimits(), log: QuietLog()), ticked: ticked)
+    func report(ownAddIns: Set<String> = probes) async throws -> HealReport {
+        let (old, new) = (try file(before, oldBytes), try file(after, newBytes))
+        defer {
+            for url in [old, new] { try? FileManager.default.removeItem(at: url) }
+        }
+        return try await Self.compare(old, new, ticked, ownAddIns: ownAddIns)
     }
 
-    private func file(_ parts: [String: String]) throws -> URL {
+    /// `Id` of the add-ins of the two probes: in these files it was theirs that Excel wrote down.
+    static let probes: Set<String> = ["9a5b7c24-e2b4-48c1-86ff-d65e9b9cdbb1", "a8192eec-43ba-4b66-81c3-46849973b803"]
+
+    static func compare(
+        _ before: URL, _ after: URL, _ ticked: HealRemoval, limits: ReadLimits = ReadLimits(),
+        ownAddIns: Set<String> = probes
+    ) async throws -> HealReport {
+        try await HealCheck.compare(
+            before: preflight(before, limits: limits, log: QuietLog()),
+            after: preflight(after, limits: limits, log: QuietLog()), ticked: ticked, ownAddIns: ownAddIns)
+    }
+
+    private func file(_ parts: [String: String], _ bytes: [String: [UInt8]]) throws -> URL {
         // `[Content_Types].xml` goes first, as in every package
         let sorted = parts.sorted { ($0.key.first == "[" ? 0 : 1, $0.key) < ($1.key.first == "[" ? 0 : 1, $1.key) }
         let url = FileManager.default.temporaryDirectory.appending(path: "heal-\(UUID().uuidString).xlsx")
-        try Data(zip(sorted.map { PackagePart($0.key, $0.value) })).write(to: url)
+        let binary = bytes.sorted { $0.key < $1.key }.map { name, bytes in
+            var part = PackagePart(name, "")
+            part.data = bytes
+            return part
+        }
+        try Data(zip(sorted.map { PackagePart($0.key, $0.value) } + binary)).write(to: url)
         return url
     }
 
-    private static func parts(_ url: URL) async throws -> [String: String] {
+    private static func parts(_ url: URL) async throws -> (texts: [String: String], bytes: [String: [UInt8]]) {
         let package = try #require(await preflight(url, limits: ReadLimits(), log: QuietLog()).package as? ZipPackage)
         var parts: [String: String] = [:]
+        var others: [String: [UInt8]] = [:]
         for part in package.index.parts {
             var name = part.rawValue
             if name.hasPrefix("/") { name.removeFirst() }
-            parts[name] = String(decoding: try package.stream(part).readAll(maxBytes: 4 << 20), as: UTF8.self)
+            let bytes = try package.stream(part).readAll(maxBytes: 4 << 20)
+            if let text = String(validating: bytes, as: UTF8.self) {
+                parts[name] = text
+            } else {
+                others[name] = Array(bytes)
+            }
         }
-        return parts
+        return (parts, others)
     }
 }
 

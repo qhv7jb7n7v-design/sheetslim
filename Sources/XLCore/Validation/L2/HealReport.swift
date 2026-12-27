@@ -119,7 +119,8 @@ public struct HealRecalculated: Codable, Sendable, Hashable {
 }
 
 public struct HealReport: Codable, Sendable, Hashable {
-    /// Each list holds this many at most; the counts are exact.
+    /// `differences`, `recalculated` and `unreadable` hold this many at most; the counts are exact. `keptItems` and
+    /// `unknownItems` are always whole: whoever asked compares them with what was done.
     public static let listLimit = 100
 
     public struct Counts: Codable, Sendable, Hashable {
@@ -133,9 +134,11 @@ public struct HealReport: Codable, Sendable, Hashable {
     public let removed: Counts
     /// Ticked and still there: healing stopped halfway, or Excel refused. Not a difference.
     public let kept: Counts
+    /// All of them, unless something is `unreadable`.
     public let keptItems: HealRemoval
     /// Ticked, and the workbook had no such thing before: the list is wrong. Not a difference by itself.
     public let unknown: Counts
+    /// All of them, unless something is `unreadable`.
     public let unknownItems: HealRemoval
     public let differences: [HealDifference]
     public let differenceCount: Int

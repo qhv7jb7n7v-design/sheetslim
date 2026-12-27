@@ -28,6 +28,10 @@ Tests/Corpus/public/SOURCES.md). The files are unmodified and stay under the lic
 - Apache POI (https://poi.apache.org/), Apache License 2.0;
   see Tests/Corpus/public/poi/LICENSE and Tests/Corpus/public/poi/NOTICE
 
+Tests/Fixtures/heal/macros-*, macros-styles-* and colors-* are three of the books of Apache POI (ExcelWithAttachments.xlsm,
+62629_target.xlsm and 64450.xlsx), changed: opened and saved by Excel for Mac, two names and some styles taken out,
+the last author and the folder of the file replaced.
+
 Apache POI
 Copyright 2003-2026 The Apache Software Foundation
 

@@ -6,6 +6,8 @@ import XLPackage
 struct HealExternal {
     let part: PartName
     let target: String?
+    /// Of the line in the list of the workbook.
+    let type: String
     /// Which workbook, and the part as it is written.
     let key, content: UInt32
 }
@@ -36,6 +38,12 @@ final class HealLinkNumbers {
             index = end
         }
         return nil
+    }
+
+    /// Of markup as it is written: a character by its number may be a bracket.
+    static func mayLead(_ bytes: some RandomAccessCollection<UInt8>) -> Bool {
+        zip(bytes, bytes.dropFirst()).contains { $0 == UInt8(ascii: "&") && $1 == UInt8(ascii: "#") }
+            || mayHaveNumber(bytes)
     }
 
     static func mayHaveNumber(_ bytes: some RandomAccessCollection<UInt8>) -> Bool { number(in: bytes, from: 0) != nil }
@@ -85,7 +93,7 @@ struct HealLinkChanges {
     var gone: [Int: HealExternal] = [:]
     var added: [HealExternal] = []
     /// The same workbook, and the part is written in another way.
-    var changed: [(old: HealExternal, new: HealExternal)] = []
+    var changed: [(number: Int, old: HealExternal, new: HealExternal)] = []
 
     init(_ before: [HealExternal], _ after: [HealExternal]) {
         var left = Array(after.indices)
@@ -98,7 +106,9 @@ struct HealLinkChanges {
                 let twin = left.remove(at: place)
                 twins[twin] = index
                 isFound[index] = true
-                if after[twin].content != before[index].content { changed.append((before[index], after[twin])) }
+                if after[twin].content != before[index].content {
+                    changed.append((index, before[index], after[twin]))
+                }
             }
         }
         for index in before.indices where !isFound[index] { gone[index] = before[index] }
@@ -127,7 +137,7 @@ extension HealBook {
                 guard links.count == 1, let part = links[0].part, let own = name(of: part) else {
                     throw failure(workbook, .unclear)
                 }
-                found.append(try readExternal(own, numbers))
+                found.append(try readExternal(own, links[0], numbers))
             }
         }
         for external in found { setRole(.link, of: external.part) }
@@ -135,7 +145,9 @@ extension HealBook {
     }
 
     /// The saved values may be long: their bytes are compared first, and what they say only if they are others.
-    private func readExternal(_ part: PartName, _ numbers: HealNumbers) throws(HealFailure) -> HealExternal {
+    private func readExternal(
+        _ part: PartName, _ line: HealLink, _ numbers: HealNumbers
+    ) throws(HealFailure) -> HealExternal {
         let links = try links(of: part)
         // `externalBook`, `ddeLink` or `oleLink` says what is behind the link
         let tags = try firstTags(2, of: part)
@@ -144,10 +156,16 @@ extension HealBook {
         else { throw failure(part, .unclear) }
         let id = tree.attributes(0)?.first { $0.local == "id" && !$0.uri.isEmpty }?.value
         var content = Array(try digest(of: part).sum)
-        for link in links { HealCanonical.append((link.id ?? "") + (link.target ?? ""), to: &content) }
+        for link in links {
+            HealCanonical.append(link.id ?? "", to: &content)
+            HealCanonical.append(link.target ?? "", to: &content)
+            HealCanonical.append(HealCanonical.said(link), to: &content)
+        }
         HealCanonical.append(contentType(of: part), to: &content)
+        HealCanonical.append(line.type, to: &content)
         return HealExternal(
-            part: part, target: links.first { $0.id != nil && $0.id == id }?.target, key: numbers.number(of: key),
+            part: part, target: links.first { $0.id != nil && $0.id == id }?.target, type: line.type,
+            key: numbers.number(of: key),
             content: numbers.number(of: content))
     }
 
@@ -161,6 +179,7 @@ extension HealBook {
             HealCanonical.append(link, to: &all)
         }
         HealCanonical.append(contentType(of: external.part), to: &all)
+        HealCanonical.append(external.type, to: &all)
         return all
     }
 }

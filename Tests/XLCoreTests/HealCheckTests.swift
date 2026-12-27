@@ -167,7 +167,7 @@ import XLPackage
         Damage("calculation", "workbookOther calcPr", in: workbook, "<calcPr ", #"<calcPr calcMode="manual" "#),
         Damage(
             "reference to another workbook", "externalLink heal-source.xlsx", "formula I2:I200", "partChanged",
-            in: workbook,
+            "relationship", in: workbook,
             #"<externalReferences><externalReference r:id="rId3"/></externalReferences>"#, ""),
         // styles
         Damage(
