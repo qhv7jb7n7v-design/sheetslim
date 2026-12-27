@@ -181,11 +181,25 @@ jobs:
           echo "the app ran 20 s and opened a workbook"
 
   linux:
-    name: Linux — everything but the app (ADR-0004)
+    # Twice: with libxml2 and zlib of the system, and with our copies of them, which the add-in and Windows are built
+    # with (ADR-0017).
+    name: Linux — everything but the app (ADR-0004), ${{ matrix.libs }} libraries
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - libs: system
+            vendored: "0"
+          - libs: vendored
+            vendored: "1"
+            # Our libxml2 has no iconv: a part in windows-1251, UTF-7 and most other encodings is not read (ADR-0017).
+            # These six tests expect that it is; the pass with the libraries of the system runs them.
+            without_iconv: "foreignEncodingPolicy|otherEncodingsAreLimitedToo|utf8AndUTF16Only|\
+              aForeignWorkbookPartIsStillAnalyzed|onlyUTF8IsEdited|anotherEncodingIsRefused"
     runs-on: ubuntu-latest
     # Same minor version as the default Xcode of the macOS runner (Xcode 26.x ships Swift 6.3).
     container: swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
-    timeout-minutes: 45  # the aim is 30
+    timeout-minutes: 45  # took 19 min on 27.12.2026
     env:
       # Release: in debug the tests of the modules alone take 116 min of processor time on a fast Mac, in release
       # all five suites take 15 (27.12.2026). Everything is built once, tests
@@ -193,6 +207,7 @@ jobs:
       BUILD_FLAGS: "-c release -Xswiftc -enable-testing"
       # long on a shared runner, and what they guard is the same everywhere: these run on macOS only
       MACOS_ONLY_TESTS: "HeavyNamesTests|CombinationTests|AnalyzerLoadTests|RepairClockTests"
+      XLOPT_VENDORED_LIBS: ${{ matrix.vendored }}
     steps:
       - name: System libraries
         run: apt-get update && apt-get install -y --no-install-recommends libxml2-dev zlib1g-dev pkg-config python3
@@ -204,6 +219,15 @@ jobs:
       - name: Build
         id: build
         run: swift build $BUILD_FLAGS --build-tests
+      - name: The libraries are the ones asked for
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I Tools/check-vendored.py
+          dynamic=$(readelf -d "$(swift build -c release --show-bin-path)/xlopt")
+          shared=$(grep -cE 'NEEDED.*\[lib(xml2|z)\.so' <<<"$dynamic" || true)
+          echo "vendored: $XLOPT_VENDORED_LIBS, of libxml2 and zlib the program asks the system for: $shared"
+          [[ "$shared" -eq $((XLOPT_VENDORED_LIBS == 1 ? 0 : 2)) ]]
       - name: xlopt analyze over the fixtures, compared with the goldens
         # the same comparison as in the job of macOS 15; the shell of a container is sh, which has no pipefail
         shell: bash
@@ -261,9 +285,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           swift test $BUILD_FLAGS --skip-build --filter "XLPackageTests|XLCoreTests|XLModulesTests|XLReportTests|XLoptTests" \
-            --skip "$MACOS_ONLY_TESTS"
+            --skip "$MACOS_ONLY_TESTS${WITHOUT_ICONV:+|$WITHOUT_ICONV}"
         env:
           XLOPT_TIME_SCALE: "4"
+          WITHOUT_ICONV: ${{ matrix.without_iconv }}
 
   fixtures:
     name: Python reference checks of the fixtures

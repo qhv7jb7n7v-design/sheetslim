@@ -37,19 +37,19 @@ private struct Analyzed {
     }
 }
 
-/// A digest value in the shape it has in the JSON report.
-private func json(_ value: some Encodable) throws -> NSObject {
-    let data = try ReportExport.document(value, redaction: testRedaction(.userJSON))
-    return try #require(try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) as? NSObject)
-}
-
+/// A digest value and the value of the JSON report, both written once more with sorted keys: objects of Foundation do
+/// not compare with dictionaries of Swift outside macOS.
 private func same(
     _ value: some Encodable, _ expected: Any?, _ what: String, sourceLocation: SourceLocation = #_sourceLocation
 ) throws {
-    let actual = try json(value)
-    #expect(
-        actual.isEqual(expected), "\(what): \(actual) != \(String(describing: expected))",
-        sourceLocation: sourceLocation)
+    func text(_ value: Any) throws -> String {
+        let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
+        return String(decoding: data, as: UTF8.self)
+    }
+    let data = try ReportExport.document(value, redaction: testRedaction(.userJSON))
+    let actual = try text(try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed))
+    let wanted = try text(try #require(expected, "\(what)", sourceLocation: sourceLocation))
+    #expect(actual == wanted, "\(what)", sourceLocation: sourceLocation)
 }
 
 private func rows(_ value: Any?) throws -> [[String: Any]] {
