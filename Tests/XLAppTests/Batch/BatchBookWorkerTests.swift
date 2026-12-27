@@ -86,7 +86,7 @@ import XLCore
                 }
             case .failed(let reason):
                 Issue.record("\(url.path): \(reason), alone \(String(describing: problem))")
-            case .notStarted:
+            case .notStarted, .notAllowed:
                 Issue.record("\(url.path): not started")
             }
         }
