@@ -1,0 +1,360 @@
+// An Excel that can be cleaned up, and a core that knows what should go. As the probe A1 saw Excel: it keeps no
+// protection, is silent about most edits, keeps what was done before an error, and the deletion of a style ends the
+// history of undo. Everything the pane may not call falls here, and so does every assignment.
+
+export class Forbidden extends Error {}
+
+const failure = (code) => Object.assign(new Error(`Excel says: ${SECRET}`), { name: 'RichApi.Error', code, debugInfo: { errorLocation: SECRET } });
+/** Stands in every text of the workbook and of the errors: it must not come out in an error of the pane. */
+export const SECRET = 'СЕКРЕТ';
+
+export const newBook = () => ({
+  book: 'Бюджет.xlsx', readOnly: false, autoSave: false, isDirty: false, wasSaved: true, isShared: false, isLocked: false,
+  sheets: [
+    { id: 'A', name: 'Данные', isLocked: false, visibility: 'Visible', data: [1, 2, 3], format: [10, 11, 12, 13, 14, 20, 21], cells: { A1: '1' } },
+    { id: 'B', name: 'Свод', isLocked: false, visibility: 'Visible', data: [1], format: [5], cells: { A1: '=1' } },
+  ],
+  names: [
+    ...Array.from({ length: 6 }, (_, at) => ({ sheet: null, name: `${SECRET}_${at}`, formula: '=#REF!', visible: at !== 1, unused: true })),
+    { sheet: 'Свод', name: `${SECRET}_0`, formula: '=#REF!', visible: true, unused: true },
+    { sheet: null, name: 'Ставка', formula: '=Данные!$A$1', visible: true, unused: false },
+    { sheet: 'Свод', name: 'Print_Area', formula: '=Свод!$A$1', visible: true, unused: false },
+  ],
+  styles: [
+    { name: 'Normal', builtIn: true, unused: true }, { name: 'Нужный', builtIn: false, unused: false },
+    ...Array.from({ length: 5 }, (_, at) => ({ name: `${SECRET} стиль ${at}`, builtIn: false, unused: true })),
+  ],
+});
+
+/**
+ * @param {object} model of `newBook`
+ * @param {{api?: number, onSync?: (number: number, model: object, tell: (name: string, event: object) => void) => void,
+ *   fail?: (number: number, ops: number) => (null | {code?: string, after: number, silent?: boolean}), refuse?: (kind: string, name: string) => boolean,
+ *   deafTo?: string[]}} [options]
+ */
+export function healExcel(model, { api = 20, onSync = () => {}, fail = () => null, refuse = () => false, deafTo = [] } = {}) {
+  const log = { calls: [], syncs: 0, runs: [], forbidden: [], handlers: new Map(), changes: [] };
+  const history = [];
+  const contexts = new WeakSet();
+  const undoable = () => structuredClone({ names: model.names, sheets: model.sheets });
+  const tell = (name, event) => { for (const handler of log.handlers.get(name) ?? []) handler(event); };
+
+  /** Only these fields, readable only after they were loaded; nothing can be assigned. */
+  const guard = (what, fields) => new Proxy({}, {
+    get(_, key) {
+      if (typeof key === 'symbol' || key === 'then') return undefined;
+      if (Object.hasOwn(fields, key)) return typeof fields[key] === 'function' && fields[key].isValue ? fields[key]() : fields[key];
+      log.forbidden.push(`${what}.${key}`);
+      throw new Forbidden(`${what}.${key}`);
+    },
+    set(_, key) {
+      log.forbidden.push(`${what}.${key} =`);
+      throw new Forbidden(`${what}.${key} =`);
+    },
+  });
+  const value = (body) => Object.assign(body, { isValue: true });
+
+  function contextOf() {
+    let queue = [];
+    const later = (body) => { queue.push(body); };
+    const call = (name) => log.calls.push(name);
+    /** `find` gives the present data or null; `names` are the fields that may be loaded. */
+    const object = (what, find, names, more = {}, isOptional = false) => {
+      const loaded = new Map();
+      let isNull;
+      const fields = {
+        ...more,
+        load(paths) {
+          call(`${what}.load(${paths})`);
+          const asked = paths.split(',');
+          for (const path of asked) if (!names.includes(path)) { log.forbidden.push(`${what}.load ${path}`); throw new Forbidden(`${what} ${path}`); }
+          later(() => {
+            const data = find();
+            if (data === null) {
+              if (!isOptional) throw failure('ItemNotFound');
+              isNull = true;
+              return;
+            }
+            isNull = false;
+            for (const path of asked) loaded.set(path, structuredClone(data[path]));
+          });
+        },
+      };
+      for (const name of names) fields[name] ??= value(() => {
+        if (!loaded.has(name)) throw failure('PropertyNotLoaded');
+        return loaded.get(name);
+      });
+      if (isOptional) fields.isNullObject = value(() => isNull);
+      return guard(what, fields);
+    };
+    const collection = (what, list, names, itemOf, more = {}) => {
+      let items = null;
+      return guard(what, {
+        ...more,
+        load(paths) {
+          call(`${what}.load(${paths})`);
+          const asked = paths.split(',').map((path) => {
+            if (!path.startsWith('items/') || !names.includes(path.slice(6))) { log.forbidden.push(`${what}.load ${path}`); throw new Forbidden(path); }
+            return path.slice(6);
+          });
+          later(() => { items = list().map((data) => itemOf(data, structuredClone(Object.fromEntries(asked.map((name) => [name, data[name]]))))); });
+        },
+        items: value(() => { if (items === null) throw failure('PropertyNotLoaded'); return items; }),
+      });
+    };
+    const drop = (kind, find, all) => () => {
+      call(`${kind}.delete`);
+      later(() => {
+        const item = find();
+        if (item === null) throw failure('ItemNotFound');
+        if (refuse(kind, item.name)) throw failure('AccessDenied');
+        all().splice(all().indexOf(item), 1);
+        log.changes.push({ kind, item: structuredClone(item), sync: log.syncs });
+        if (kind === 'Style') history.length = 0;
+      });
+    };
+
+    const NAME = ['name', 'formula', 'visible', 'scope'];
+    const namesOf = (sheet) => {
+      const list = () => model.names.filter((item) => item.sheet === sheet);
+      return collection('NamedItemCollection', () => list().map((item) => ({ ...item, scope: sheet === null ? 'Workbook' : 'Worksheet' })), NAME,
+        (_, fields) => guard('NamedItem', fields), {
+          getItemOrNullObject(name) {
+            call('NamedItemCollection.getItemOrNullObject');
+            const find = () => list().find((item) => item.name.toLowerCase() === name.toLowerCase()) ?? null;
+            return object('NamedItem', find, NAME, { delete: drop('NamedItem', find, () => model.names) }, true);
+          },
+        });
+    };
+    const rangeOf = (sheet, address) => {
+      const [first, last] = address.split(':').map(Number);
+      const isIn = (row) => row >= first && row <= last;
+      const special = (which) => {
+        let isNull;
+        later(() => { isNull = !sheet().data.some((row) => isIn(row) && (row % 2 === 0) === (which === 'Constants')); });
+        return guard('SpecialCells', { isNullObject: value(() => isNull) });
+      };
+      return object('Range', () => ({ rowHidden: false }), ['rowHidden'], {
+        getSpecialCellsOrNullObject(which) { call(`Range.getSpecialCellsOrNullObject(${which})`); return special(which); },
+        format: object('RangeFormat', () => ({ rowHeight: 15 }), ['rowHeight'], {
+          fill: object('RangeFill', () => ({ color: sheet().painted ? null : '#FFFFFF' }), ['color']),
+        }),
+        clear(what) {
+          call(`Range.clear(${what})`);
+          if (what !== 'RemoveHyperlinks') throw new Forbidden(`clear ${what}`);
+          later(() => {
+            if (refuse('Range', address)) throw failure('AccessDenied');
+            sheet().format = sheet().format.filter((row) => !isIn(row));
+            log.changes.push({ kind: 'Range', item: { sheet: sheet().name, first, last }, hadData: sheet().data.some(isIn), sync: log.syncs });
+            const event = { worksheetId: sheet().id, address, source: 'Local' };
+            setTimeout(() => { tell('onChanged', { ...event, triggerSource: 'ThisLocalAddin' }); tell('onFormatChanged', event); }, 1);
+          });
+        },
+      });
+    };
+    const SHEET = ['id', 'name', 'visibility'];
+    const sheetOf = (name, fields = {}) => {
+      const find = () => model.sheets.find((sheet) => sheet.name === name) ?? (() => { throw failure('ItemNotFound'); })();
+      return guard('Worksheet', {
+        ...fields, names: namesOf(name),
+        protection: object('WorksheetProtection', () => ({ protected: find().isLocked }), ['protected']),
+        getRange(address) {
+          call('Worksheet.getRange');
+          if (!/^\d+:\d+$/.test(address)) throw new Forbidden(`getRange ${address}`);
+          return rangeOf(find, address);
+        },
+      });
+    };
+    const events = {};
+    for (const name of ['onChanged', 'onFormatChanged', 'onAdded', 'onDeleted', 'onNameChanged', 'onVisibilityChanged']) {
+      events[name] = guard(name, {
+        add(handler) {
+          call(`WorksheetCollection.${name}.add`);
+          later(() => {
+            if (deafTo.includes(name)) throw failure('ApiNotFound');
+            log.handlers.set(name, [...(log.handlers.get(name) ?? []), handler]);
+          });
+          const remove = () => later(() => log.handlers.set(name, (log.handlers.get(name) ?? []).filter((item) => item !== handler)));
+          return guard('EventHandlerResult', { context: value(() => own), remove() { call('EventHandlerResult.remove'); remove(); } });
+        },
+      });
+    }
+    const STYLE = ['name', 'builtIn'];
+    const workbook = object('Workbook', () => ({ name: model.book, readOnly: model.readOnly, autoSave: model.autoSave, isDirty: model.isDirty, previouslySaved: model.wasSaved }),
+      ['name', 'readOnly', 'autoSave', 'isDirty', 'previouslySaved'], {
+        names: namesOf(null),
+        protection: object('WorkbookProtection', () => ({ protected: model.isLocked }), ['protected']),
+        getIsActiveCollabSession() {
+          call('Workbook.getIsActiveCollabSession');
+          let answer;
+          later(() => { answer = model.isShared; });
+          return guard('ClientResult', { value: value(() => answer) });
+        },
+        styles: collection('StyleCollection', () => model.styles, STYLE, (_, fields) => guard('Style', fields), {
+          getItemOrNullObject(name) {
+            call('StyleCollection.getItemOrNullObject');
+            const find = () => model.styles.find((item) => item.name === name) ?? null;
+            return object('Style', find, STYLE, { delete: drop('Style', find, () => model.styles) }, true);
+          },
+        }),
+        worksheets: collection('WorksheetCollection', () => model.sheets, SHEET, (data, fields) => sheetOf(data.name, fields), {
+          ...events, getItem(name) { call('WorksheetCollection.getItem'); return sheetOf(name); },
+        }),
+      });
+    const own = guard('RequestContext', {
+      workbook,
+      async sync() {
+        call('RequestContext.sync');
+        const ops = queue;
+        queue = [];
+        log.syncs += 1;
+        onSync(log.syncs, model, tell);
+        await null;
+        const fault = fail(log.syncs, ops.length);
+        const before = undoable();
+        const changes = log.changes.length;
+        try {
+          for (const op of fault ? ops.slice(0, fault.after) : ops) op();
+        } finally {
+          if (log.changes.slice(changes).some(({ kind }) => kind !== 'Style')) history.push(before);
+        }
+        if (fault?.silent) await new Promise(() => {});
+        if (fault) throw failure(fault.code ?? 'GeneralException');
+      },
+    });
+    contexts.add(own);
+    return own;
+  }
+
+  const excel = guard('Excel', {
+    async run(...args) {
+      const options = args.length === 2 && !contexts.has(args[0]) ? args[0] : {};
+      const body = args.at(-1);
+      if (options.mergeUndoGroup !== undefined && api < 20) throw new Forbidden('mergeUndoGroup');
+      log.runs.push(options);
+      const depth = history.length;
+      // a handler is taken off in the context it was put on in
+      const context = contexts.has(args[0]) ? args[0] : contextOf();
+      const result = await body(context);
+      if (options.mergeUndoGroup && history.length > depth + 1) history.length = depth + 1;
+      return result;
+    },
+  });
+  const office = guard('Office', {
+    context: guard('Office.context', { requirements: guard('requirements', {
+      isSetSupported: (set, version) => set === 'ExcelApi' && Number(version.split('.')[1]) <= api,
+    }) }),
+  });
+  return {
+    excel, office, log, model, tell,
+    undo() {
+      const last = history.pop();
+      if (last) Object.assign(model, last);
+      return Boolean(last);
+    },
+  };
+}
+
+// MARK: the core
+
+const rowsOf = ({ sheets }) => sheets.filter((sheet) => !sheet.isLocked).flatMap((sheet) => {
+  const parts = [];
+  for (const row of sheet.format.filter((at) => at > Math.max(0, ...sheet.data)).sort((a, b) => a - b)) {
+    if (parts.at(-1)?.last === row - 1) parts.at(-1).last = row;
+    else parts.push({ sheet: sheet.name, first: row, last: row });
+  }
+  return parts;
+});
+
+/** What a workbook would lose, as the core names it. */
+export function listOfModel(model) {
+  if (model.isLocked) return { names: [], styles: [], rows: [] };
+  const locked = new Set(model.sheets.filter((sheet) => sheet.isLocked).map((sheet) => sheet.name));
+  return {
+    names: model.names.filter((item) => item.unused && !locked.has(item.sheet))
+      .map(({ name, sheet, visible }) => (sheet === null ? { name, isHidden: !visible } : { name, sheet, isHidden: !visible })),
+    styles: model.styles.filter((item) => item.unused && !item.builtIn).map(({ name }) => name),
+    rows: rowsOf(model),
+  };
+}
+
+const nameOf = ({ sheet, name }) => JSON.stringify([sheet ?? null, name]);
+
+export function compareModels(a, b, tasks) {
+  const differences = [];
+  const removed = { names: 0, styles: 0, rows: 0 };
+  const other = (sheet, address) => differences.push({ text: `${SECRET} ${sheet} ${address}`, sheet, address });
+  const asked = { names: new Set(tasks.names.map(nameOf)), styles: new Set(tasks.styles) };
+  for (const [kind, key, look] of [['names', nameOf, (item) => item.formula + item.visible], ['styles', ({ name }) => name, () => '']]) {
+    const now = new Map(b[kind].map((item) => [key(item), look(item)]));
+    for (const item of a[kind]) {
+      if (now.has(key(item))) { if (now.get(key(item)) !== look(item)) other(null, 'name'); } else if (asked[kind].has(key(item))) removed[kind] += 1;
+      else other(null, kind);
+      now.delete(key(item));
+    }
+    if (now.size > 0) other(null, `new ${kind}`);
+  }
+  const notRemoved = {
+    names: tasks.names.filter((task) => b.names.some((item) => nameOf(item) === nameOf(task))),
+    styles: tasks.styles.filter((name) => b.styles.some((item) => item.name === name)), rows: [],
+  };
+  for (const sheet of a.sheets) {
+    const now = b.sheets.find((item) => item.id === sheet.id);
+    if (!now) { other(sheet.name, null); continue; }
+    if (JSON.stringify([sheet.cells, sheet.data]) !== JSON.stringify([now.cells, now.data])) other(sheet.name, now.edited ?? 'A1');
+    const isAsked = (row) => tasks.rows.some((task) => task.sheet === sheet.name && row >= task.first && row <= task.last);
+    for (const row of sheet.format) if (!now.format.includes(row)) { if (isAsked(row)) removed.rows += 1; else other(sheet.name, `${row}:${row}`); }
+    for (const task of tasks.rows) {
+      if (task.sheet === sheet.name && now.format.some((row) => row >= task.first && row <= task.last)) notRemoved.rows.push(task);
+    }
+  }
+  const isPartly = notRemoved.names.length + notRemoved.styles.length + notRemoved.rows.length > 0;
+  return { result: differences.length ? 'different' : isPartly ? 'partlyDone' : 'asPlanned', removed, notRemoved, recalculated: 0, differences: differences.slice(0, 100), moreDifferences: Math.max(0, differences.length - 100) };
+}
+
+/**
+ * @param {ReturnType<typeof healExcel>} at
+ * @param {{onRead?: (number: number, model: object, tell: Function) => void, core?: (number: number, want: string) => (object | null | Error)}} [options]
+ */
+export function healCore(at, { onRead = () => {}, core = () => null } = {}) {
+  const log = { reads: 0, asked: [], isBusy: false };
+  const read = async ({ signal, keep, limit }) => {
+    if (!(limit > 0)) throw new Error('no limit');
+    log.reads += 1;
+    if (signal?.aborted) throw Object.assign(new Error(SECRET), { name: 'BookReadError', code: 'stopped' });
+    const blob = new Blob([JSON.stringify(at.model)]);
+    onRead(log.reads, at.model, at.tell);
+    await null;
+    return { size: blob.size, blob: keep ? blob : null, whole: blob, isClosed: true };
+  };
+  const parse = async (blob) => JSON.parse(await blob.text());
+  const take = async (source, signal) => {
+    if (source instanceof Blob) return { book: await parse(source), read: null };
+    const result = await source(() => {}, signal ?? new AbortController().signal);
+    return { book: await parse(result.whole), read: result };
+  };
+  const ask = async (want, body) => {
+    if (log.isBusy) throw new Error('one request at a time');
+    log.isBusy = true;
+    try {
+      log.asked.push(want);
+      const answer = core(log.asked.length, want);
+      if (answer instanceof Error) throw answer;
+      const { report, read: result } = await body();
+      return { report: answer ?? report, read: result };
+    } finally { log.isBusy = false; }
+  };
+  const client = {
+    examine: ({ book, signal }) => ask('panel', async () => {
+      const { book: model, read: result } = await take(book, signal);
+      if (signal?.aborted) throw Object.assign(new Error('stopped'), { code: 'stopped' });
+      return { report: { treatments: [{ id: 'X-1', tasks: listOfModel(model) }] }, read: result };
+    }),
+    compare: ({ before, book, tasks = { names: [], styles: [], rows: [] }, signal }) => ask('check', async () => {
+      const { book: a } = await take(before);
+      const { book: b, read: result } = await take(book, signal);
+      return { report: compareModels(a, b, tasks), read: result };
+    }),
+  };
+  return { client, read, log };
+}
