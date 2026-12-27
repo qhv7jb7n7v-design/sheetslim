@@ -1088,6 +1088,22 @@
         }
       }
     },
+    "panel.healing.stopping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping: finishing the step already started…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливаем: заканчиваем начатый шаг…"
+          }
+        }
+      }
+    },
     "panel.healing.time": {
       "comment": "Arguments: size, seconds",
       "localizations": {
