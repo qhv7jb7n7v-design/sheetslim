@@ -234,9 +234,9 @@ private final class Asked: Sendable {
     private let state = Mutex<BatchOrder?>(nil)
     func note(_ order: BatchOrder) { state.withLock { $0 = order } }
     func take() -> BatchOrder? {
-        state.withLock {
-            defer { $0 = nil }
-            return $0
+        state.withLock { order in
+            defer { order = nil }  // by name: the compiler of the CI does not take `$0` inside `defer`
+            return order
         }
     }
 }
