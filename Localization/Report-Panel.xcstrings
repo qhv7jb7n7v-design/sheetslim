@@ -1,0 +1,5366 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "panel.difference.cells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the cells are different"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ячейки отличаются"
+          }
+        }
+      }
+    },
+    "panel.difference.column": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another width or format of columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другая ширина или формат столбцов"
+          }
+        }
+      }
+    },
+    "panel.difference.conditionalFormatting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "other conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другое условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.difference.contentType": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service records of the file have changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменились служебные записи файла"
+          }
+        }
+      }
+    },
+    "panel.difference.emptyCells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty cells have lost their format"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые ячейки потеряли формат"
+          }
+        }
+      }
+    },
+    "panel.difference.emptyLook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty cells look different"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые ячейки выглядят иначе"
+          }
+        }
+      }
+    },
+    "panel.difference.externalLink": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link to another workbook has changed: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилась связь с другой книгой: %1$@"
+          }
+        }
+      }
+    },
+    "panel.difference.format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the cell looks different"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ячейка выглядит иначе"
+          }
+        }
+      }
+    },
+    "panel.difference.formula": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another formula"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другая формула"
+          }
+        }
+      }
+    },
+    "panel.difference.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "panel.difference.nameAdded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%1$@” is new"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Появилось имя «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.nameChanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%1$@” has changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось имя «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.nameInUse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%1$@” was removed, but the workbook needs it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрано имя «%1$@», а оно нужно книге"
+          }
+        }
+      }
+    },
+    "panel.difference.nameRemoved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%1$@” is gone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропало имя «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.partAdded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is new content, such as a chart or a drawing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Появилось новое содержимое: например, диаграмма или рисунок"
+          }
+        }
+      }
+    },
+    "panel.difference.partChanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content outside the cells has changed, such as a chart or a drawing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось содержимое вне ячеек: например, диаграмма или рисунок"
+          }
+        }
+      }
+    },
+    "panel.difference.partRemoved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some content is gone, such as a chart or a drawing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропала часть содержимого: например, диаграмма или рисунок"
+          }
+        }
+      }
+    },
+    "panel.difference.relationship": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections inside the file have changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменились связи внутри файла"
+          }
+        }
+      }
+    },
+    "panel.difference.result": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the formula gives another result"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формула даёт другой результат"
+          }
+        }
+      }
+    },
+    "panel.difference.rowFormat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another format of rows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другой формат строк"
+          }
+        }
+      }
+    },
+    "panel.difference.rowHeight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another row height"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другая высота строк"
+          }
+        }
+      }
+    },
+    "panel.difference.rowOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "other settings of rows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другие настройки строк"
+          }
+        }
+      }
+    },
+    "panel.difference.sheetList": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of sheets has changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменился список листов"
+          }
+        }
+      }
+    },
+    "panel.difference.sheetOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "other settings of the sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другие настройки листа"
+          }
+        }
+      }
+    },
+    "panel.difference.styleAdded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cell style “%1$@” is new"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Появился стиль ячеек «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.styleChanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cell style “%1$@” has changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменился стиль ячеек «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.styleInUse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cell style “%1$@” was removed, but the workbook needs it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убран стиль ячеек «%1$@», а он нужен книге"
+          }
+        }
+      }
+    },
+    "panel.difference.styleRemoved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cell style “%1$@” is gone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропал стиль ячеек «%1$@»"
+          }
+        }
+      }
+    },
+    "panel.difference.styleSheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formatting shared by the whole workbook has changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось оформление, общее для книги"
+          }
+        }
+      }
+    },
+    "panel.difference.value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another value"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "другое значение"
+          }
+        }
+      }
+    },
+    "panel.difference.workbookOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings of the workbook have changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменились настройки книги"
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.brokenRelationship.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.brokenRelationship.adviceMinor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.brokenRelationship.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of the content is missing from the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В файле не хватает части содержимого"
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.brokenRelationship.titleMinor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No details of the workbook or no preview image"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет сведений о книге или картинки-превью"
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.noContentType.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.noContentType.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content of an unknown kind"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Содержимое неизвестного вида"
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.orphanPart.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content the workbook does not use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Содержимое, которым книга не пользуется"
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.overrideWithoutPart.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-01.overrideWithoutPart.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An extra line in the list of what the file holds"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лишняя запись в списке содержимого файла"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.definedNamesWithRefError.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can remove the names the workbook does not use at the next step. Point the others to the right cells: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, которыми книга не пользуется, можно убрать на следующем шаге. Для остальных укажите нужные ячейки: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.definedNamesWithRefError.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broken names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сломанные имена"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.definedNamesWithRefError.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such a name has lost its cells: they were deleted. Formulas that use it give an error."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такое имя потеряло свои ячейки: их удалили. Формулы с ним дают ошибку."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.duplicateDefinedName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одинаковые имена"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.duplicateSheetName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename one of the sheets."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переименуйте один из листов."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.duplicateSheetName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets with the same name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы с одинаковыми именами"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.externalLinksPresent.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links to other workbooks or sources"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связи с другими книгами или источниками"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.externalReferenceMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the links: Data, Edit Links."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте связи: «Данные», «Изменить связи»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.externalReferenceMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of links of the workbook is written wrongly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список связей книги записан с ошибкой"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.hiddenSheets.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытые листы"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.largeDimension.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets filled up to the last row or column"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы, занятые до последней строки или столбца"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.largeDimension.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such a sheet is inconvenient to scroll: Excel takes almost all of it for filled."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такой лист неудобно прокручивать: Excel считает его заполненным почти целиком."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.localSheetIdOutOfRange.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names bound to a sheet that is not there"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, привязанные к листу, которого нет"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.manyCellFormats.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very many different cell formats"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очень много разных форматов ячеек"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.manyCustomCellStyles.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the next step, remove the styles that the workbook does not use."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите на следующем шаге стили, которыми книга не пользуется."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.manyCustomCellStyles.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very many custom cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очень много своих стилей ячеек"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.mixedConformance.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.mixedConformance.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is written in two variants of the format at once"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл записан в двух вариантах формата сразу"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.noVisibleSheet.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No visible sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет ни одного видимого листа"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetPartMissing.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetPartMissing.adviceMinor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this sheet. If data are missing, take them from an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте этот лист. Если данных не хватает, возьмите их из прежней копии книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetPartMissing.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets whose content is not in the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы, содержимого которых нет в файле"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetPartMissing.titleMinor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets without content"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы без содержимого"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetRelationshipUnexpected.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetRelationshipUnexpected.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets written wrongly in the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы, записанные в файле с ошибкой"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetRelationshipUnlisted.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetRelationshipUnlisted.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sheet is in the file but does not show in the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лист есть в файле, но в книге его не видно"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.sheetRelationshipUnlisted.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It may hold data you do not know about."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В нём могут быть данные, о которых вы не знаете."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.styleCountMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.styleCountMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wrong number of styles in the record of the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неверное число стилей в записи файла"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.vbaInNonMacroWorkbook.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macros in a file that should have none"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макросы в файле, где их быть не должно"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.vbaProjectNotCfb.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macros written in an unusual way"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макросы записаны необычно"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.veryHiddenSheets.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very hidden sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очень скрытые листы"
+          }
+        }
+      }
+    },
+    "panel.problem.A-02.veryHiddenSheets.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel does not show them even in the list of hidden sheets, and they may hold data you do not expect to pass on."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel не показывает их даже в списке скрытых, а в них могут быть данные, которые вы не ждёте передать."
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.brokenImageReference.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропавшие картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.exactDuplicates.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одинаковые картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.externalImage.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images that are not in the workbook itself"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинки, которых нет в самой книге"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.externalImage.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is stored elsewhere: on another computer it may not show."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинка хранится отдельно: на другом компьютере она может не показаться."
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.formatMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images with a wrong format given"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинки с неверно указанным форматом"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.oversizedResolution.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images with too much detail"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком подробные картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.sameBytesAsOrphan.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An extra copy of an image"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лишняя копия картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.uncompressedBitmap.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncompressed images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Несжатые картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.duplicateDxfs.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeated formats of rules and tables"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторяющееся оформление правил и таблиц"
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.heavyStyles.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the next step, remove the styles that the workbook does not use."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите на следующем шаге стили, которыми книга не пользуется."
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.heavyStyles.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styles take a noticeable share of the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стили занимают заметную часть книги"
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.heavyStyles.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The more styles, the longer Excel takes to save the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чем больше стилей, тем дольше Excel сохраняет книгу."
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.manyDxfs.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very many formats of rules and tables"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очень много оформлений правил и таблиц"
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.unusedNamedStyles.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove them at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите их на следующем шаге."
+          }
+        }
+      }
+    },
+    "panel.problem.A-04.unusedNamedStyles.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell styles the workbook does not use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стили ячеек, которыми книга не пользуется"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.indirect.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas that put names together from pieces"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, которые собирают имена из частей"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.linkListBroken.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the links: Data, Edit Links."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте связи: «Данные», «Изменить связи»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.linkListBroken.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A damaged list of links"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повреждённый список связей"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.linkListBroken.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.sharedWorkbookHistory.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The change history of a shared workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал изменений общего доступа"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.sharedWorkbookHistory.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyLinks.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many links to other workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком много связей с другими книгами"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyLinks.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyMentions.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names that refer to each other too many times"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, которые слишком много раз ссылаются друг на друга"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyMentions.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyNames.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком много имён"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.tooManyNames.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.unreadablePart.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.unreadablePart.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content we could not search for names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Содержимое, в котором мы не смогли поискать имена"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.unreadablePart.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for certain which names are unneeded, so we do not offer to remove them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем точно, какие имена лишние, поэтому убрать их не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.unusedNames.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the ones you do not need at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите ненужные на следующем шаге."
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.unusedNames.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names the workbook does not use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, которыми книга не пользуется"
+          }
+        }
+      }
+    },
+    "panel.problem.A-06.vbaUnreadable.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macros we could not read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макросы, которые мы не смогли прочитать"
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.heldByNames.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the unneeded names at the next step: Excel usually removes such links with them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите лишние имена на следующем шаге: Excel обычно убирает такие связи вместе с ними."
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.heldByNames.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links that only unneeded names use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связи, которые нужны только лишним именам"
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.heldByNames.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook depends on other files, though its formulas do not need them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга зависит от других файлов, хотя её формулам они не нужны."
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.linkNumberInUnknownPlace.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break them in Excel: Data, Edit Links."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разорвите их в Excel: «Данные», «Изменить связи»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.linkNumberInUnknownPlace.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unneeded links the app will not remove"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лишние связи, которые программа не уберёт"
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.linkNumberInUnknownPlace.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is built in a way that does not let them be removed safely without you."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга устроена так, что без вас убрать их безопасно нельзя."
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.unusedLinks.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can break the links you do not need: Data, Edit Links."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ненужные связи можно разорвать: «Данные», «Изменить связи»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-07.unusedLinks.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links the workbook does not use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связи, которыми книга не пользуется"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.brokenNames.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a name that has lost its cells"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с именем, которое потеряло свои ячейки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.brokenPlaces.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charts, data validations and tables with a lost reference"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диаграммы, проверки данных и таблицы с потерянной ссылкой"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.brokenReferences.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a lost reference (#REF!)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с потерянной ссылкой (#ССЫЛКА!)"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.errorConstants.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors in cells without a formula"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибки в ячейках без формулы"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.externalFormulas.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas that take data from other workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, которые берут данные из других книг"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostColumns.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point these formulas to the right column, or take them from an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите в этих формулах нужный столбец или возьмите их из прежней копии книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostColumns.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostColumns.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a deleted table column"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с удалённым столбцом таблицы"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostLinks.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter these formulas again, or take them from an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите эти формулы заново или возьмите их из прежней копии книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostLinks.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.lostLinks.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a link the workbook does not have"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы со связью, которой нет в книге"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.noSavedValues.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recalculate the workbook, save it and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пересчитайте книгу, сохраните её и проверьте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.noSavedValues.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas without a saved value"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы без сохранённого значения"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.savedErrors.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas that show an error"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, которые показывают ошибку"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.unchecked.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas we could not check"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, которые мы не смогли проверить"
+          }
+        }
+      }
+    },
+    "panel.problem.A-08.uncheckedPlaces.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas outside the cells that we could not check"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы вне ячеек, которые мы не смогли проверить"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.argumentCount.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct these formulas: the functions need two arguments, the number and the significance."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте эти формулы: функциям нужны два аргумента – число и точность."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.argumentCount.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.argumentCount.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas where FLOOR or CEILING has a wrong number of arguments"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, где у ОКРВНИЗ или ОКРВВЕРХ неверное число аргументов"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.badAddress.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct the addresses in these formulas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте адреса в этих формулах."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.badAddress.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.badAddress.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with an address Excel does not understand"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с адресом, который Excel не понимает"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.calcChain.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sheets themselves may be fine. Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С самими листами всё может быть в порядке. Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.calcChain.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors in the record of the calculation order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибки в записи о порядке вычислений"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.cellOrder.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.cellOrder.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells or rows written out of order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ячейки или строки, записанные не по порядку"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.damagedPart.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.damagedPart.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damaged content"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повреждённое содержимое"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.elementOrder.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.elementOrder.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings written in the wrong order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки, записанные в неверном порядке"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyAnchor.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert these drawings again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте эти рисунки заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyAnchor.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawings of which only an empty place is left"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рисунки, от которых осталось пустое место"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyFilterValue.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the filter on this sheet and set it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимите фильтр на этом листе и задайте его снова."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyFilterValue.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty values in filter lists"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые значения в списках фильтра"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyHeading.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the headings of the columns into these cells."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Впишите в эти ячейки заголовки столбцов."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyHeading.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table columns with an empty heading"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Столбцы таблиц с пустым заголовком"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyList.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyList.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty lists of buttons or sparklines"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые списки кнопок или спарклайнов"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete these names: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалите эти имена: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyName.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names that point to nothing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, которые ни на что не указывают"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyRules.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the conditional formatting of these cells."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалите условное форматирование этих ячеек."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyRules.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditional formatting without rules"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условное форматирование без правил"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyRun.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type again the texts where some characters are formatted differently from the rest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите заново тексты, в которых часть знаков оформлена иначе, чем остальные."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.emptyRun.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty formatted pieces inside the text of cells"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые оформленные куски внутри текста ячеек"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.filterOrder.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the filter on this sheet and set it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимите фильтр на этом листе и задайте его снова."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.filterOrder.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters with dates and text in the wrong order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры, где даты и текст записаны в неверном порядке"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.fontSize.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set an ordinary font size for these cells."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задайте этим ячейкам обычный размер шрифта."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.fontSize.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts with a size outside 1 to 409"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шрифты с размером вне пределов от 1 до 409"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.frozenPane.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfreeze the panes and freeze them again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимите закрепление областей и задайте его снова."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.frozenPane.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An error in the record of frozen rows or columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка в записи о закреплённых строках или столбцах"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longFontName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another font for these cells."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите для этих ячеек другой шрифт."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longFontName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts with a name longer than 31 characters"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шрифты с названием длиннее 31 знака"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longHeader.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorten the header or footer of this sheet: with its formatting codes it is longer than 255 characters."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сократите колонтитул этого листа: вместе со знаками оформления он длиннее 255 знаков."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longHeader.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A header or footer that is too long"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком длинный колонтитул"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longPivotSource.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the data source of the PivotTable again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите источник данных сводной таблицы заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longPivotSource.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PivotTables with data from a sheet whose name is too long"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сводные таблицы с данными с листа, имя которого слишком длинное"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longSheetName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorten the names of these sheets."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сократите имена этих листов."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longSheetName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets with a name longer than 31 characters"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы с именем длиннее 31 знака"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longText.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the longest texts and split each into several cells."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдите самые длинные тексты и разделите каждый на несколько ячеек."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.longText.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texts in cells that are too long"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком длинные тексты в ячейках"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostCellFormat.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no way to know what it was. Set the format of these cells again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каким он был, узнать нельзя. Задайте этим ячейкам формат заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostCellFormat.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells with a format the workbook does not have"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ячейки с форматом, которого в книге нет"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostFormatPart.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and see how the cells look in the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и посмотрите, как выглядят ячейки в новом файле."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostFormatPart.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell formats with a font, fill or border the workbook does not have"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Форматы ячеек со шрифтом, заливкой или рамкой, которых в книге нет"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostString.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the values of these cells again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите значения этих ячеек заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.lostString.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells whose text is not in the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ячейки, текста которых в файле нет"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.mergeOverlap.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmerge these cells and merge them again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмените объединение этих ячеек и объедините их снова."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.mergeOverlap.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged areas that overlap others"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Объединённые области, которые накладываются на другие"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.missingArgument.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, ROUND(A1) instead of ROUND(A1,0): Excel has to be told how many digits to keep. Add what is missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Например, ОКРУГЛ(A1) вместо ОКРУГЛ(A1;0): Excel требует указать, до скольких знаков округлять. Допишите недостающее."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.missingArgument.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas that lack an argument"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, в которых не хватает аргумента"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.missingRuleFormat.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete these rules and set them again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалите эти правила и задайте их заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.missingRuleFormat.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditional formatting rules with a format the workbook does not have"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила условного форматирования с оформлением, которого в книге нет"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameSeparator.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set these names again: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задайте эти имена заново: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameSeparator.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameSeparator.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names whose ranges are separated by a wrong character"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, в которых области разделены неверным знаком"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameWithoutSheet.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the sheet to these names, for example =Sheet1!$A$1: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте в эти имена лист, например =Лист1!$A$1: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameWithoutSheet.adviceNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the workbook does not use these names, you can remove them at the next step. Otherwise correct them: Formulas, Name Manager."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если книга этими именами не пользуется, их можно убрать на следующем шаге. Иначе исправьте их: «Формулы», «Диспетчер имён»."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.nameWithoutSheet.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names that give cells without a sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена, в которых указаны ячейки, но не указан лист"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.noSheets.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.noSheets.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file names no sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В файле не записано ни одного листа"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.notNumber.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the values of these cells again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите значения этих ячеек заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.notNumber.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells that hold something else instead of a number"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ячейки, где вместо числа записано что-то другое"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.numberFormat.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another number format for the cells with this one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите для ячеек с таким форматом другой числовой формат."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.numberFormat.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number formats with an unclosed quote"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Числовые форматы с незакрытой кавычкой"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.otherHeading.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the headings into these cells as text, not as a number."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Впишите в эти ячейки заголовки текстом, а не числом."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.otherHeading.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table columns whose heading is not the name of the column"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Столбцы таблиц, чей заголовок не совпадает с именем столбца"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotError.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create this PivotTable again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создайте эту сводную таблицу заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotError.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown errors in the saved data of a PivotTable"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неизвестные ошибки в сохранённых данных сводной таблицы"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotHeader.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create this PivotTable again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создайте эту сводную таблицу заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotHeader.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PivotTables with the place of the headings written wrongly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сводные таблицы, где неверно записано место заголовков"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotTypes.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create this PivotTable again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создайте эту сводную таблицу заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.pivotTypes.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PivotTable fields whose saved data are described wrongly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поля сводной таблицы, чьи сохранённые данные описаны неверно"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.sectionOrder.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook and check it once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу и проверьте её ещё раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.sectionOrder.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content of a sheet written in the wrong order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Содержимое листа, записанное в неверном порядке"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.shapeGroup.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create these groups of shapes again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создайте эти группы фигур заново."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.shapeGroup.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups of shapes written wrongly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группы фигур, записанные с ошибкой"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.sharedFormula.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel reads such formulas one by one, but not as one shared record. Enter the formula in each cell separately."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По отдельности такие формулы Excel читает, а одной общей записью – нет. Введите формулу в каждую ячейку отдельно."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.sharedFormula.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared formulas that name a sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общие формулы, в которых назван лист"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.tableName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel takes such a name, T1 for one, for a cell. Rename the table, for example to Table_1."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel путает такое имя, например T1, с ячейкой. Переименуйте таблицу, например в Table_1."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.tableName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tables with a name that reads as the address of a cell"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблицы с именем, похожим на адрес ячейки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.totalsRow.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the total row of the table off and on again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключите строку итогов таблицы и включите её снова."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.totalsRow.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas in a total row that the table itself does not know about"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы в строке итогов, о которых не знает сама таблица"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.validationLostSheet.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another source for these data validations or delete them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите для этих проверок данных другой источник или удалите их."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.validationLostSheet.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop-down lists and other data validations with a deleted sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки для выбора и другие проверки данных с удалённым листом"
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.validationTable.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give these data validations an ordinary range, for example =Sheet1!$A$2:$A$10."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите в этих проверках данных обычный диапазон, например =Лист1!$A$2:$A$10."
+          }
+        }
+      }
+    },
+    "panel.problem.A-09.validationTable.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop-down lists and other data validations that name a table"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки для выбора и другие проверки данных, где указано имя таблицы"
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.backslashNames.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.backslashNames.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is written in an unusual way"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл записан необычно"
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.backslashNames.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other programs may not open it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие программы могут его не открыть."
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.extensionMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook as .xlsx (as .xlsm if it has macros)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу как .xlsx (если в ней есть макросы – как .xlsm)."
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.extensionMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file name extension does not fit the content"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расширение файла не подходит к содержимому"
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.extensionMismatch.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel may refuse to open such a file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel может отказаться открывать такой файл."
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.spaceInSheetPartName.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-01.spaceInSheetPartName.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sheet is written in the file in a way Excel may not open"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лист записан в файле так, что Excel может его не открыть"
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.crcMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.crcMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damaged data in the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повреждённые данные в файле"
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.crcMismatch.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of the content may be spoiled."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часть содержимого могла испортиться."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.localHeaderMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.localHeaderMismatch.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file contradicts itself"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл записан с противоречиями"
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.localHeaderMismatch.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different programs may read it differently."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разные программы могут прочитать его по-разному."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.nonStandardEncoding.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.nonStandardEncoding.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in the file is written in an unusual encoding"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст в файле записан в необычной кодировке"
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.nonStandardEncoding.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other programs may read it wrongly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие программы могут прочитать его неверно."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.unaccountedBytes.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and check the new file. If the problem is still there, open an earlier copy of the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и проверьте новый файл. Если проблема останется, откройте прежнюю копию книги."
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.unaccountedBytes.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foreign data in the file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посторонние данные в файле"
+          }
+        }
+      }
+    },
+    "panel.problem.F-02.unaccountedBytes.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They do not belong to the workbook, and Excel may offer to repair it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "К самой книге они не относятся, и Excel может предложить её восстановить."
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.frozenErrors.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors that Google Sheets saved as text"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибки, которые Google Таблицы сохранили текстом"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.frozenFormulas.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frozen formulas from Google Sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Застывшие формулы из Google Таблиц"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.mayNotOpen.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace these formulas with their values or with Excel formulas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замените эти формулы их значениями или формулами Excel."
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.mayNotOpen.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas from Google Sheets that Excel does not accept"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы Google Таблиц, которые Excel не принимает"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.origin.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A workbook from Google Sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга из Google Таблиц"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.textFormats.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TEXT formulas that depend on the language of Excel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы ТЕКСТ, которые зависят от языка Excel"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.unknownFunctions.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a function Excel may not recognize"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с функцией, которую Excel может не узнать"
+          }
+        }
+      }
+    },
+    "panel.problem.GSHEET-001.unknownSaved.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas with a function Excel did not recognize"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы с функцией, которую Excel не узнал"
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-001.formatDependentFormulas.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas that read the format of cells"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы, которые читают формат ячеек"
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-001.formatDependentFormulas.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such a formula may need the format of empty cells too, so we leave empty rows alone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такой формуле может быть нужен и формат пустых ячеек, поэтому пустые строки мы не трогаем."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-001.tail.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty rows below the data can be cleaned up at the next step; the SheetSlim app removes the rest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые строки ниже данных можно вылечить на следующем шаге, остальное уберёт программа SheetSlim."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-001.tail.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty cells past the data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые ячейки за данными"
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-001.tail.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They make the file larger, and Excel takes too large an area of the sheet for filled."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Они увеличивают файл, и Excel считает заполненной слишком большую область листа."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-002.rowColumnStyles.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the format where it is not needed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите формат там, где он не нужен."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-002.rowColumnStyles.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formats of empty rows and columns past the data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формат пустых строк и столбцов за данными"
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-002.rowColumnStyles.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel takes too large an area of the sheet for filled."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel считает заполненной слишком большую область листа."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-003.brokenReferences.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditional formatting rules with a lost reference"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила условного форматирования с потерянной ссылкой"
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-003.duplicateRules.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The SheetSlim app can merge them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Объединить их может программа SheetSlim."
+          }
+        }
+      }
+    },
+    "panel.problem.RANGE-003.duplicateRules.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical conditional formatting rules"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одинаковые правила условного форматирования"
+          }
+        }
+      }
+    },
+    "panel.problem.STYLE-002.duplicateNamedStyles.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styles that look the same"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стили, которые выглядят одинаково"
+          }
+        }
+      }
+    },
+    "panel.refused.countsDiffer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We counted what is not needed twice, and the numbers did not match. Check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы посчитали лишнее дважды, и числа не сошлись. Проверьте книгу заново."
+          }
+        }
+      }
+    },
+    "panel.refused.stylesInUse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We are not certain that the styles that look unneeded are really unused. Removing them by mistake could not be corrected, so we do not offer a clean-up."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не уверены, что стили, которые кажутся лишними, книге не нужны. Удалить их по ошибке нельзя будет исправить, поэтому лечить не предлагаем."
+          }
+        }
+      }
+    },
+    "panel.refused.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workbook cannot be cleaned up here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вылечить эту книгу здесь не получится"
+          }
+        }
+      }
+    },
+    "panel.refused.unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not read all of the workbook, so we do not know for certain what it does not need. Save it and check again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не смогли прочитать всю книгу, поэтому не знаем точно, что в ней лишнее. Сохраните её и проверьте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.refused.unsupportedPlan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The panel could not make an exact list of what to remove."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Панель не смогла составить точный список того, что убрать."
+          }
+        }
+      }
+    },
+    "panel.rejected.corrupted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Excel handed over is damaged or incomplete. Nothing happened to the workbook itself. Save it and check again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "То, что передал Excel, повреждено или записано не полностью. С самой книгой ничего не случилось. Сохраните её и проверьте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.rejected.encrypted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is closed with a password, so we cannot read it. Remove the password to open and check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга закрыта паролем, поэтому прочитать её мы не можем. Снимите пароль на открытие и проверьте книгу ещё раз."
+          }
+        }
+      }
+    },
+    "panel.rejected.io": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not read what Excel handed over. Nothing happened to the workbook itself. Try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не получилось прочитать то, что передал Excel. С самой книгой ничего не случилось. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.rejected.legacyXls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is saved in the old .xls format. Save it as .xlsx (as .xlsm if it has macros) and check the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга сохранена в старом формате .xls. Сохраните её как .xlsx (если в ней есть макросы – как .xlsm) и проверьте новый файл."
+          }
+        }
+      }
+    },
+    "panel.rejected.notSpreadsheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Excel handed over does not look like a workbook. Save the workbook under another name and check the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "То, что передал Excel, не похоже на книгу. Сохраните книгу под другим именем и проверьте новый файл."
+          }
+        }
+      }
+    },
+    "panel.rejected.unsupported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is written in a format the panel does not read. Save it as .xlsx (as .xlsm if it has macros) and check the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга записана в формате, который панель не читает. Сохраните её как .xlsx (если в ней есть макросы – как .xlsm) и проверьте новый файл."
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-01.sheetNamesUnavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names of sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена листов"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-02.partUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheets, names and styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "листы, имена и стили"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-03.hugePixelCount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-03.imageTooLarge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-03.partUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-03.unparsedSource": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-03.unreadableImageHeader": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-05.partUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows and conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки и условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-06.unreadablePart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-06.vbaUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macros"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "макросы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-08.binaryWorkbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-08.limitExceeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.A-08.partUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.F-03.relationshipPartUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of the content of the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часть содержимого книги"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.linkListBroken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.partUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.sharedWorkbookHistory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.tooManyLinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.tooManyMentions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.tooManyNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.unreadablePart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.NAME-001.vbaUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macros"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "макросы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-001.binaryWorkbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows and conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки и условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-001.limitExceeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows and conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки и условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-001.unreadableSheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-001.unsupportedEncoding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows and conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки и условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-003.limitExceeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-003.unexpectedMarkup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.RANGE-003.unreadableSheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.binaryWorkbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.invalidReference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.limitExceeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.unexpectedMarkup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.unreadableTable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.unsupportedEncoding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.STYLE-003.vbaUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macros"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "макросы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-01": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "what the file consists of"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "из чего состоит файл"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-02": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheets, names and styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "листы, имена и стили"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-03": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "images"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "картинки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-04": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-05": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows and conditional formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки и условное форматирование"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-06": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-07": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "links to other workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "связи с другими книгами"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-08": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.A-09": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "whether the workbook will open next time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "откроется ли книга в следующий раз"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.GSHEET-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formulas from Google Sheets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы из Google Таблиц"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.LINK-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "links to other workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "связи с другими книгами"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.META-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "printer settings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "настройки принтера"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.NAME-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имена"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.PKG-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "whether the file can be packed more tightly"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "можно ли сжать файл плотнее"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.PKG-003": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the calculation order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "порядок вычислений"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.RANGE-001": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty rows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пустые строки"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.RANGE-002": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "formats of empty rows and columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формат пустых строк и столбцов"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.RANGE-003": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "identical conditional formatting rules"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "одинаковые правила условного форматирования"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.STYLE-002": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "identical styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "одинаковые стили"
+          }
+        }
+      }
+    },
+    "panel.unchecked.module.STYLE-003": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cell styles"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стили ячеек"
+          }
+        }
+      }
+    },
+    "panel.warning.activeXBinary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not look through ActiveX buttons and fields completely: check them after the clean-up."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопки и поля ActiveX мы просмотрели не полностью: проверьте их после лечения."
+          }
+        }
+      }
+    },
+    "panel.warning.indirect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some formulas put names together from pieces, so we offer to remove broken names only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые формулы собирают имена из частей, поэтому мы предлагаем убрать только сломанные имена."
+          }
+        }
+      }
+    },
+    "panel.warning.powerQuery": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook has Power Query queries: refresh them after the clean-up and check the result."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В книге есть запросы Power Query: обновите их после лечения и проверьте результат."
+          }
+        }
+      }
+    },
+    "panel.warning.signedPackage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is signed. When you save the changes, the signature stops being valid."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга подписана. Когда вы сохраните изменения, подпись перестанет действовать."
+          }
+        }
+      }
+    },
+    "panel.warning.vba": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A macro that puts a name together from pieces may stop working."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макрос, который собирает имя из частей, может перестать работать."
+          }
+        }
+      }
+    },
+    "panel.warning.vbaUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not read the macros: we do not know whether they need what we will remove."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
