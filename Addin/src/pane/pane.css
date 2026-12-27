@@ -72,6 +72,22 @@ summary { cursor: pointer; color: var(--accent); padding: 4px 0; min-height: 28p
 .copy { display: grid; gap: 7px; justify-items: start; }
 [hidden] { display: none !important; }
 
+.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.stages li { display: grid; grid-template-columns: 20px 1fr auto; color: var(--dim); }
+.stages .now { color: var(--text); font-weight: 600; }
+.stages .done i { color: var(--ok); }
+.stages i { font-style: normal; }
+/* A step may last a minute without a word from Excel: the mark shows that the panel is alive. */
+@keyframes alive { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: no-preference) { .stages .now i { animation: alive 1.6s ease-in-out infinite; } }
+.stages .n { padding-left: 8px; font-variant-numeric: tabular-nums; }
+.item { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.item b { font-weight: 600; }
+.gone { color: var(--ok); font-weight: 600; }
+.back, .list { display: grid; gap: 8px; }
+.back > *, .list > * { min-width: 0; }
+.back > h2 { padding-bottom: 0; }
+
 .foot { background: var(--bar); border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; position: sticky; bottom: 0; }
 .nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .nav > :last-child { margin-left: auto; }

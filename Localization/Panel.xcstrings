@@ -669,18 +669,34 @@
         }
       }
     },
-    "panel.copy.text": {
+    "panel.copy.preparing": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The workbook has changes that are not in the file on the disk. If you do not like something after the clean-up, only a copy will bring them back."
+            "value": "Preparing a copy of the workbook…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В книге есть правки, которых нет в файле на диске. Если после лечения что-то не понравится, вернуть их можно будет только из копии."
+            "value": "Готовим копию книги…"
+          }
+        }
+      }
+    },
+    "panel.copy.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If your last changes are not saved yet, only a copy will bring them back after the clean-up. If you have saved everything, the file on the disk is your copy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если последние правки ещё не сохранены, после лечения вернуть их можно будет только из копии. Если вы всё сохранили, копией служит файл на диске."
           }
         }
       }
@@ -1068,6 +1084,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не закрывайте панель и не правьте книгу."
+          }
+        }
+      }
+    },
+    "panel.healing.quiet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This step is taking longer than usual: Excel may be busy or waiting for an answer in a window of its own. Wait, the panel will tell you how it ended."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот шаг идёт дольше обычного: Excel может быть занят или ждать ответа в своём окне. Подождите, панель сама скажет, чем всё закончилось."
           }
         }
       }
@@ -1584,6 +1616,38 @@
         }
       }
     },
+    "panel.health.unsure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything was checked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено не всё"
+          }
+        }
+      }
+    },
+    "panel.health.unsureText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to clean up in what we could look at. We know nothing about the rest: save the workbook and check again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В том, что мы смогли посмотреть, лечить нечего. Об остальном ничего не знаем: сохраните книгу и проверьте ещё раз."
+          }
+        }
+      }
+    },
     "panel.health.you": {
       "localizations": {
         "en": {
@@ -1824,6 +1888,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Откройте файл в программе SheetSlim: ей доступно больше памяти."
+          }
+        }
+      }
+    },
+    "panel.no.memory.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The SheetSlim app can use more memory, but so far it exists only for Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше памяти доступно программе SheetSlim, но она пока есть только для Mac."
+          }
+        }
+      }
+    },
+    "panel.no.memory.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The panel ran out of memory. Close other workbooks and apps and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Панели не хватило памяти. Закройте другие книги и программы и попробуйте ещё раз."
           }
         }
       }
@@ -2201,6 +2297,22 @@
         }
       }
     },
+    "panel.result.backNew": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workbook has no file on the disk yet, so do not close it without saving. Only a copy will take you back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файла этой книги на диске ещё нет, поэтому не закрывайте её без сохранения. Вернуться можно только к копии."
+          }
+        }
+      }
+    },
     "panel.result.backNoUndo": {
       "comment": "Arguments: keys",
       "localizations": {
@@ -2316,6 +2428,23 @@
         }
       }
     },
+    "panel.result.kept": {
+      "comment": "Arguments: what",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still in the workbook: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось в книге: %1$@."
+          }
+        }
+      }
+    },
     "panel.result.left": {
       "comment": "Arguments: what",
       "localizations": {
@@ -2362,6 +2491,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запустите главные макросы и сравните результат."
+          }
+        }
+      }
+    },
+    "panel.result.nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was removed: all you ticked is still in the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать ничего не удалось: всё отмеченное осталось в книге."
+          }
+        }
+      }
+    },
+    "panel.result.onlyRemoved": {
+      "comment": "Arguments: name, removed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: убрано %2$@"
           }
         }
       }
@@ -2464,6 +2626,38 @@
         }
       }
     },
+    "panel.result.stylesLeft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We did not touch the cell styles because the workbook was being edited. To remove them too, check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стили ячеек мы не тронули, потому что книгу правили. Чтобы убрать и их, проверьте книгу заново."
+          }
+        }
+      }
+    },
+    "panel.result.textPart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We began to remove what was not needed, but the panel could not compare the workbook with what there was. Look at the sheets yourself."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы начали убирать лишнее, но сравнить книгу с тем, что было, панель не смогла. Посмотрите на листы сами."
+          }
+        }
+      }
+    },
     "panel.result.title": {
       "localizations": {
         "en": {
@@ -2509,6 +2703,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Теперь нажмите %1$@."
+          }
+        }
+      }
+    },
+    "panel.result.unknown": {
+      "comment": "Arguments: what",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know whether these are gone: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не знаем, убрано ли: %1$@."
           }
         }
       }
@@ -2949,6 +3160,38 @@
         }
       }
     },
+    "panel.stop.busy.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish typing in the cell, close any Excel dialogs and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закончите ввод в ячейке, закройте открытые окна Excel с вопросами и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.stop.busy.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel is busy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel сейчас занят"
+          }
+        }
+      }
+    },
     "panel.stop.changed.go": {
       "localizations": {
         "en": {
@@ -3029,6 +3272,70 @@
         }
       }
     },
+    "panel.stop.failed.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something kept us from starting. Close the panel, open it again and check the workbook once more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что-то помешало начать. Закройте панель, откройте её снова и проверьте книгу ещё раз."
+          }
+        }
+      }
+    },
+    "panel.stop.failed.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clean-up did not work"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вылечить не получилось"
+          }
+        }
+      }
+    },
+    "panel.stop.memory.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clean-up needs more memory than the check. Close other workbooks and apps and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лечению нужно больше памяти, чем проверке. Закройте другие книги и программы и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.stop.memory.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough memory"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не хватило памяти"
+          }
+        }
+      }
+    },
     "panel.stop.old.text": {
       "localizations": {
         "en": {
@@ -3093,6 +3400,38 @@
         }
       }
     },
+    "panel.stop.running.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last clean-up is not over yet. Wait a minute and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прошлое лечение ещё не закончилось. Подождите минуту и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.stop.running.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A clean-up is already running"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книгу уже лечат"
+          }
+        }
+      }
+    },
     "panel.stop.same": {
       "localizations": {
         "en": {
@@ -3153,6 +3492,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Книгу сейчас правят, поэтому стили мы не тронули. Убрать успели вот что. Проверьте книгу заново, когда правки закончатся."
+          }
+        }
+      }
+    },
+    "panel.stopped.textLive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes now go to the file at once: AutoSave was turned on, or someone else opened the workbook. Styles could not be brought back after that, so we did not touch them. This much was removed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правки теперь сразу уходят в файл: включилось автосохранение или книгу открыл кто-то ещё. Стили после этого не вернуть, поэтому мы их не тронули. Убрать успели вот что."
+          }
+        }
+      }
+    },
+    "panel.stopped.textOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During the clean-up the workbook was saved under another name, or another one was opened in its place, so we did not touch the styles. This much was removed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Во время лечения книгу сохранили под другим именем или открыли вместо неё другую, поэтому стили мы не тронули. Убрать успели вот что."
+          }
+        }
+      }
+    },
+    "panel.stopped.textProtected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meanwhile the workbook or a sheet was closed to changes, so we did not touch the styles. This much was removed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книгу или лист тем временем закрыли от изменений, поэтому стили мы не тронули. Убрать успели вот что."
+          }
+        }
+      }
+    },
+    "panel.stopped.textReadOnly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook became read-only, so we did not touch the styles. This much was removed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга стала доступна только для чтения, поэтому стили мы не тронули. Убрать успели вот что."
+          }
+        }
+      }
+    },
+    "panel.stopped.textStyles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook was edited meanwhile, so we left some of the styles. This much was removed. Check the workbook again when the editing is over."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книгу начали править, поэтому часть стилей мы оставили. Убрать успели вот что. Проверьте книгу заново, когда правки закончатся."
+          }
+        }
+      }
+    },
+    "panel.stopped.textUndone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was removed was brought back during the clean-up, so we did not touch the styles. Check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока шло лечение, убранное вернули на место, поэтому стили мы не тронули. Проверьте книгу заново."
           }
         }
       }

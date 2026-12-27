@@ -54,10 +54,12 @@ export class Element extends Node {
 
   addEventListener(type, handler) { this.#handlers.set(type, [...(this.#handlers.get(type) ?? []), handler]); }
   fire(type, event = {}) { for (const handler of this.#handlers.get(type) ?? []) handler({ type, ...event }); }
+  remove() { this.parent?.replaceChildren(...this.parent.children.filter((node) => node !== this)); }
   focus() { this.document.activeElement = this; }
   click() {
     if (this.disabled) return;
-    if (this.tag === 'input') {
+    if (this.tag === 'a') this.document.saved.push({ name: this.download, url: this.href });
+    else if (this.tag === 'input') {
       this.checked = !this.checked;
       this.fire('change');
     } else this.fire('click');
@@ -78,6 +80,9 @@ export class Page extends Element {
     this.activeElement = null;
     this.defaultView = Object.assign(new Element(this, 'window'), { scrollTo() {} });
     this.documentElement = new Element(this, 'html');
+    this.body = new Element(this, 'body');
+    /** What the save window was asked for. */
+    this.saved = [];
     this.byId = { pane: new Element(this, 'div'), live: new Element(this, 'div') };
   }
   createElement(tag) { return new Element(this, tag); }

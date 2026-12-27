@@ -60,3 +60,23 @@ export const full = (language = 'ru', more = {}) => {
 
 /** Only what a person corrects. */
 export const look = (language, more = {}) => full(language, { health: { kind: 'attention', title: 'x', text: '' }, treatments: [], totals: [], ...more });
+
+const NONE = { names: [], styles: [], rows: [] };
+
+/** `CheckReport` without a difference. */
+export const compared = (more = {}) => ({
+  result: 'asPlanned', removed: { names: 1253, styles: 5162, rows: 18400 }, notRemoved: NONE, recalculated: 0, differences: [], moreDifferences: 0, ...more,
+});
+
+/** `HealResult` of a clean-up of the workbook above; `check` null: nobody could compare. */
+export const healed = (language = 'ru', { check = {}, ...more } = {}) => {
+  const report = check === null ? null : compared(check);
+  return {
+    outcome: 'done', reason: null, detail: null, removed: report?.removed ?? { names: 1253, styles: 5162, rows: 18400 }, kept: report?.notRemoved ?? NONE,
+    unknown: NONE, canUndo: false, areStylesTouched: true, isEdited: false, check: report,
+    report: report && look(language, { totals: [{ kind: 'names', total: 31, needed: 31 }, { kind: 'styles', total: 48, needed: 48 }] }),
+    before: new Blob(['x']), size: { before: 3_100_000, after: report ? 2_200_000 : null },
+    gate: { autoSave: false, isShared: false, isDirty: true, wasSaved: true }, error: null, ...more,
+  };
+};
+export const difference = (language = 'ru') => ({ ...place(WORDS[language].sheets[2], 'D14'), text: language === 'ru' ? 'План, D14: другое значение' : 'Plan, D14: another value' });

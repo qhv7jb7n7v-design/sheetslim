@@ -83,7 +83,12 @@ PANEL_CODES = {
         "contentType relationship").split()},
     "WriteConfirmation": {"signedPackage": "panel.warning.signedPackage"},
     "refusal before a clean-up": {
-        code: f"panel.stop.{code}.title" for code in ("readOnly", "old", "changed", "editing")},
+        code: f"panel.stop.{code}.title" for code in (
+            "readOnly", "old", "changed", "editing", "busy", "running", "memory", "failed")},
+    "a clean-up that stopped before the styles": {
+        "person": "panel.stopped.text", "editing": "panel.stopped.textEditing", "live": "panel.stopped.textLive",
+        "protected": "panel.stopped.textProtected", "otherBook": "panel.stopped.textOther",
+        "readOnly": "panel.stopped.textReadOnly", "undone": "panel.stopped.textUndone"},
     "failure of the page": {
         code: f"panel.no.{code}.title" for code in ("format", "network", "busy", "memory", "unread", "old")},
 }

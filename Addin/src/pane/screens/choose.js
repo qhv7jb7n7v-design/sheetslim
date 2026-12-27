@@ -17,13 +17,10 @@ export function choose(ui, state) {
     note: noteOf(t, state, keys),
     nav: [back, go],
     update(next, frame) {
-      const isBusy = next.job?.kind === 'heal';
       frame.note(noteOf(t, next, keys));
       go.disabled = !isTicked(next);
-      for (const button of [go, back]) button.setAttribute('aria-disabled', String(isBusy));
       for (const { line, box, copy, answer } of rows) {
         box.checked = next.ticks[line];
-        box.disabled = isBusy;
         // One button, in the last row that needs it: the styles, or on an old Excel whatever is ticked.
         copy.hidden = !(offersCopy(next) && line === LINES.findLast((item) => next.ticks[item]));
         say(answer, next.said?.at === 'copy' && !copy.hidden ? t(next.said.key) : '');
@@ -34,7 +31,9 @@ export function choose(ui, state) {
 
 function noteOf(t, state, keys) {
   const { key, undo } = choiceNote(state);
-  return undo ? t(key, { keys }) : t(key);
+  const note = undo ? t(key, { keys }) : t(key);
+  // Back from a clean-up that was stopped before it had touched anything.
+  return state.said?.at === 'heal' ? `${t(state.said.key)} ${note}` : note;
 }
 
 /** Above the ticks, each in a paragraph of its own. */
