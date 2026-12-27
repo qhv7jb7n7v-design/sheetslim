@@ -305,6 +305,22 @@
         }
       }
     },
+    "ui.batch.done.signed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed, not saved without your consent: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписанные, без вашего согласия не сохранены: %1$lld"
+          }
+        }
+      }
+    },
     "ui.batch.done.skipped": {
       "localizations": {
         "en": {
@@ -401,22 +417,6 @@
         }
       }
     },
-    "ui.batch.fail.signature": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The workbook is signed, and you did not agree to a copy without a valid signature."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Книга подписана, а согласия на копию без действующей подписи вы не дали."
-          }
-        }
-      }
-    },
     "ui.batch.fail.targetExists": {
       "localizations": {
         "en": {
@@ -481,6 +481,22 @@
         }
       }
     },
+    "ui.batch.folderName": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оптимизировано"
+          }
+        }
+      }
+    },
     "ui.batch.found.ask": {
       "localizations": {
         "en": {
@@ -541,6 +557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Судя по имени, это уже готовая копия. Такие книги мы сами не отмечаем."
+          }
+        }
+      }
+    },
+    "ui.batch.found.estimate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an estimate; exact after saving"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "это оценка, точно – после сохранения"
           }
         }
       }
@@ -682,13 +714,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "for the ticked workbooks: %1$lld of %2$lld"
+            "value": "an estimate for the ticked workbooks: %1$lld of %2$lld; exact after saving"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "по отмеченным книгам: %1$lld из %2$lld"
+            "value": "это оценка по отмеченным книгам: %1$lld из %2$lld, точно – после сохранения"
           }
         }
       }

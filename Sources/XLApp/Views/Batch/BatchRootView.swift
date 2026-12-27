@@ -6,12 +6,10 @@ import XLReport
 struct BatchRootView: View {
     let snapshot: BatchSnapshot
     let language: ReportLanguage
-    /// The figures of the questions with the ticks of the moment.
-    var count: BatchCounter = BatchFigures.sums
     let perform: (BatchAction) -> Void
 
     var body: some View {
-        let screen = BatchPresenter(language: language, count: count).screen(snapshot)
+        let screen = BatchPresenter(language: language).screen(snapshot)
         Group {
             if let chrome = screen.chrome {
                 SimpleChrome(

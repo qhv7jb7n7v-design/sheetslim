@@ -6,9 +6,6 @@ import XLReport
 
 /// The folder of the copies: its name, its making, the names in it and the place on the disk (design 8.1 §2.8).
 struct BatchFolder: Sendable {
-    // the words of the name of the folder; to move to the catalog of the texts
-    static let wordRussian = "Оптимизировано"
-    static let wordEnglish = "Optimized"
     /// So many folders of one minute are not made by a person.
     private static let attempts = 100
 
@@ -23,9 +20,10 @@ struct BatchFolder: Sendable {
         let month = parts.month ?? 0
         let day = parts.day ?? 0
         let time = String(format: "%02d.%02d", parts.hour ?? 0, parts.minute ?? 0)
+        let word = Localizer(language: language).t(.batchFolderName)
         return switch language {
-        case .ru: "\(wordRussian) \(String(format: "%02d.%02d.%04d", day, month, year)) \(time)"
-        case .en: "\(wordEnglish) \(String(format: "%04d-%02d-%02d", year, month, day)) \(time)"
+        case .ru: "\(word) \(String(format: "%02d.%02d.%04d", day, month, year)) \(time)"
+        case .en: "\(word) \(String(format: "%04d-%02d-%02d", year, month, day)) \(time)"
         }
     }
 
