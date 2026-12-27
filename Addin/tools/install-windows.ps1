@@ -1,0 +1,180 @@
+﻿# NOT TESTED ON WINDOWS: written without access to Windows or PowerShell.
+# НЕ ПРОВЕРЕНО НА WINDOWS.
+#
+# Connects the SheetSlim panel to Excel for the current user, or takes it away again.
+#
+#   install-windows.ps1 [-Manifest FILE] [-WhatIf]
+#   install-windows.ps1 -Remove [-Manifest FILE] [-WhatIf]
+#
+# Makes three things: a certificate for "localhost" in the personal store of the user (30 days,
+# the key cannot be exported), its public part as a file next to this script, and one value in
+# the registry key of the user where Office looks for add-ins under development. Needs no
+# administrator, downloads nothing. It does NOT make the certificate trusted: that is a step
+# for the owner, in the windows of Windows itself. Where a rule of the computer forbids
+# something, it stops and says so.
+[CmdletBinding(SupportsShouldProcess = $true)]
+param(
+    [string]$Manifest,
+    [switch]$Remove
+)
+
+Set-StrictMode -Version 2
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-common.ps1')
+Assert-SheetSlimAllowed
+
+# The key used by office-addin-dev-settings of Microsoft: value name = id, data = manifest path.
+$developerKey = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
+$certificateFile = Join-Path $PSScriptRoot 'sheetslim-localhost.cer'
+$days = 30
+
+function Get-ManifestInfo([string]$Path) {
+    $xml = New-Object System.Xml.XmlDocument
+    $xml.XmlResolver = $null
+    $xml.Load($Path)
+    $app = $xml.DocumentElement
+    $id = $app['Id'].InnerText.Trim()
+    $page = $app['DefaultSettings']['SourceLocation'].GetAttribute('DefaultValue')
+    if ($id -notmatch '\A[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z') { throw 'Id' }
+    return [pscustomobject]@{ Path = $Path; Id = $id; Page = $page; Name = $app['DisplayName'].GetAttribute('DefaultValue') }
+}
+
+# Which manifests: the given one; the one of a page put next to the script; those of the repository.
+$beside = Join-Path $PSScriptRoot 'page\manifest.xml'
+$addin = Split-Path -Parent $PSScriptRoot
+if ($Manifest) {
+    $files = @($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Manifest))
+} elseif (Test-Path -LiteralPath $beside -PathType Leaf) {
+    $files = @($beside)
+} elseif ($Remove) {
+    $files = @((Join-Path $addin 'manifest.dev.xml'), (Join-Path $addin 'manifest.xml'))
+} else {
+    $files = @(Join-Path $addin 'manifest.dev.xml')
+}
+$manifests = @()
+foreach ($file in $files) {
+    try {
+        $manifests += Get-ManifestInfo $file
+    } catch {
+        Stop-SheetSlim "Не прочитать описание / cannot read the manifest: $file"
+    }
+}
+
+if ($Remove) {
+    $failed = $false
+
+    foreach ($one in $manifests) {
+        if ($null -eq (Get-RegistryValue $developerKey $one.Id)) { continue }
+        if (-not $PSCmdlet.ShouldProcess("$developerKey, $($one.Id)", 'Remove the value')) { continue }
+        try {
+            Remove-ItemProperty -LiteralPath $developerKey -Name $one.Id -Confirm:$false
+            Write-Host "Отключено от Excel / Disconnected: $($one.Name), $($one.Id)"
+        } catch {
+            $failed = $true
+            Write-Warning "Не удалить из реестра / still in the registry: $developerKey, $($one.Id)"
+        }
+    }
+
+    # Trust goes first: a trusted certificate is worse to leave behind than an unused key.
+    foreach ($certificate in @(Get-SheetSlimCertificate 'Root')) {
+        $path = "Cert:\CurrentUser\Root\$($certificate.Thumbprint)"
+        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the trusted certificate')) { continue }
+        Write-Host 'Windows спросит, удалить ли доверенный сертификат: ответьте «Да» / Windows will ask: answer Yes.'
+        try { Remove-Item -Path $path -Confirm:$false } catch { }
+        if (Test-SheetSlimTrusted $certificate) {
+            $failed = $true
+            Write-Warning ("Сертификат остался доверенным. Удалите сами: certmgr.msc - Доверенные корневые центры " +
+                "сертификации - Сертификаты - localhost, отпечаток / still trusted, remove by hand: $($certificate.Thumbprint)")
+        } else {
+            Write-Host 'Доверие снято / No longer trusted.'
+        }
+    }
+    foreach ($certificate in @(Get-SheetSlimCertificate 'My')) {
+        $path = "Cert:\CurrentUser\My\$($certificate.Thumbprint)"
+        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the certificate and its key')) { continue }
+        try {
+            Remove-Item -Path $path -DeleteKey -Confirm:$false
+            Write-Host "Удалён сертификат с ключом / Certificate and key removed: $($certificate.Thumbprint)"
+        } catch {
+            $failed = $true
+            Write-Warning "Не удалить сертификат / certificate still there: $path"
+        }
+    }
+    if ((Test-Path -LiteralPath $certificateFile) -and $PSCmdlet.ShouldProcess($certificateFile, 'Remove the file')) {
+        Remove-Item -LiteralPath $certificateFile -Confirm:$false
+    }
+
+    if ($WhatIfPreference) { return }
+    if ($failed) { Stop-SheetSlim 'Убрано не всё, см. выше / Something is left, see above.' }
+    Write-Host 'Готово: следов в реестре и сертификатах нет. Папку удалите сами. Перезапустите Excel.'
+    Write-Host 'Done: nothing of ours is left in the registry and certificates. Delete the folder yourself. Restart Excel.'
+    return
+}
+
+# --- Rules of the computer -------------------------------------------------------------------
+
+foreach ($hive in 'HKCU:', 'HKLM:') {
+    $policy = "$hive\Software\Policies\Microsoft\Office\16.0\WEF\TrustedCatalogs"
+    if ((Get-RegistryValue $policy 'DisableAllCatalogs') -eq 1) {
+        Stop-SheetSlim ('Правила этого компьютера запрещают надстройки Office. Запрет не обходим, напишите об этом. / ' +
+            'Office add-ins are forbidden on this computer.')
+    }
+}
+$rootFlags = Get-RegistryValue 'HKLM:\SOFTWARE\Policies\Microsoft\SystemCertificates\Root\ProtectedRoots' 'Flags'
+if ($null -ne $rootFlags -and ($rootFlags -band 1)) {
+    Stop-SheetSlim ('Правила этого компьютера не дают вам самому доверять сертификатам. Запрет не обходим, напишите об этом. / ' +
+        'You may not trust certificates of your own on this computer.')
+}
+$one = $manifests[0]
+if ($one.Page -notmatch '\Ahttps://localhost(:[0-9]+)?/') {
+    Stop-SheetSlim "Описание ведёт не на этот компьютер / the manifest leads to another computer: $($one.Page)"
+}
+
+# --- Certificate -----------------------------------------------------------------------------
+
+$certificate = Get-SheetSlimCurrentCertificate
+if ($null -eq $certificate) {
+    if ($PSCmdlet.ShouldProcess('Cert:\CurrentUser\My', "Create a certificate for localhost, $days days")) {
+        try {
+            $certificate = New-SelfSignedCertificate -Type SSLServerAuthentication -Subject $SheetSlimSubject `
+                -DnsName 'localhost' -FriendlyName 'SheetSlim local panel' -CertStoreLocation 'Cert:\CurrentUser\My' `
+                -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable `
+                -NotAfter (Get-Date).AddDays($days) -Confirm:$false
+        } catch {
+            Stop-SheetSlim "Windows не создала сертификат / no certificate: $($_.Exception.Message)"
+        }
+        Write-Host "Создан сертификат / Certificate created: $($certificate.Thumbprint)"
+    }
+} else {
+    Write-Host "Сертификат уже есть / Using the certificate: $($certificate.Thumbprint)"
+}
+if ($null -ne $certificate -and $PSCmdlet.ShouldProcess($certificateFile, 'Write the public part of the certificate')) {
+    [IO.File]::WriteAllBytes($certificateFile,
+        $certificate.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+}
+
+# --- Excel -----------------------------------------------------------------------------------
+
+if ($PSCmdlet.ShouldProcess("$developerKey, $($one.Id)", "Set to $($one.Path)")) {
+    try {
+        # Never New-Item -Force on a key that exists: it would wipe the values of others.
+        if (-not (Test-Path -LiteralPath $developerKey)) { New-Item -Path $developerKey -Force | Out-Null }
+        New-ItemProperty -LiteralPath $developerKey -Name $one.Id -Value $one.Path -PropertyType String -Force | Out-Null
+    } catch {
+        Stop-SheetSlim ('Windows не дала записать ключ реестра. Запрет не обходим, напишите об этом. ' +
+            'Сертификат уберёт install-windows.ps1 -Remove. / The registry key was refused.')
+    }
+}
+
+Write-Host ''
+Write-Host "Панель / Panel:         $($one.Name), $($one.Page)"
+Write-Host "Описание / Manifest:    $($one.Path)"
+Write-Host "Реестр / Registry:      $developerKey"
+Write-Host "Сертификат / For trust: $certificateFile"
+if ($WhatIfPreference) { return }
+if (Test-SheetSlimTrusted $certificate) {
+    Write-Host 'Сертификат уже доверенный. Дальше: serve-windows.ps1 / Already trusted. Next: serve-windows.ps1'
+} else {
+    Write-Host 'Дальше сделайте сертификат доверенным сами: откройте этот файл .cer и следуйте инструкции.' -ForegroundColor Yellow
+    Write-Host 'Next, trust the certificate yourself: open the .cer file and follow the instructions.' -ForegroundColor Yellow
+}

@@ -1,0 +1,47 @@
+# The trial D0 for serve-windows.ps1, design 9.1, section 11. One step a line:
+#   {...}  a command to the page; "book" says in which workbook, an id is added
+#   ?      something a person does, then Enter
+#   ??     a question to the person, 1 yes, 2 no
+#   !      a workbook the person has saved: a copy of it goes to the result
+# The commands are those of the trial page of A1. "range" is the empty rows of trial-d0.xlsx: Excel does not
+# see rows that have only a number format, so the page cannot find them itself. pack.mjs checks the range.
+
+? Откройте в Excel книгу trial-d0.xlsx из папки books. Если сверху есть «Разрешить редактирование», нажмите. На вкладке «Главная» нажмите кнопку Trial
+?? Справа открылась панель с заголовком SheetSlim Trial?
+{"do":"state","book":"trial-d0.xlsx"}
+{"do":"snap","book":"trial-d0.xlsx"}
+{"do":"twice","book":"trial-d0.xlsx","name":"pair"}
+{"do":"analyze","book":"trial-d0.xlsx","name":"before"}
+{"do":"backup","book":"trial-d0.xlsx","name":"backup"}
+? В панели нажмите ссылку «Сохранить копию». Если Excel спросит, куда, выберите папку result рядом с books и не меняйте имя
+?? Появилось окно, где выбирают папку?
+?? Файл SheetSlim backup.xlsx сохранился (в result или в «Загрузках»)? Если он в «Загрузках», перенесите его в result
+{"do":"heal","only":"names","book":"trial-d0.xlsx"}
+{"do":"read","book":"trial-d0.xlsx","name":"after-names"}
+? ЩЁЛКНИТЕ ПО ЯЧЕЙКЕ A1 В ТАБЛИЦЕ, потом нажмите Ctrl+Z один раз. Без щелчка отмена не сработает
+{"do":"state","book":"trial-d0.xlsx"}
+{"do":"heal","only":"rows","range":"201:700","book":"trial-d0.xlsx"}
+{"do":"snap","book":"trial-d0.xlsx"}
+{"do":"read","book":"trial-d0.xlsx","name":"after-rows"}
+? ЩЁЛКНИТЕ ПО ЯЧЕЙКЕ A1 В ТАБЛИЦЕ, потом нажмите Ctrl+Z один раз
+{"do":"state","book":"trial-d0.xlsx"}
+{"do":"snap","book":"trial-d0.xlsx"}
+? Закройте книгу БЕЗ сохранения, снова откройте trial-d0.xlsx и нажмите кнопку Trial
+{"do":"heal","merge":"force","range":"201:700","book":"trial-d0.xlsx"}
+{"do":"state","book":"trial-d0.xlsx"}
+? ЩЁЛКНИТЕ ПО ЯЧЕЙКЕ A1 В ТАБЛИЦЕ, потом нажмите Ctrl+Z один раз
+{"do":"state","book":"trial-d0.xlsx"}
+{"do":"snap","book":"trial-d0.xlsx"}
+{"do":"read","book":"trial-d0.xlsx","name":"before-styles"}
+{"do":"heal","only":"styles","book":"trial-d0.xlsx"}
+{"do":"read","book":"trial-d0.xlsx","name":"after-styles"}
+? ЩЁЛКНИТЕ ПО ЯЧЕЙКЕ A1 В ТАБЛИЦЕ, потом нажмите Ctrl+Z один раз. Если Excel не отменяет, это тоже ответ
+{"do":"state","book":"trial-d0.xlsx"}
+? Панель не закрывайте. Нажмите Ctrl+S (книга пробная, её можно), потом закройте книгу
+! trial-d0.xlsx
+?? Откройте trial-d0.xlsx ещё раз, кнопку Trial не нажимайте. Панель открылась сама или Excel что-то о ней спросил?
+? Закройте книгу без сохранения. Откройте trial-20mb.xlsx и нажмите кнопку Trial
+{"do":"state","book":"trial-20mb.xlsx"}
+{"do":"analyze","book":"trial-20mb.xlsx"}
+{"do":"analyze","book":"trial-20mb.xlsx"}
+? Всё. Закройте книгу без сохранения
