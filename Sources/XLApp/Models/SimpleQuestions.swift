@@ -41,8 +41,9 @@ public enum SimpleQuestions {
     /// The questions about what the program offers do not depend on `selection`, so a tick moves nothing on the
     /// screen; those of `.fromAdvanced` do.
     ///
-    /// Linear in the unused names of the workbook, of which there may be 200 000: make the plan when `proposal` or
-    /// `separate` changes and when the simple view opens, and keep it; not on every pass of a view.
+    /// Linear in the unused names of the workbook (three walks, as a rule), of which there may be 200 000: make the
+    /// plan when `proposal` or `separate` changes and when the simple view opens, and keep it; not on every pass of a
+    /// view.
     ///
     /// - Parameters:
     ///   - selection: what was selected when the step "Permissions" opened. With the selection of the moment a
@@ -71,7 +72,8 @@ public enum SimpleQuestions {
         // the risk and not `selectedByDefault`: a module that sets the flag wrongly must not get past the user
         let automatic = offered.filter { $0.risk == .low && $0.confirmations.isEmpty }
         let consented = offered.filter { $0.risk != .low || !$0.confirmations.isEmpty }
-        let candidates = candidates(among: consented, opening: opening)
+        let plans = NamePlans(consented)
+        let candidates = candidates(among: consented, plans, opening: opening)
             .map { (candidate: $0, bytes: bytes($0.opportunities)) }
             .filter { isWorthAsking($0.candidate, bytes: $0.bytes, sourceSize: sourceSize, threshold) }
             // stable: equal ones stay in the order of `candidates`
@@ -79,12 +81,14 @@ public enum SimpleQuestions {
                 let (left, right) = ($0.candidate.mayOpen, $1.candidate.mayOpen)
                 return left == right ? $0.bytes > $1.bytes : left
             }
+        let removals = nameRemovals(of: candidates.map(\.candidate), consented, selection, plans, opening: opening)
         let own = candidates.map { found in
             var question = found.candidate.question(bytes: found.bytes, proposal: proposal)
             question.savesFaster = savesFaster(found.candidate, threshold)
-            if let part = part(of: found.candidate, selection, separate, opening: opening) {
+            if let part = part(of: found.candidate, selection, separate, plans, opening: opening) {
                 question.parts = [part.candidate.question(bytes: part.bytes, proposal: proposal)]
             }
+            question.removals = removals[question.kind] ?? [:]
             return question
         }
 
@@ -113,13 +117,13 @@ public enum SimpleQuestions {
     /// advanced view. nil also when they would take nothing away.
     private static func part(
         of whole: Candidate, _ selection: Set<OpportunityID>, _ separate: [OpportunityID: PlanSeparate],
-        opening: OpeningCauses
+        _ plans: NamePlans, opening: OpeningCauses
     ) -> (candidate: Candidate, bytes: Int64)? {
         let chosen = whole.opportunities.filter { selection.contains($0.id) }
         guard !chosen.isEmpty, chosen.count < whole.opportunities.count else { return nil }
         var part = Candidate(kind: whole.kind, opportunities: chosen)
         if whole.kind == .names || whole.kind == .plainNames {
-            guard let names = names(among: chosen, whole.kind, opening: opening) else { return nil }
+            guard let names = names(among: chosen, whole.kind, plans, opening: opening) else { return nil }
             part = names
             part.opportunities = chosen
         }
@@ -175,19 +179,19 @@ public enum SimpleQuestions {
     /// Everything the simple view knows how to ask about, in the order of equal savings. Whatever is not named here is
     /// for the advanced view, new operations included.
     private static func candidates(
-        among opportunities: [OptimizationOpportunity], opening: OpeningCauses
+        among opportunities: [OptimizationOpportunity], _ plans: NamePlans, opening: OpeningCauses
     ) -> [Candidate] {
         func only(_ kind: SimpleQuestion.Kind, _ belongs: (OptimizationOpportunity) -> Bool) -> Candidate? {
             let found = opportunities.filter(belongs)
             return found.isEmpty ? nil : Candidate(kind: kind, opportunities: found)
         }
         let macros: Set<WriteConfirmation> = [.usedRangeChange, .macrosMayUseStyleNames]
-        let broken = names(among: opportunities, .names, opening: opening)
+        let broken = names(among: opportunities, .names, plans, opening: opening)
         // an operation has one question: the links go with the names that free them, the broken ones first
         let left = opportunities.filter { broken?.opportunities.map(\.id).contains($0.id) != true }
         return [
             broken,
-            names(among: left, .plainNames, opening: opening),
+            names(among: left, .plainNames, plans, opening: opening),
             only(.futureFormat) { $0.id.rawValue == LineStyleOptimizer.moduleID.rawValue },
             // a form to fill in is a sheet without data too: the text of the question says when to leave it off
             only(.blankSheets) { $0.id.rawValue == "RANGE-001.noData" },
@@ -200,10 +204,11 @@ public enum SimpleQuestions {
     }
 
     /// `.names`: the broken names and those of other workbooks. `.plainNames`: the unused ones that still work. Both
-    /// with the links they free. The numbers are those of the plan the write makes of these operations, so a name that another one holds is not counted, and an operation that would
-    /// take nothing away is not in the question.
+    /// with the links they free. The numbers are those of the plan the write makes of these operations alone, so a name
+    /// that another one holds is not counted, and an operation that would take nothing away is not in the question.
     private static func names(
-        among opportunities: [OptimizationOpportunity], _ kind: SimpleQuestion.Kind, opening: OpeningCauses
+        among opportunities: [OptimizationOpportunity], _ kind: SimpleQuestion.Kind, _ plans: NamePlans,
+        opening: OpeningCauses
     ) -> Candidate? {
         let asked = opportunities.filter {
             switch $0.changeSet.book?.part {
@@ -213,13 +218,9 @@ public enum SimpleQuestions {
             case nil: false
             }
         }
-        guard let basis = asked.first?.changeSet.book?.basis else { return nil }
-        // the modules have offered them, so the real policy let the workbook be edited
-        let policy = FormatPolicy(verdict: .spreadsheet, canAnalyze: true, writeScope: .full)
-        guard
-            let planner = try? Planner(policy: policy, opportunities: asked),
-            let book = try? planner.plan(selection: Set(asked.map(\.id))).book
-        else { return nil }
+        guard let basis = asked.first?.changeSet.book?.basis, let book = plans.book(Set(asked.map(\.id))) else {
+            return nil
+        }
 
         let going = Set(book.groups.filter { $0.removed > 0 }.map(\.group))
         let useful = asked.filter {
@@ -230,11 +231,96 @@ public enum SimpleQuestions {
             }
         }
         guard !useful.isEmpty else { return nil }
+        // what takes nothing away holds the same names whether it is selected or not
+        plans.remember(book, for: Set(useful.map(\.id)))
         let removed = Set(book.removedNames)
         return Candidate(
             kind: kind, opportunities: useful,
             opening: outcome(opening, basis: basis, removed: removed),
             names: removed.count, links: book.removedLinks.count)
+    }
+
+    /// The part of the write plan about names and links. Each takes a walk over all the unused names, so it is kept.
+    private final class NamePlans {
+        private let planner: Planner?
+        private var known: [Set<OpportunityID>: BookOutcome?] = [:]
+
+        init(_ opportunities: [OptimizationOpportunity]) {
+            let book = opportunities.filter { $0.changeSet.book != nil }
+            // the modules have offered them, so the real policy let the workbook be edited
+            let policy = FormatPolicy(verdict: .spreadsheet, canAnalyze: true, writeScope: .full)
+            planner = book.isEmpty ? nil : try? Planner(policy: policy, opportunities: book)
+        }
+
+        func book(_ selection: Set<OpportunityID>) -> BookOutcome? {
+            if let book = known[selection] { return book }
+            let book = (try? planner?.plan(selection: selection))?.book
+            known[selection] = .some(book)
+            return book
+        }
+
+        func remember(_ book: BookOutcome, for selection: Set<OpportunityID>) { known[selection] = .some(book) }
+    }
+
+    /// With so many unused names all the selections, 31 at most, are counted at once.
+    private static let fewNames = 5_000
+
+    /// What the two questions about names take away for every selection their ticks can make. A name that only names of
+    /// the other question hold goes when both are ticked: `.names` has its own plan, `.plainNames` all that is more in
+    /// the plan of both. So the ticked rows add up to what the write removes. An operation from the advanced view that
+    /// has a row without numbers counts with the ticked rows.
+    private static func nameRemovals(
+        of candidates: [Candidate], _ consented: [OptimizationOpportunity], _ selection: Set<OpportunityID>,
+        _ plans: NamePlans, opening causes: OpeningCauses
+    ) -> [SimpleQuestion.Kind: [Set<OpportunityID>: SimpleQuestion.Removal]] {
+        func operations(_ kind: SimpleQuestion.Kind) -> Set<OpportunityID> {
+            Set(candidates.first { $0.kind == kind }?.opportunities.map(\.id) ?? [])
+        }
+        func subsets(_ whole: some Sequence<OpportunityID>) -> Set<Set<OpportunityID>> {
+            whole.reduce(into: [[]]) { found, id in found.formUnion(found.map { $0.union([id]) }) }
+        }
+        let book = consented.filter { $0.changeSet.book != nil }
+        guard let basis = book.first?.changeSet.book?.basis else { return [:] }
+        let isSmall = basis.candidates.count <= fewNames
+        /// Unticked, the part that was selected, all of them; others come only when an operation is left out later: it
+        /// has turned out to save nothing, or the sheet of consents took it away.
+        func states(_ whole: Set<OpportunityID>) -> Set<Set<OpportunityID>> {
+            isSmall ? subsets(whole) : [[], whole.intersection(selection), whole]
+        }
+        let (names, plain) = (operations(.names), operations(.plainNames))
+        // each with a tick of its own; there are five operations in all
+        let others = book.map(\.id).filter { selection.contains($0) && !names.contains($0) && !plain.contains($0) }
+
+        func removal(_ book: BookOutcome) -> SimpleQuestion.Removal {
+            let opening = outcome(causes, basis: basis, removed: Set(book.removedNames))
+            return SimpleQuestion.Removal(
+                names: book.removedNames.count, links: book.removedLinks.count, fixesOpening: opening == .fixed,
+                mightFixOpening: opening == .unknown)
+        }
+        var found: [SimpleQuestion.Kind: [Set<OpportunityID>: SimpleQuestion.Removal]] = [:]
+        for other in subsets(others) {
+            for ticked in states(names) {
+                let first = ticked.isEmpty ? nil : plans.book(ticked.union(other)).map(removal)
+                for plainTicked in states(plain) where !(ticked.isEmpty && plainTicked.isEmpty) {
+                    let state = ticked.union(plainTicked).union(other)
+                    guard let all = plans.book(state).map(removal) else { continue }
+                    guard !ticked.isEmpty else {
+                        found[.plainNames, default: [:]][state] = all
+                        continue
+                    }
+                    guard var own = first else { continue }
+                    // fewer when the links that both free would move the number of one that must stay: then none goes
+                    own.links = min(own.links, all.links)
+                    found[.names, default: [:]][state] = own
+                    guard !plainTicked.isEmpty else { continue }
+                    found[.plainNames, default: [:]][state] = SimpleQuestion.Removal(
+                        names: all.names - own.names, links: all.links - own.links,
+                        fixesOpening: all.fixesOpening && !own.fixesOpening,
+                        mightFixOpening: all.mightFixOpening && !own.mightFixOpening)
+                }
+            }
+        }
+        return found
     }
 
     private struct OpeningCauses {
