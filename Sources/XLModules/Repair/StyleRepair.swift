@@ -93,11 +93,11 @@ private final class StylePass: RepairPass {
     private var order = RepairOrder([])
 
     // for rule 10
-    private var sizes: [Int: String] = [:]
+    private var sizes: [FileInt: String] = [:]
     private var wrongSizes: [Size] = []
     /// -1 here and in `normalStyle`: something else than a number, so nobody knows the font.
-    private var styleFonts: [Int: Int] = [-1: -1]
-    private var normalStyle: Int?
+    private var styleFonts: [FileInt: FileInt] = [-1: -1]
+    private var normalStyle: FileInt?
 
     // for K4
     /// The children of the three lists; nil: the list is not there.
@@ -151,7 +151,7 @@ private final class StylePass: RepairPass {
             guard key == "xf" else { return }
             hasFormats = true
             if section == "cellStyleXfs" {
-                styleFonts[index] = element.text(names.id("@fontId")).map { RepairTexts.index($0) ?? -1 } ?? 0
+                styleFonts[FileInt(index)] = element.text(names.id("@fontId")).map { RepairTexts.index($0) ?? -1 } ?? 0
             }
             for (list, attribute) in Self.lists.map(\.1).enumerated() {
                 guard let value = element.text(names.id(attribute)), let number = OpeningText.number(value),
@@ -202,7 +202,7 @@ private final class StylePass: RepairPass {
         guard let number = site(at: 2)?.last?.index else { return }
         let value = fontSize.text(names.id("@val"))
         if let value, Self.isSize(value) {
-            if sizes[number] == nil { sizes[number] = value }
+            if sizes[FileInt(number)] == nil { sizes[FileInt(number)] = value }
         } else {
             wrongSizes.append(Size(font: number, value: value, site: site()))
         }

@@ -42,7 +42,7 @@ struct StyleGraph: Sendable {
         // a cell without a format is on the first of the formats
         var normal = Set(scan.styles.filter(\.isNormal).map(\.sample))
         normal.insert(0)
-        if let first = scan.formatSamples.first { normal.insert(Int(index: first)) }
+        if let first = scan.formatSamples.first { normal.insert(FileInt(first)) }
         return StyleBasis(
             part: part, samples: scan.sampleCount, formats: scan.formatSamples.count, formatsBySample: written,
             names: scan.styles.indices.map { index in
@@ -66,7 +66,7 @@ struct StyleGraph: Sendable {
     }
 
     /// The samples that lose their last name and that no cell format points at.
-    var removedSamples: Set<Int> {
+    var removedSamples: Set<FileInt> {
         var gone = Set(removed.map(\.sample))
         for (style, kept) in zip(scan.styles, kept) where kept != nil { gone.remove(style.sample) }
         return gone
@@ -115,7 +115,9 @@ struct StyleGraph: Sendable {
             }
             let holds = StyleHold.all(scan, forms, mentions)
             graph.kept = zip(scan.styles, holds).map { style, hold in
-                if !style.isBuiltin, style.sample != 0, samples[style.sample] > 0 { return .referencedByCellXf }
+                if !style.isBuiltin, style.sample != 0, samples[Int(index: style.sample)] > 0 {
+                    return .referencedByCellXf
+                }
                 return hold.kept
             }
             graph.twins = try await twins(scan, holds: holds, package, context)
@@ -179,7 +181,7 @@ private struct StyleHold {
                 } else if isRepeated[index] {
                     // which of them Excel takes for the name is not known
                     .repeatedName
-                } else if style.hasExtension || scan.extendedSamples.contains(style.sample)
+                } else if style.hasExtension || scan.extendedSamples.contains(Int(index: style.sample))
                     || style.guid.map(mentions.guids.contains) == true
                 {
                     .hasExtension
@@ -248,7 +250,7 @@ extension StyleGraph {
             // RowLevel_n and ColLevel_n are not in the gallery; a name that another bears may be either of them
             guard !style.hasExtension,
                 ![1, 2].contains(lists.builtinNumbers[index]),
-                !hold.isRepeated, let look = lookOfSample[style.sample]
+                !hold.isRepeated, let look = lookOfSample[Int(index: style.sample)]
             else { continue }
             members.append(
                 Member(

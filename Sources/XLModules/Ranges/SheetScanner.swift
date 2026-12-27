@@ -345,8 +345,8 @@ private struct SharedFormulas {
     /// Some user has no usable `si` or address.
     private(set) var hasUnknownUser = false
 
-    mutating func declare(_ number: Int?, readsFormat: Bool) {
-        guard let number, number < Self.maxNumber else {
+    mutating func declare(_ number: FileInt?, readsFormat: Bool) {
+        guard let number = number.map(Int.init(index:)), number < Self.maxNumber else {
             hasUnknownUser = true
             return
         }
@@ -366,8 +366,8 @@ private struct SharedFormulas {
     }
 
     /// Returns whether one more rectangle is held now.
-    mutating func use(_ number: Int?, at cell: XMLCellAddress?) -> Bool {
-        guard let number, number < Self.maxNumber, let cell else {
+    mutating func use(_ number: FileInt?, at cell: XMLCellAddress?) -> Bool {
+        guard let number = number.map(Int.init(index:)), number < Self.maxNumber, let cell else {
             hasUnknownUser = true
             return false
         }
@@ -383,8 +383,9 @@ private struct SharedFormulas {
         return false
     }
 
-    func users(of number: Int?) -> (area: CellArea?, areUnclear: Bool) {
-        guard let number else { return (nil, true) }
+    func users(of number: FileInt?) -> (area: CellArea?, areUnclear: Bool) {
+        guard let number = number.map(Int.init(index:)) else { return (nil, true) }
+        guard number < Self.maxNumber else { return (nil, hasUnknownUser) }
         return (users[number], hasUnknownUser || declaredTwice.contains(number))
     }
 
@@ -500,7 +501,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
     // formulas of cells
     private var formula: OpenFormula?
     private var shared = SharedFormulas()
-    private var sharedNumbers: [Int?] = []  // of `scan.formatFormulas`
+    private var sharedNumbers: [FileInt?] = []  // of `scan.formatFormulas`
     private var outsideFormulas: Set<String> = []
 
     /// nil: formulas are not judged.
@@ -1140,7 +1141,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
             opening.formula(ofCell: cell, text, isGroup: open.kind == .shared && open.reference != nil)
         }
         let readsFormat = !text.isEmpty && FormatFormulaTest.mayReadFormat(text)
-        let number = open.number.map(Int.init(index:))
+        let number = open.number
         if open.kind == .shared {
             if !text.isEmpty, open.reference != nil {
                 shared.declare(number, readsFormat: readsFormat)
@@ -1344,7 +1345,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         hold(width ?? "")
         scan.columns.append(
             SheetColumn(
-                first: Int(first), last: Int(last), style: style.value.map(Int.init(index:)), width: width,
+                first: Int(first), last: Int(last), style: style.value, width: width,
                 hasOtherAttributes: element.attributeCount > known))
     }
 

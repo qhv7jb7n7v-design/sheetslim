@@ -337,14 +337,14 @@ final class ContentBook {
     }()
 
     /// The visible texts of these strings; what cannot be read is not there.
-    func strings(_ numbers: Set<Int>) -> [Int: String] {
+    func strings(_ numbers: Set<FileInt>) -> [FileInt: String] {
         guard !numbers.isEmpty, let part = related("sharedStrings"), let stream = try? package.stream(part),
             let list = try? PartStretches.read(stream, limits: limits, longest: 32 << 20),
             let again = try? package.stream(part)
         else { return [:] }
         let reader = StretchReader(again, .source, list)
-        var texts: [Int: String] = [:]
-        var (number, start) = (-1, 0)
+        var texts: [FileInt: String] = [:]
+        var (number, start) = (FileInt(-1), 0)
         for (index, stretch) in list.stretches.enumerated() {
             if [.section, .sectionStart].contains(stretch.kind) { (number, start) = (number + 1, index) }
             guard [.section, .sectionEnd].contains(stretch.kind), numbers.contains(number),

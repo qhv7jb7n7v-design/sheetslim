@@ -20,7 +20,32 @@ import XLPackage
         #expect(XMLValues.int("3000000000") == 3_000_000_000)
         #expect(XMLValues.int("99999999999") == 99_999_999_999)
         #expect(RepairTexts.index("2147483647") == 2_147_483_647)
-        for text in Self.far { #expect((RepairTexts.index(text) ?? 0) >= 1 << 30) }
+        for text in Self.far { #expect(RepairTexts.index(text) == FileInt(text)) }
+    }
+
+    /// The digits are put together before anybody knows that no character has such a number.
+    @Test func aReferenceToNoCharacter() {
+        let texts = [
+            ("&#65;", true), ("&#x41;", true), ("&#999999999;", false), ("&#x9FFFFFFF;", false),
+            // longer than what is looked at: a doubt
+            ("&#9999999999;", true), ("&#2999999999", true), ("&#x9FFFFFFFF;", true), ("&#xFFFFFFFFF;", true),
+        ]
+        for (text, isDoubt) in texts {
+            var scanner = StyleMentionScanner(StyleSearch(guids: []))
+            Array("<a>\"\(text)\" and more</a>".utf8).withUnsafeBytes { scanner.feed($0) }
+            #expect(scanner.hits.mayAskStyleName == isDoubt, "\(text)")
+        }
+    }
+
+    /// Styles of columns past every list are two styles.
+    @Test func columnsKeepTheirNumbers() throws {
+        let main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        let columns =
+            "<cols><col min=\"1\" max=\"1\" style=\"3000000000\"/>"
+            + "<col min=\"2\" max=\"2\" style=\"4000000000\"/></cols>"
+        let bytes = Array("<worksheet xmlns=\"\(main)\">\(columns)<sheetData/></worksheet>".utf8)
+        let scan = try SheetScanner.scan(limits: ReadLimits(), limit: .bookLimit) { MemoryByteSource(bytes) }
+        #expect(scan.columns.map(\.style) == [3_000_000_000, 4_000_000_000])
     }
 
     @Test func aStyleNobodyHas() throws {

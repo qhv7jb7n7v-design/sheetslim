@@ -323,7 +323,7 @@ struct ElementComparison {
         _ element: ObservedElement, _ path: [NodeStep], _ gap: ClosedRange<Int>, isInOrder: Bool
     ) {
         let whole = path + [NodeStep(element.name, gap.upperBound)]
-        guard isRow(element, whole), let number = element.attribute("r").flatMap({ FileInt($0) }).map(Int.init(index:)),
+        guard isRow(element, whole), let number = element.attribute("r").flatMap({ FileInt($0) }),
             let cells = Self.cells(element)
         else {
             add(path, .inserted(element, before: gap))

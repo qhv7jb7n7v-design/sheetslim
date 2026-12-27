@@ -58,15 +58,16 @@ struct VisibleStyles: Sendable {
     /// A workbook without a styles part, or with an empty `cellXfs`: index 0 is the default format.
     static let byDefault = VisibleStyles(keys: [.plain], fonts: [.quiet])
 
-    func key(_ index: Int) -> VisibleStyleKey? {
-        keys.indices.contains(index) ? keys[index] : nil
+    func key(_ style: FileInt) -> VisibleStyleKey? {
+        let index = Int(index: style)
+        return keys.indices.contains(index) ? keys[index] : nil
     }
 
     /// Why a cell of style `style` would not look the same with `fallback` in its place (RANGE-001, 2.4); nil:
     /// it would. What an unknown format shows is not known of a missing cell either, so it is never the same.
     ///
     /// Two unknown classes are NOT equal: a caller that compares `classes` must treat `unknownClass` so.
-    func whyKept(style: Int, insteadOf fallback: Int) -> KeptReason? {
+    func whyKept(style: FileInt, insteadOf fallback: FileInt) -> KeptReason? {
         guard let own = key(style), let other = key(fallback) else { return .unknownStyle }
         if own.fill != other.fill { return .fill }
         if own.border != other.border { return .border }

@@ -25,8 +25,8 @@ extension RepairRun {
     // MARK: 12
 
     /// The cells that show these strings are found by one more reading of the sheets.
-    private mutating func shorten(_ texts: [Int: LongText], in part: PartName) throws {
-        var cells: [Int: [ContentPlace]] = [:]
+    private mutating func shorten(_ texts: [FileInt: LongText], in part: PartName) throws {
+        var cells: [FileInt: [ContentPlace]] = [:]
         var seen: Set<PartName> = []
         for sheet in context.sheets.entries where sheet.kind == .worksheet {
             guard let sheet = sheet.part, seen.insert(sheet).inserted else { continue }
@@ -52,7 +52,7 @@ extension RepairRun {
     }
 
     /// The texts of these shared strings; nil: the part cannot be read.
-    func strings(_ wanted: Set<Int>) throws -> [Int: String]? {
+    func strings(_ wanted: Set<FileInt>) throws -> [FileInt: String]? {
         guard !wanted.isEmpty else { return [:] }
         guard let part = stringPart else { return nil }
         let pass = StringTextPass(wanted)
@@ -121,12 +121,12 @@ private final class RunPass: RepairPass {
     private var isInText = false
     /// The run before this one, when it is empty.
     private var empty: [NodeStep]?
-    private var number = -1
+    private var number: FileInt = -1
     private var pieces: [LongText.Piece] = []
     private var bytes: [UInt8] = []
     private(set) var drafts: [RepairDraft] = []
     /// By the number of the string.
-    private(set) var longTexts: [Int: LongText] = [:]
+    private(set) var longTexts: [FileInt: LongText] = [:]
 
     init(part: PartName, readsTexts: Bool) {
         self.part = part
@@ -188,16 +188,16 @@ private final class RunPass: RepairPass {
 private final class StringUsePass: RepairPass {
     private static let shared = RepairNames(["worksheet", "sheetData", "row", "c", "v", "@r", "@t"])
 
-    private let wanted: Set<Int>
+    private let wanted: Set<FileInt>
     private let ids: (address: XMLNameID?, type: XMLNameID?)
     private var cell: CellAddress?
     private var row = 0
     private var column = 0
-    private(set) var uses: [Int: (area: CellArea, count: Int)] = [:]
+    private(set) var uses: [FileInt: (area: CellArea, count: Int)] = [:]
     /// Some cell says a number of a string that is no number: it may be one of them, and nobody would be told.
     private(set) var isUnclear = false
 
-    init(_ wanted: Set<Int>) {
+    init(_ wanted: Set<FileInt>) {
         self.wanted = wanted
         ids = (Self.shared.id("@r"), Self.shared.id("@t"))
         super.init(Self.shared)
@@ -244,15 +244,15 @@ private final class StringUsePass: RepairPass {
 private final class StringTextPass: RepairPass {
     private static let shared = RepairNames(["sst", "si", "r", "t", "extLst"])
 
-    private let wanted: Set<Int>
-    private(set) var texts: [Int: String] = [:]
-    private var number = -1
-    var count: Int { number + 1 }
+    private let wanted: Set<FileInt>
+    private(set) var texts: [FileInt: String] = [:]
+    private var number: FileInt = -1
+    var count: Int { Int(index: number + 1) }
     /// Nothing in the list is of a name we do not know: it may be a string.
     private(set) var isClear = true
     private var isWanted = false
 
-    init(_ wanted: Set<Int>) {
+    init(_ wanted: Set<FileInt>) {
         self.wanted = wanted
         super.init(Self.shared)
     }

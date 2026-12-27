@@ -24,8 +24,8 @@ struct L2RowHeights {
     private var columns: [ColumnFont] = []
     private var slots: [L2Styles.Line: Int] = [:]
     /// Slots of the fonts that hold, by face, the largest size first.
-    private var slotsOfFace: [Int: [Int]] = [:]
-    private var bare: [Int: UInt32] = [:]
+    private var slotsOfFace: [FileInt: [Int]] = [:]
+    private var bare: [FileInt: UInt32] = [:]
     /// Slots of the others.
     private var looseSlots: [Int] = []
 
@@ -41,7 +41,7 @@ struct L2RowHeights {
     private var cells = 0
 
     /// Sheets have many rows of few kinds.
-    private var known: [[Int]: [UInt8]] = [:]
+    private var known: [[FileInt]: [UInt8]] = [:]
     private static let knownRows = 4_096
     private static let knownItems = 32
     /// A row with a style hides the fonts of all columns: up to so many are named one by one.
@@ -137,7 +137,9 @@ struct L2RowHeights {
         guard found.count + full.count <= Self.knownItems else { return difference() }
         found.sort()
         full.sort()
-        let key = found + [Int.min + (rowLine == nil ? 0 : 1)] + full
+        var key = found
+        key.append(FileInt.min + (rowLine == nil ? 0 : 1))
+        for slot in full { key.append(FileInt(slot)) }
         if let bytes = known[key] { return bytes }
         let bytes = difference()
         if known.count >= Self.knownRows { known.removeAll() }
@@ -145,12 +147,12 @@ struct L2RowHeights {
         return bytes
     }
 
-    private func tallestCells() -> [Int: UInt32] {
+    private func tallestCells() -> [FileInt: UInt32] {
         Dictionary(found.map { (styles.face(of: $0), styles.size(of: $0)) }, uniquingKeysWith: max)
     }
 
     /// The largest size of a face among the columns no cell covers.
-    private mutating func columnSize(_ face: Int) -> UInt32? {
+    private mutating func columnSize(_ face: FileInt) -> UInt32? {
         guard rowLine == nil, let slots = slotsOfFace[face] else { return nil }
         // the slots before the first one not covered are in `full`
         for slot in slots {
@@ -163,7 +165,7 @@ struct L2RowHeights {
     private mutating func difference() -> [UInt8] {
         let tallest = tallestCells()
         steps += found.count + full.count
-        var changed: [(Int, UInt32?)] = []
+        var changed: [(FileInt, UInt32?)] = []
         if rowLine != nil {
             guard bare.count <= Self.namedFonts else {
                 return [1] + bytes(ofFaces: tallest.map { ($0.key, $0.value) })
@@ -225,7 +227,7 @@ struct L2RowHeights {
     // MARK: bytes
 
     /// The numbers of two books differ, so a face is written by its digest. nil: the face is not there.
-    private func bytes(ofFaces faces: [(face: Int, size: UInt32?)]) -> [UInt8] {
+    private func bytes(ofFaces faces: [(face: FileInt, size: UInt32?)]) -> [UInt8] {
         joined(
             faces.map { face, size in
                 [size == nil ? 1 : 0] + styles.digest(ofFace: face) + Self.bytes(Int64(size ?? 0))

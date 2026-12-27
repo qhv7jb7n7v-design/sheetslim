@@ -274,7 +274,7 @@ extension RepairRun {
     }
 
     /// nil: what Excel shows there is not known, so nothing is said of it (card A-09, K2).
-    private static func shownText(of cell: RepairCell, _ strings: [Int: String]?) -> String? {
+    private static func shownText(of cell: RepairCell, _ strings: [FileInt: String]?) -> String? {
         if cell.hasLostString { return "" }
         switch cell.type {
         case "s": return cell.value.isEmpty ? "" : RepairTexts.index(cell.value).flatMap { strings?[$0] }

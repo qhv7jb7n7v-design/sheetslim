@@ -116,13 +116,13 @@ enum StyleNameCall {
         // any number of zeros may follow
         if digits.first == UInt8(ascii: "0") { return true }
         if digits.first == UInt8(ascii: ";") { return true }
-        var value = 0
+        var value: FileInt = 0  // nine hexadecimal digits make more than 32 bits hold
         for byte in digits {
             if byte == UInt8(ascii: ";") { return signs.contains(UInt8(clamping: value)) }
             guard let digit = Character(Unicode.Scalar(byte)).hexDigitValue, digit < (isHexadecimal ? 16 : 10) else {
                 return true
             }
-            value = value * (isHexadecimal ? 16 : 10) + digit
+            value = value * (isHexadecimal ? 16 : 10) + FileInt(digit)
         }
         // the end of the bytes cuts it, or it is too long for any sign
         return digits.count >= reference - 3

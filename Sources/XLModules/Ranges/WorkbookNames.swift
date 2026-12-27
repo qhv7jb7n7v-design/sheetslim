@@ -15,7 +15,7 @@ struct WorkbookNames: Sendable {
     }
 
     private struct Key: Hashable, Sendable {
-        let localSheetId: Int?
+        let localSheetId: FileInt?
         let name: String  // folded
     }
 
@@ -85,7 +85,7 @@ struct WorkbookNames: Sendable {
     func lookup(_ name: String, localSheetId: Int?) -> Lookup {
         let folded = Self.folded(name)
         if unscoped.contains(folded) { return .ambiguous }
-        for scope in localSheetId.map({ [$0, nil] }) ?? [nil] {
+        for scope in localSheetId.map({ [FileInt($0), nil] }) ?? [nil] {
             guard let body = bodies[Key(localSheetId: scope, name: folded)] else { continue }
             return body.map { .found($0) } ?? .ambiguous
         }
@@ -97,13 +97,13 @@ struct WorkbookNames: Sendable {
         if isXLM || NameBody.callsXLM(body) { usesXLM = true }
         if Self.mayReadFormatting(body) { formulas.append(body) }
         let folded = Self.folded(name)
-        var scope: Int?
+        var scope: FileInt?
         if let localSheetId {
             guard let number = XMLValues.uint32(localSheetId) else {
                 unscoped.insert(folded)
                 return
             }
-            scope = Int(index: number)
+            scope = FileInt(number)
         }
         let key = Key(localSheetId: scope, name: folded)
         bodies[key] = bodies.keys.contains(key) ? .some(nil) : .some(body)

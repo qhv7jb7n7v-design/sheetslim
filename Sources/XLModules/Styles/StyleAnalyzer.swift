@@ -133,7 +133,7 @@ public struct StyleAnalyzer: Analyzer {
         var referred: Set<FileInt> = []
         for xf in lists.formats.distinct { referred.insert(StyleLists.number(xf, "xfId")) }
         // an orphan is named by no style and no cell format
-        for style in styles { referred.insert(FileInt(style.sample)) }
+        for style in styles { referred.insert(style.sample) }
         return StyleListStats(
             total: lists.samples.count, unused: lists.samples.places.indices.count { !referred.contains(FileInt($0)) },
             duplicates: lists.samples.duplicates(looks.key))
@@ -171,8 +171,8 @@ public struct StyleAnalyzer: Analyzer {
             }
         }
         var groups: [Int: Int] = [:]
-        for style in styles where sampleLooks.indices.contains(style.sample) {
-            if let look = sampleLooks[style.sample] { groups[look, default: 0] += 1 }
+        for style in styles where sampleLooks.indices.contains(Int(index: style.sample)) {
+            if let look = sampleLooks[Int(index: style.sample)] { groups[look, default: 0] += 1 }
         }
 
         var named: Set<FileInt> = []
@@ -184,7 +184,7 @@ public struct StyleAnalyzer: Analyzer {
         var held: Int?
         if isCounted {
             unused = zip(styles, graph.kept).compactMap { style, kept in
-                !style.isBuiltin && (kept == nil || kept == .hasExtension) && !named.contains(FileInt(style.sample))
+                !style.isBuiltin && (kept == nil || kept == .hasExtension) && !named.contains(style.sample)
                     ? style : nil
             }
             held = graph.kept.count { $0 == .referencedByTable }

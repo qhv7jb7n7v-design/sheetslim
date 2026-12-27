@@ -319,7 +319,7 @@ private struct ContentCheck {
     ) async throws(CancellationError) {
         var edits = sorted(refs)
         var nodes: [ObservedChange] = []
-        var (newRows, filledRows): (Set<Int>, Set<Int>) = ([], [])
+        var (newRows, filledRows): (Set<FileInt>, Set<FileInt>) = ([], [])
         let pair: PartPair
         do throws(PairWalkError) {
             pair = try await PairWalk.compare(part, in: books, hint: hint(edits.nodes))
@@ -330,7 +330,7 @@ private struct ContentCheck {
                     case .declarations, .markup: fail(.undeclared, part)
                     case .cell(let address, let cell):
                         if compareCell(part, address, cell, change.path, &edits), cell.old == nil {
-                            filledRows.insert(address.row)
+                            filledRows.insert(FileInt(address.row))
                         }
                     case .row(let number, let isPlain):
                         if isPlain { newRows.insert(number) } else { fail(.undeclared, part) }

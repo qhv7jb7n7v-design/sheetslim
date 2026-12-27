@@ -215,7 +215,7 @@ private final class NameWords: RepairPass {
     private var number = -1
     private(set) var isUsed: Set<Int> = []
     /// By the key of the name; nil: a sheet nobody can tell.
-    private(set) var sheets: [[UInt8]: Set<Int?>] = [:]
+    private(set) var sheets: [[UInt8]: Set<FileInt?>] = [:]
 
     init(_ names: [BareName]) {
         wanted = names.map { ($0.number, SheetRenames.fold($0.name)) }
@@ -269,7 +269,7 @@ extension RepairRun {
     }
 
     private func edits(
-        for name: BareName, in main: PartName, _ taken: Set<Int?>
+        for name: BareName, in main: PartName, _ taken: Set<FileInt?>
     ) -> (edits: [ContentEdit], after: String)? {
         let entries = context.sheets.entries
         func text(_ entry: SheetEntry) -> String? {
@@ -277,7 +277,7 @@ extension RepairRun {
             return name.better.inserting(RepairFormula.prefix(title.value), at: name.offsets)
         }
         if let own = name.sheet {
-            guard let position = RepairTexts.index(own), entries.indices.contains(position),
+            guard let position = RepairTexts.index(own).map(Int.init(index:)), entries.indices.contains(position),
                 let after = text(entries[position])
             else {
                 return nil
@@ -288,7 +288,7 @@ extension RepairRun {
         var edits = [ContentEdit(part: main, site: .node(name.site), operation: .remove)]
         var texts: [String] = []
         for (position, entry) in entries.enumerated() where entry.kind == .worksheet && entry.part != nil {
-            guard !taken.contains(position) else { continue }
+            guard !taken.contains(FileInt(position)) else { continue }
             guard let after = text(entry),
                 let element = SmallElement(
                     XMLName(.spreadsheetML, "definedName"),
