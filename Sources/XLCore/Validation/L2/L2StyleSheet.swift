@@ -98,10 +98,10 @@ struct L2StyleSheet: Sendable {
         // whoever stays is on the sample it was on; who loses it goes to one under a name, that looks the same
         for (format, other) in zip(formats, copy.formats) {
             if let kept = newSample[Int(format)] {
-                guard kept == Int(other) else { return nil }
+                guard kept == Int(index: other) else { return nil }
                 continue
             }
-            guard Int(other) < survivors.count, isNamed[survivors[Int(other)]], let look = looks[Int(format)],
+            guard Int(index: other) < survivors.count, isNamed[survivors[Int(other)]], let look = looks[Int(format)],
                 looks[survivors[Int(other)]] == look
             else { return nil }
         }
@@ -319,7 +319,7 @@ private final class L2StyleSheetHandler: XMLTagHandler {
     private var isInItem = false
     private var list: List?
     private var seen: Set<Int> = []
-    private var written: [Int?] = [nil, nil, nil]
+    private var written: [FileInt?] = [nil, nil, nil]
     /// Bytes before this offset are in a digest.
     private var taken: Int64 = 0
     private var isFinished = false
@@ -529,7 +529,7 @@ private final class L2StyleSheetHandler: XMLTagHandler {
                 add([])
                 continue
             }
-            guard Int(number) < list.count, let text = list[Int(number)] else { return nil }
+            guard Int(index: number) < list.count, let text = list[Int(index: number)] else { return nil }
             add(text)
         }
         add(shows.rest)

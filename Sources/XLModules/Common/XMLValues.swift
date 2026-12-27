@@ -25,8 +25,8 @@ enum XMLValues {
     }
 
     /// Digits with an optional leading minus.
-    static func int(_ text: String) -> Int? {
-        isDigits(text.hasPrefix("-") ? text.dropFirst() : text[...]) ? Int(text) : nil
+    static func int(_ text: String) -> FileInt? {
+        isDigits(text.hasPrefix("-") ? text.dropFirst() : text[...]) ? FileInt(text) : nil
     }
 
     private static func isDigits(_ text: Substring) -> Bool {

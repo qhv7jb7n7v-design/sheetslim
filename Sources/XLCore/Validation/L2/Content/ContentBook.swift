@@ -313,7 +313,7 @@ final class ContentBook {
         func list(_ name: String) -> [ObservedElement] {
             styles.children.first { $0.isNamed(.spreadsheetML, name) }?.children ?? []
         }
-        func number(_ text: String?) -> Int? { text.flatMap { Int($0) } }
+        func number(_ text: String?) -> Int? { text.flatMap { FileInt($0) }.map(Int.init(index:)) }
         let normal = list("cellStyles").first { $0.attribute("builtinId") == "0" }
         let format = number(normal?.attribute("xfId")).flatMap { index in
             list("cellStyleXfs").indices.contains(index) ? list("cellStyleXfs")[index] : nil

@@ -321,7 +321,7 @@ private struct SheetIDs {
 extension XMLStartElement {
     func text(_ name: XMLNameID?) -> String? { name.flatMap { attribute($0) } }
     fileprivate func has(_ name: XMLNameID?) -> Bool { name.map { hasAttribute($0) } ?? false }
-    fileprivate func number(_ name: XMLNameID?) -> XMLAttributeValueOf<Int> { name.map { integer($0) } ?? .absent }
+    fileprivate func number(_ name: XMLNameID?) -> XMLAttributeValueOf<FileInt> { name.map { integer($0) } ?? .absent }
 }
 
 // MARK: - the pass
@@ -406,7 +406,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
     private struct OpenFormula {
         let kind: FormatFormula.Kind
         let reference: String?
-        let number: Int?
+        let number: FileInt?
         let cell: XMLCellAddress?
         /// `del1`, `del2`: the input cell of the data table was deleted.
         var hasLostInput = false
@@ -472,12 +472,12 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         /// The last row in the order of the file, wherever the rows after it stand.
         var topRow = 0
         /// How many shared strings and formats of cells there are; `.max`: not known.
-        var stringCount = Int.max
-        var formatCount = Int.max
+        var stringCount = FileInt.max
+        var formatCount = FileInt.max
         /// `t="s"`, and its value while that is read; -1: no digit yet, -2: something else.
         var isString = false
         var isReadingString = false
-        var string = -1
+        var string: FileInt = -1
         /// The sheet has a calculation chain.
         var hasChain = false
         /// The row, and the open cell, hold a heading of a table.
@@ -514,7 +514,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
     /// Of the open cell, when it holds an error.
     private var error = ""
     /// The shared formula the open cell has from another cell.
-    private var sharedNumber: Int?
+    private var sharedNumber: FileInt?
     private var sharedVerdicts = SharedVerdicts()
     /// Of the open formula of a cell.
     private var seen: WordCollector.Seen?
@@ -542,8 +542,8 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         hot = .allocate(capacity: 1)
         hot.initialize(to: Hot())
         if let setup = opening?.setup {
-            hot.pointee.stringCount = setup.strings?.count ?? .max
-            hot.pointee.formatCount = setup.cellFormatCount ?? .max
+            hot.pointee.stringCount = setup.strings.map { FileInt($0.count) } ?? .max
+            hot.pointee.formatCount = setup.cellFormatCount.map { FileInt($0) } ?? .max
             hot.pointee.hasChain = !setup.chain.isEmpty
         }
         above = .allocate(capacity: XMLCellAddress.maxColumn + 1)
@@ -660,11 +660,11 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
     private func readString(_ bytes: UnsafeBufferPointer<UInt8>) {
         var number = hot.pointee.string
         for byte in bytes {
-            guard byte &- 0x30 < 10, number != -2, number < 1 << 40 else {
+            guard byte &- 0x30 < 10, number != -2, number < FileInt(1) << 40 else {
                 number = -2
                 break
             }
-            number = max(number, 0) * 10 + Int(byte & 0xF)
+            number = max(number, 0) * 10 + FileInt(byte & 0xF)
         }
         hot.pointee.string = number
     }
@@ -863,7 +863,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         let last = hot.pointee.row
         switch element.number(ids.r) {
         case .absent: hot.pointee.row = last + 1
-        case .value(let number): hot.pointee.row = number
+        case .value(let number): hot.pointee.row = Int(index: number)
         case .invalid: problem(.rowOrder)
         }
         if let opening {
@@ -887,8 +887,8 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         }
         // the check of a copy (L2) reads both in every row, in force or not, and refuses the sheet
         if let text = element.text(ids.s) {
-            if Self.isStyleNumber(text), let number = Int(text.filter { $0 != " " }) {
-                use(style: number)
+            if Self.isStyleNumber(text), let number = FileInt(text.filter { $0 != " " }) {
+                use(style: Int(index: number))
             } else {
                 problem(.unexpectedMarkup)
             }
@@ -902,7 +902,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         let top = hot.pointee.topRow
         let written = row.number(ids.r)
         if written == .invalid { opening.doubtCells() }
-        let number = written.value ?? top + 1
+        let number = written.value.map(Int.init(index:)) ?? top + 1
         if number <= top { opening.add(.cellOrder, "A\(number)") }
         // no farther than the last row: the next one may count on from here
         hot.pointee.topRow = min(max(top, number), XMLCellAddress.maxRow)
@@ -949,7 +949,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         case .absent: break
         case .value(let number):
             known += 1
-            use(style: number)
+            use(style: Int(index: number))
             if number >= hot.pointee.formatCount { report(.lostCellFormat) }
         case .invalid:
             known += 1
@@ -1140,10 +1140,11 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
             opening.formula(ofCell: cell, text, isGroup: open.kind == .shared && open.reference != nil)
         }
         let readsFormat = !text.isEmpty && FormatFormulaTest.mayReadFormat(text)
+        let number = open.number.map(Int.init(index:))
         if open.kind == .shared {
             if !text.isEmpty, open.reference != nil {
-                shared.declare(open.number, readsFormat: readsFormat)
-            } else if shared.use(open.number, at: open.cell) {
+                shared.declare(number, readsFormat: readsFormat)
+            } else if shared.use(number, at: open.cell) {
                 add(MemoCost(areas: 1))
             }
         }
@@ -1151,7 +1152,7 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
         hold(text)
         hold(open.reference ?? "")
         add(MemoCost(formatFormulas: 1))
-        sharedNumbers.append(open.number)
+        sharedNumbers.append(number)
         scan.formatFormulas.append(
             FormatFormula(cell: open.cell, kind: open.kind, reference: open.reference, text: text))
     }
@@ -1337,13 +1338,13 @@ private final class SheetPass: XMLTagHandler, XMLEventHandler {
             first <= last, last <= XMLCellAddress.maxColumn, style != .invalid,
             scan.columns.count < XMLCellAddress.maxColumn  // more of them overlap
         else { return problem(.columns) }
-        if let number = style.value { use(style: number) }
+        if let number = style.value { use(style: Int(index: number)) }
         let width = element.text(ids.width)
         let known = 2 + (style == .absent ? 0 : 1) + (width == nil ? 0 : 1)
         hold(width ?? "")
         scan.columns.append(
             SheetColumn(
-                first: first, last: last, style: style.value, width: width,
+                first: Int(first), last: Int(last), style: style.value.map(Int.init(index:)), width: width,
                 hasOtherAttributes: element.attributeCount > known))
     }
 

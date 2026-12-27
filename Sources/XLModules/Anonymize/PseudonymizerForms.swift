@@ -25,9 +25,9 @@ extension Pseudonymizer {
         }
 
         var calendar = stream(.date, Array(bytes[0..<10]))
-        let year = 1900 + Int(calendar.nextValue()) % 200
-        let month = 1 + Int(calendar.nextValue()) % 12
-        let day = 1 + Int(calendar.nextValue()) % 28
+        let year = 1900 + Int(calendar.nextValue() % 200)
+        let month = 1 + Int(calendar.nextValue() % 12)
+        let day = 1 + Int(calendar.nextValue() % 28)
         var result = Array("\(Self.padded(year, 4))-\(Self.padded(month, 2))-\(Self.padded(day, 2))".utf8)
         guard bytes.count > 10 else { return result }
 
@@ -38,9 +38,9 @@ extension Pseudonymizer {
             result.append(contentsOf: bytes[11..<timeEnd])  // midnight stays midnight
         } else {
             var clock = stream(.time, Array(bytes[11..<timeEnd]))
-            let hours = Int(clock.nextValue()) % 24
-            let minutes = Int(clock.nextValue()) % 60
-            let seconds = Int(clock.nextValue()) % 60
+            let hours = Int(clock.nextValue() % 24)
+            let minutes = Int(clock.nextValue() % 60)
+            let seconds = Int(clock.nextValue() % 60)
             result.append(
                 contentsOf: Array("\(Self.padded(hours, 2)):\(Self.padded(minutes, 2)):\(Self.padded(seconds, 2))".utf8)
             )

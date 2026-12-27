@@ -33,7 +33,7 @@ enum RepairTexts {
         guard let first = text.firstIndex(where: { !spaces.contains($0) }),
             let last = text.lastIndex(where: { !spaces.contains($0) })
         else { return nil }
-        return Int(text[first...last])
+        return FileInt(text[first...last]).map(Int.init(index:))
     }
 
     /// The longest start of the text of at most `limit` UTF-16 units that splits no character.

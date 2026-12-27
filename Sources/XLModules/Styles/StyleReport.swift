@@ -11,7 +11,7 @@ public enum StyleSection: String, Codable, Sendable, CaseIterable {
 public struct StyleSectionWeight: Codable, Sendable, Equatable {
     public let section: StyleSection
     /// Before compression.
-    public let bytes: Int
+    public let bytes: FileInt
 }
 
 public struct DxfReferenceCount: Codable, Sendable, Equatable {

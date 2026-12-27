@@ -143,7 +143,7 @@ struct HeadingCheck {
     private enum Content {
         case empty, other, unknown
         case text([UInt8])
-        case string(Int)
+        case string(FileInt)
     }
 
     private struct Cell: Hashable { let row, column: Int }
@@ -193,7 +193,7 @@ struct HeadingCheck {
             content = .empty
         } else {
             switch kind {
-            case .string: content = Int(String(decoding: text, as: UTF8.self)).map { .string($0) } ?? .unknown
+            case .string: content = FileInt(String(decoding: text, as: UTF8.self)).map { .string($0) } ?? .unknown
             case .text: content = .text(text.withUnsafeBufferPointer { HeadingText.key($0) })
             case .number: content = .other
             case .other: content = .unknown
@@ -225,8 +225,8 @@ struct HeadingCheck {
         case .text(let text): return text == name ? nil : text.isEmpty ? .emptyHeading : .otherHeading
         case .string(let number):
             // a number out of the list is a fault of its own
-            guard let strings, let headings = strings.headings, 0..<strings.count ~= number else { return nil }
-            guard let text = headings[number] else { return .otherHeading }
+            guard let strings, let headings = strings.headings, 0..<FileInt(strings.count) ~= number else { return nil }
+            guard let text = headings[Int(number)] else { return .otherHeading }
             return text == name ? nil : text.isEmpty ? .emptyHeading : .otherHeading
         }
     }

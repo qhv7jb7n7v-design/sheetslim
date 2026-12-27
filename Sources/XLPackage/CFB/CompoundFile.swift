@@ -48,8 +48,8 @@ public struct CompoundFile: Sendable {
         guard shift == 9 || shift == 12 else { throw CompoundFileError.corrupted(.sectorShift) }
         let sectorSize = 1 << Int(shift)
         let sectorCount = Int((file.size - 1) / Int64(sectorSize))
-        let fatCount = Int(le32(header, 44))
-        let difatCount = Int(le32(header, 72))
+        let fatCount = Int(index: le32(header, 44))
+        let difatCount = Int(index: le32(header, 72))
         guard fatCount <= sectorCount, difatCount <= sectorCount else {
             throw CompoundFileError.corrupted(.fatBeyondFile)
         }
@@ -107,11 +107,11 @@ public struct CompoundFile: Sendable {
             var length = 0
             var fat = TableCache()
             while current <= Self.lastRegular {
-                guard Int(current) < entries else { throw CompoundFileError.corrupted(.outOfBounds) }
+                guard Int(index: current) < entries else { throw CompoundFileError.corrupted(.outOfBounds) }
                 length += 1
                 guard length <= entries else { throw CompoundFileError.corrupted(.chainLoop) }
-                if result.count < wanted { result += try miniSector(Int(current)) }
-                current = try tableEntry(Int(current), in: miniFATSectors, cache: &fat)
+                if result.count < wanted { result += try miniSector(Int(index: current)) }
+                current = try tableEntry(Int(index: current), in: miniFATSectors, cache: &fat)
             }
         }
         return Array(result.prefix(wanted))
@@ -141,7 +141,7 @@ public struct CompoundFile: Sendable {
             guard index < count, visited.insert(index).inserted else {
                 throw CompoundFileError.corrupted(.directoryTree)
             }
-            let offset = Int(index) * Self.directoryEntrySize
+            let offset = Int(index: index) * Self.directoryEntrySize
             pending.append((Self.le32(directory, offset + 68), storage, depth, owner))
             pending.append((Self.le32(directory, offset + 72), storage, depth, owner))
             let type = directory[offset + 66]
@@ -177,16 +177,16 @@ public struct CompoundFile: Sendable {
         var cache = TableCache()
         var visited: Set<UInt32> = []
         while result.count < size {
-            guard current <= Self.lastRegular, Int(current) < entries else {
+            guard current <= Self.lastRegular, Int(index: current) < entries else {
                 throw CompoundFileError.corrupted(.outOfBounds)
             }
             guard visited.insert(current).inserted else { throw CompoundFileError.corrupted(.chainLoop) }
-            let bytes = isMini ? try miniSector(Int(current)) : try sectorBytes(current)
+            let bytes = isMini ? try miniSector(Int(index: current)) : try sectorBytes(current)
             // a sector cut short may only be the last one
             guard bytes.count == (isMini ? Self.miniSectorSize : sectorSize) || result.count + bytes.count >= size
             else { throw CompoundFileError.corrupted(.outOfBounds) }
             result += bytes
-            if result.count < size { current = try tableEntry(Int(current), in: table, cache: &cache) }
+            if result.count < size { current = try tableEntry(Int(index: current), in: table, cache: &cache) }
         }
         result.removeSubrange(size...)
         return result
@@ -216,7 +216,7 @@ public struct CompoundFile: Sendable {
             guard index < count, visited.insert(index).inserted else {
                 throw CompoundFileError.corrupted(.directoryTree)
             }
-            let offset = Int(index) * Self.directoryEntrySize
+            let offset = Int(index: index) * Self.directoryEntrySize
             pending.append(Self.le32(directory, offset + 68))
             pending.append(Self.le32(directory, offset + 72))
             let nameLength = Int(Self.le16(directory, offset + 64))
@@ -294,8 +294,8 @@ public struct CompoundFile: Sendable {
             }
             result.append(current)
             current =
-                Int(current) < entries
-                ? try tableEntry(Int(current), in: fatSectors, cache: &cache) : Self.endOfChain
+                Int(index: current) < entries
+                ? try tableEntry(Int(index: current), in: fatSectors, cache: &cache) : Self.endOfChain
         }
         return result
     }
@@ -303,7 +303,7 @@ public struct CompoundFile: Sendable {
     /// A chain whose sectors all lie in the file.
     private func existingChain(_ start: UInt32) throws(CompoundFileError) -> [UInt32] {
         let result = try chain(start)
-        guard result.allSatisfy({ Int($0) < sectorCount }) else {
+        guard result.allSatisfy({ Int(index: $0) < sectorCount }) else {
             throw CompoundFileError.corrupted(.sectorBeyondFile)
         }
         return result
@@ -311,7 +311,7 @@ public struct CompoundFile: Sendable {
 
     /// The bytes of a sector that are in the file: the last sector may be cut short.
     private func sectorBytes(_ sector: UInt32) throws(CompoundFileError) -> [UInt8] {
-        guard Int(sector) < sectorCount else { throw CompoundFileError.corrupted(.sectorBeyondFile) }
+        guard Int(index: sector) < sectorCount else { throw CompoundFileError.corrupted(.sectorBeyondFile) }
         let offset = (Int64(sector) + 1) * Int64(sectorSize)
         return try Self.read(file, at: offset, count: Int(min(Int64(sectorSize), max(file.size - offset, 0))))
     }
@@ -329,7 +329,7 @@ public struct CompoundFile: Sendable {
     private static func check(
         _ sector: UInt32, size: Int, count: Int, fileSize: Int64
     ) throws(CompoundFileError) {
-        guard Int(sector) < count else { throw CompoundFileError.corrupted(.sectorBeyondFile) }
+        guard Int(index: sector) < count else { throw CompoundFileError.corrupted(.sectorBeyondFile) }
         guard (Int64(sector) + 2) * Int64(size) <= fileSize else { throw CompoundFileError.corrupted(.outOfBounds) }
     }
 

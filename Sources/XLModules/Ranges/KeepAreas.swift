@@ -9,7 +9,7 @@ struct KeepAreas: Sendable, Equatable {
     /// Reasons `table`, `pivot` and `comment`; sorted.
     var areas: [KeepArea] = []
     /// `priority` of the rules the pivot tables of the sheet name (RANGE-003, 2.2).
-    var pivotPriorities: Set<Int> = []
+    var pivotPriorities: Set<FileInt> = []
     /// Some pivot table could not be read: no rule of the sheet is known to be free of them.
     var pivotPrioritiesUnknown = false
     /// Formulas of table columns and totals that may read formatting (RANGE-001, 2.8, item 6).
@@ -253,7 +253,7 @@ private final class SidePartHandler: XMLEventHandler {
     private(set) var locations: [String] = []
     private(set) var comments: [String] = []
     private(set) var threadedComments: [String] = []
-    private(set) var priorities: Set<Int> = []
+    private(set) var priorities: Set<FileInt> = []
     private(set) var hasUnreadablePriority = false
     private(set) var formulas: [String] = []
     /// A range is missing, or there are more than a part may hold.
@@ -261,8 +261,8 @@ private final class SidePartHandler: XMLEventHandler {
     private var held = Kept()
     /// Report filters: how many there are, and how `location` says they stand; nil: not said, or no number.
     private var filters = 0
-    private var filterRows: Int?
-    private var filterColumns: Int?
+    private var filterRows: FileInt?
+    private var filterColumns: FileInt?
     private var saysFilters = false
 
     /// The report filters stand above the table and are not in `location/@ref` ([MS-OI29500], 18.10.1.49 b): a label
@@ -271,15 +271,16 @@ private final class SidePartHandler: XMLEventHandler {
     func filterArea(above table: CellArea) -> CellArea? {
         guard filters > 0 || saysFilters, table.firstRow > 1 else { return nil }
         let whole = KeepAreas.wholeSheet
-        guard let rows = filterRows, let columns = filterColumns, (1...whole.lastRow).contains(rows),
-            (1...whole.lastColumn).contains(columns), rows * columns >= filters
+        guard let rows = filterRows, let columns = filterColumns, (1...FileInt(whole.lastRow)).contains(rows),
+            (1...FileInt(whole.lastColumn)).contains(columns), rows * columns >= filters
         else {
             return CellArea(
                 firstRow: 1, firstColumn: 1, lastRow: table.firstRow - 1, lastColumn: whole.lastColumn)
         }
         return CellArea(
-            firstRow: max(table.firstRow - rows - 1, 1), firstColumn: table.firstColumn, lastRow: table.firstRow - 1,
-            lastColumn: min(table.firstColumn + 3 * columns - 1, whole.lastColumn))
+            firstRow: max(table.firstRow - Int(rows) - 1, 1), firstColumn: table.firstColumn,
+            lastRow: table.firstRow - 1,
+            lastColumn: min(table.firstColumn + 3 * Int(columns) - 1, whole.lastColumn))
     }
 
     private func id(_ name: XMLName) -> XMLNameID? { Self.vocabulary.id(of: name) }
@@ -308,8 +309,8 @@ private final class SidePartHandler: XMLEventHandler {
         if name == id(Self.location) {
             let rows = id(Self.pageRows).flatMap { element.attribute($0) }
             let columns = id(Self.pageColumns).flatMap { element.attribute($0) }
-            filterRows = rows.flatMap(XMLValues.uint32).map { Int($0) }
-            filterColumns = columns.flatMap(XMLValues.uint32).map { Int($0) }
+            filterRows = rows.flatMap(XMLValues.uint32).map { FileInt($0) }
+            filterColumns = columns.flatMap(XMLValues.uint32).map { FileInt($0) }
             // zero is the default of both
             saysFilters = (rows != nil && filterRows != 0) || (columns != nil && filterColumns != 0)
             return take(element, into: &locations)

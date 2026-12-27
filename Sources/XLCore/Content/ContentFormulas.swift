@@ -194,7 +194,7 @@ final class FormulaTouch: XMLEventHandler {
         guard let name = element.name else { return .proceed }
         if name == rowID {
             // a row or a cell without an address follows the one before it
-            rowNumber = referenceID.flatMap { element.integer($0).value } ?? rowNumber + 1
+            rowNumber = referenceID.flatMap { element.integer($0).value }.map(Int.init(index:)) ?? rowNumber + 1
             columnNumber = 0
         } else if name == cellID {
             let address = referenceID.flatMap { element.cellAddress($0).value }

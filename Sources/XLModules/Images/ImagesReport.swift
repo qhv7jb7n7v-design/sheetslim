@@ -24,9 +24,9 @@ public enum ImageUsageKind: String, Codable, Sendable {
 }
 
 public struct PixelSize: Codable, Sendable, Hashable {
-    public let width, height: Int
+    public let width, height: FileInt
 
-    public init(width: Int, height: Int) {
+    public init(width: FileInt, height: FileInt) {
         self.width = width
         self.height = height
     }

@@ -81,7 +81,7 @@ public struct PivotCacheInfo: Codable, Sendable {
     public let part: PartName
     public let cacheId: Observed<UInt32>  // from the main part
     public let recordsPart: PartName?
-    public let recordCount: Observed<Int>
+    public let recordCount: Observed<FileInt>
     public let refreshOnLoad, saveData: Observed<Bool>
     public let sourceType: Observed<String>
     public let usedByPivotTables: Int  // pivot tables that have a relationship to the cache
@@ -103,5 +103,5 @@ public struct CommentCounts: Codable, Sendable {
 }
 
 public struct SharedStringsHeader: Codable, Sendable {
-    public let count, uniqueCount: Observed<Int>  // as declared, not verified
+    public let count, uniqueCount: Observed<FileInt>  // as declared, not verified
 }

@@ -241,8 +241,7 @@ struct RepairRun {
     }
 
     func place(_ area: CellArea, on sheet: PartName) -> ContentPlace {
-        let count = (area.lastRow - area.firstRow + 1) * (area.lastColumn - area.firstColumn + 1)
-        return .cells(sheet: .part(sheet), name: title(sheet), range: area, count: count)
+        .cells(sheet: .part(sheet), name: title(sheet), range: area, count: area.cellCount)
     }
 
     func places(_ addresses: [String], on sheet: PartName) -> [ContentPlace] {

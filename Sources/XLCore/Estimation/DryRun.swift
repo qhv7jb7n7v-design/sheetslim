@@ -341,11 +341,11 @@ public actor DryRun {
     private static func standIn(_ figure: PartFigure) -> ZipReplacementData {
         .stream { sink in
             let chunk = [UInt8](repeating: 0, count: 1 << 16)
-            var left = Int(figure.compressed)
+            var left = figure.compressed
             while left > 0 {
-                let count = min(left, chunk.count)
+                let count = Int(min(left, Int64(chunk.count)))
                 try chunk.withUnsafeBytes { try sink.write(UnsafeRawBufferPointer(rebasing: $0[0..<count])) }
-                left -= count
+                left -= Int64(count)
             }
             return ZipStreamSummary(crc32: figure.crc32, uncompressedSize: figure.uncompressed)
         }

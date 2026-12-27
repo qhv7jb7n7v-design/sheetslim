@@ -152,7 +152,7 @@ enum ImagePlaceholder {
         var sawEnd = false
         while offset + 12 <= bytes.count {
             let length = bigEndian(bytes, offset, 4)
-            let total = 12 + length
+            let total = 12 + Int(index: length)
             guard offset + total <= bytes.count else { return nil }
             let type = String(decoding: bytes[offset + 4..<offset + 8], as: UTF8.self)
             if ["IHDR", "PLTE", "IDAT", "IEND", "tRNS"].contains(type) {
@@ -315,19 +315,19 @@ enum ImagePlaceholder {
 
     private static func pngChunk(_ type: String, _ data: [UInt8]) -> [UInt8] {
         let body = Array(type.utf8) + data
-        return big(data.count, 4) + body + big(Int(crc32(body)), 4)
+        return big(data.count, 4) + body + big(crc32(body), 4)
     }
 
-    private static func big(_ value: Int, _ width: Int) -> [UInt8] {
+    private static func big(_ value: some BinaryInteger, _ width: Int) -> [UInt8] {
         (0..<width).map { UInt8(truncatingIfNeeded: value >> (8 * (width - 1 - $0))) }
     }
 
-    private static func little(_ value: Int, _ width: Int) -> [UInt8] {
+    private static func little(_ value: some BinaryInteger, _ width: Int) -> [UInt8] {
         (0..<width).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
     }
 
-    private static func bigEndian(_ bytes: [UInt8], _ offset: Int, _ width: Int) -> Int {
-        bytes[offset..<offset + width].reduce(0) { $0 << 8 | Int($1) }
+    private static func bigEndian(_ bytes: [UInt8], _ offset: Int, _ width: Int) -> FileInt {
+        bytes[offset..<offset + width].reduce(0) { $0 << 8 | FileInt($1) }
     }
 
     private static let crcTable: [UInt32] = (0..<256).map { index in

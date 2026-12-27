@@ -154,15 +154,15 @@ struct SheetGoogleFacts: Sendable, Equatable {
 
 /// The shared formulas of a sheet that say something, by `si`. Excel writes the one with the text before its users.
 struct SharedVerdicts {
-    private var verdicts: [Int: (verdict: FormulaVerdict, cells: Int)] = [:]
+    private var verdicts: [FileInt: (verdict: FormulaVerdict, cells: Int)] = [:]
 
-    subscript(number: Int) -> FormulaVerdict? { verdicts[number]?.verdict }
+    subscript(number: FileInt) -> FormulaVerdict? { verdicts[number]?.verdict }
 
     /// One more cell with the formula of another.
-    mutating func use(_ number: Int) { verdicts[number]?.cells += 1 }
+    mutating func use(_ number: FileInt) { verdicts[number]?.cells += 1 }
 
     /// A new text under `number`: the cells so far had the old one.
-    mutating func declare(_ number: Int, _ verdict: FormulaVerdict, in facts: inout SheetFormulaFacts) {
+    mutating func declare(_ number: FileInt, _ verdict: FormulaVerdict, in facts: inout SheetFormulaFacts) {
         guard !verdict.isEmpty || !verdicts.isEmpty else { return }
         if let old = verdicts[number] { facts.addShared(old.verdict, cells: old.cells) }
         verdicts[number] = verdict.isEmpty ? nil : (verdict, 0)

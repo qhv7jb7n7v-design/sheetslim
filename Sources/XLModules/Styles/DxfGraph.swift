@@ -22,9 +22,9 @@ struct DxfGraph: Sendable {
 
     /// Formats no reference points at, extensions among them.
     var unused: [Int] {
-        var used = Set<Int>()
+        var used = Set<FileInt>()
         for numbers in uses.counts.values { used.formUnion(numbers.keys) }
-        return (0..<total).filter { !used.contains($0) }
+        return (0..<total).filter { !used.contains(FileInt($0)) }
     }
 
     /// Formats that stay with no reference: they hold an extension or something unknown (O-06, 2.3).

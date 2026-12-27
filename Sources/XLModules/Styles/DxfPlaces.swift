@@ -16,7 +16,7 @@ struct DxfUses: Sendable, Equatable {
     static let numberLimit = 1 << 17
 
     /// By kind, then by number: how often.
-    var counts: [DxfReferenceKind: [Int: Int]] = [:]
+    var counts: [DxfReferenceKind: [FileInt: Int]] = [:]
     /// Values that are no number, or past `numberLimit` different ones.
     var unreadable = 0
     /// Attributes that end in `DxfId` and are not in the table.
@@ -28,7 +28,7 @@ struct DxfUses: Sendable, Equatable {
     }
 
     mutating func add(_ kind: DxfReferenceKind, _ text: String) {
-        guard let number = XMLValues.uint32(text).map(Int.init) else {
+        guard let number = XMLValues.uint32(text).map({ FileInt($0) }) else {
             unreadable += 1
             return
         }

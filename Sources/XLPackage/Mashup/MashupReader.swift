@@ -201,8 +201,8 @@ package enum MashupReader {
         do throws(ZipStructureError) {
             var reader = LittleEndianReader(stream)
             guard try reader.u32() == 0 else { throw .corrupted(.truncatedRecord) }  // the version
-            let archive = try reader.take(Int(try reader.u32()))
-            for _ in 0..<3 { _ = try reader.take(Int(try reader.u32())) }
+            let archive = try reader.take(Int(index: try reader.u32()))
+            for _ in 0..<3 { _ = try reader.take(Int(index: try reader.u32())) }
             guard reader.remaining == 0 else { throw .corrupted(.truncatedRecord) }
             return archive
         } catch {

@@ -257,7 +257,8 @@ final class ContentRules {
 
     /// Its text is a number of a list that is shorter.
     func isLostString(_ cell: ObservedCell) -> Bool {
-        guard cell.type == "s", let count = source.sharedStrings, let index = Int(WrittenText.trimmed(cell.value ?? ""))
+        guard cell.type == "s", let count = source.sharedStrings,
+            let index = FileInt(WrittenText.trimmed(cell.value ?? "")).map(Int.init(index:))
         else {
             return false
         }
@@ -353,7 +354,7 @@ final class ContentRules {
             if let sheet = WrittenFormula.sheet(piece) {
                 let isDead = index + 1 < formula.pieces.count && formula.pieces[index + 1].kind == .error
                 if let book = sheet.book {
-                    if let number = Int(book.dropFirst().dropLast()), isLostLink(number) { continue }
+                    if let number = FileInt(book.dropFirst().dropLast()), isLostLink(number) { continue }
                     if !isDead { return true }
                 } else if !isDead,
                     sheet.names.contains(where: { name in
@@ -377,12 +378,12 @@ final class ContentRules {
 
     private func leadsToLostLink(_ text: String) -> Bool {
         WrittenFormula(text).sheets.contains { sheet in
-            guard let book = sheet.book, let number = Int(book.dropFirst().dropLast()) else { return false }
+            guard let book = sheet.book, let number = FileInt(book.dropFirst().dropLast()) else { return false }
             return isLostLink(number)
         }
     }
 
-    private func isLostLink(_ number: Int) -> Bool {
+    private func isLostLink(_ number: FileInt) -> Bool {
         number > source.externalLinks && !source.mayHold(.externalLink)
     }
 
@@ -478,7 +479,7 @@ final class ContentRules {
         // 1: the colour the rule points to is not there
         case (.missingRuleFormat, .setAttribute(let name, nil)):
             guard element.name == "cfRule", name == XMLName(nil, "dxfId"),
-                let index = element.attribute("dxfId").flatMap({ Int($0) })
+                let index = element.attribute("dxfId").flatMap({ FileInt($0) })
             else { return false }
             return isBeyond(index, "dxfs")
         // 2, 15, 37: a name that leads nowhere
@@ -724,7 +725,7 @@ final class ContentRules {
     }
 
     /// Neither in this list of the styles nor in another part that may be the styles.
-    private func isBeyond(_ index: Int, _ list: String) -> Bool {
+    private func isBeyond(_ index: FileInt, _ list: String) -> Bool {
         index >= source.styles(list) ?? 0 && !source.mayHold(.styles)
     }
 
@@ -734,7 +735,7 @@ final class ContentRules {
         switch operation {
         case .setAttribute(let name, "0"):
             guard element.name == "xf", name.namespace == nil, let list = lists[name.localName],
-                let index = element.attribute(name.localName).flatMap({ Int($0) })
+                let index = element.attribute(name.localName).flatMap({ FileInt($0) })
             else { return false }
             return isBeyond(index, list)
         case .insert(let new, let index):
@@ -847,7 +848,8 @@ final class ContentRules {
         let name = first.element
         let local = XMLName(nil, "localSheetId")
         func isAddress(_ text: String, _ sheet: String?) -> Bool {
-            guard let index = sheet.flatMap({ Int($0) }), sheetNames.indices.contains(index) else { return false }
+            guard let index = sheet.flatMap({ FileInt($0) }).map(Int.init(index:)), sheetNames.indices.contains(index)
+            else { return false }
             return isOnSheet(name.text, text, sheetNames[index])
         }
         if let own = name.attribute("localSheetId") {
@@ -892,10 +894,10 @@ final class ContentRules {
             ids.append(id)
             texts[id] = text
         }
-        let all = texts.sorted { Int($0.key) ?? 0 < Int($1.key) ?? 0 }.map(\.value).joined(separator: "\n")
+        let all = texts.sorted { FileInt($0.key) ?? 0 < FileInt($1.key) ?? 0 }.map(\.value).joined(separator: "\n")
         lines.note(number, before: .shown(name.text), after: .shown(all))
         let existing = localNames[(name.attribute("name") ?? "").lowercased()] ?? []
-        return (ids + existing).compactMap { Int($0) }.sorted() == Array(sheetNames.indices)
+        return (ids + existing).compactMap { FileInt($0) }.map(Int.init(index:)).sorted() == Array(sheetNames.indices)
             && ids.count + existing.count == sheetNames.count
     }
 

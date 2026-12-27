@@ -16,7 +16,7 @@ public struct FixID: Codable, Sendable, Hashable, Comparable {
 /// Where a person looks for it.
 public enum ContentPlace: Sendable, Hashable {
     /// `count` cells inside `range`: a shared group is one place.
-    case cells(sheet: SheetKey, name: SensitiveText, range: CellArea, count: Int)
+    case cells(sheet: SheetKey, name: SensitiveText, range: CellArea, count: FileInt)
     case sheet(SheetKey, name: SensitiveText)
     case name(SensitiveText)
     case table(SensitiveText)

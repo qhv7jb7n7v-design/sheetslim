@@ -97,7 +97,7 @@ final class PlaceWalk: XMLEventHandler {
     private var cell: CellAddress?
     private var isCell = false
     /// Of the open row; nil: it says none, or no number.
-    private var row: Int?
+    private var row: FileInt?
     private var isRowUnknown = false
     private var isWorksheet = false
 
@@ -142,7 +142,7 @@ final class PlaceWalk: XMLEventHandler {
                 cell = Self.attribute.address.flatMap { element.cellAddress($0).value }
                     .flatMap { CellAddress(row: $0.row, column: $0.column) }
                 // an edit could not find it there
-                if isRowUnknown || row != nil && row != cell?.row { cell = nil }
+                if isRowUnknown || row != nil && row != cell.map({ FileInt($0.row) }) { cell = nil }
             }
             return .proceed
         }

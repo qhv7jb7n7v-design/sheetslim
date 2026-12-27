@@ -146,14 +146,14 @@ private struct CutIDs {
 extension XMLStartElement {
     fileprivate func text(_ name: XMLNameID?) -> String? { name.flatMap { attribute($0) } }
     fileprivate func has(_ name: XMLNameID?) -> Bool { name.map { hasAttribute($0) } ?? false }
-    fileprivate func number(_ name: XMLNameID?) -> XMLAttributeValueOf<Int> { name.map { integer($0) } ?? .absent }
+    fileprivate func number(_ name: XMLNameID?) -> XMLAttributeValueOf<FileInt> { name.map { integer($0) } ?? .absent }
 
     /// 0 without the attribute, `unreadable` if it is no number.
     fileprivate func styleIndex(_ name: XMLNameID?) -> Int {
         switch number(name) {
         case .absent: 0
         case .invalid: StyleClasses.unreadable
-        case .value(let index): index
+        case .value(let index): Int(index: index)
         }
     }
 }
@@ -901,16 +901,17 @@ final class SheetCutPass: XMLTagHandler {
             first <= last, last <= XMLCellAddress.maxColumn, styleValue != .invalid,
             columnRanges.count < XMLCellAddress.maxColumn  // more of them overlap
         else { return fail(.unexpectedMarkup) }
-        columnRanges.append(first...last)
-        let style = styleValue.value ?? 0
-        if style != 0 { for column in first...last { columnStyles[column] = style } }
+        let range = Int(first)...Int(last)
+        columnRanges.append(range)
+        let style = Int(index: styleValue.value ?? 0)
+        if style != 0 { for column in range { columnStyles[column] = style } }
         guard countsLines else { return }
         if !columnsHaveText, !isBlank(childEnd..<tag.start, window) { columnsHaveText = true }
 
         // Excel takes a `col` without `width` for a column of no width: without the element it would show again, so it
         // is not touched at all
         guard let id = ids.style, styleValue != .absent, maxColumn > 0, last > maxColumn,
-            hasWidth(tag, window), canLoseStyle(first...last, style: style)
+            hasWidth(tag, window), canLoseStyle(range, style: style)
         else {
             columns.append(Column(fate: .stays, style: nil))
             return
@@ -1057,7 +1058,7 @@ final class SheetCutPass: XMLTagHandler {
         case .absent:
             rowIsUnnumbered = true
             row = last + 1
-        case .value(let number): row = number
+        case .value(let number): row = Int(index: number)
         case .invalid: return fail(.unexpectedMarkup)
         }
         guard row > last, row <= XMLCellAddress.maxRow else { return fail(.unexpectedMarkup) }

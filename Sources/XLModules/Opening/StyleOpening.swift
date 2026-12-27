@@ -90,7 +90,7 @@ final class StyleOpeningCheck {
     /// Fonts, fills or borders: how many there are, and what a format calls them by.
     private struct Pieces {
         let list, item, number: XMLNameID?
-        var count = 0
+        var count: FileInt = 0
 
         /// A child nobody knows may be one of them.
         mutating func add(_ name: XMLNameID?) { count = name != nil && name == item ? count + 1 : 1 << 40 }

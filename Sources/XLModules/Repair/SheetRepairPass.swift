@@ -286,8 +286,8 @@ final class SheetRepairPass: RepairPass {
         let columns = OpeningText.number(pane.text(names.id("@xSplit"))) ?? 0
         let rows = OpeningText.number(pane.text(names.id("@ySplit"))) ?? 0
         guard Double(cell.column) <= columns || Double(cell.row) <= rows else { return }
-        guard let column = Int(exactly: max(columns, 0).rounded(.down)),
-            let row = Int(exactly: max(rows, 0).rounded(.down)),
+        guard let column = FileInt(exactly: max(columns, 0).rounded(.down)).map(Int.init(index:)),
+            let row = FileInt(exactly: max(rows, 0).rounded(.down)).map(Int.init(index:)),
             let better = CellAddress(row: row + 1, column: column + 1)
         else { return leave("frozenPane", nil) }
         add(
@@ -391,7 +391,7 @@ final class SheetRepairPass: RepairPass {
         }
         let written = ids.address.map { element.integer($0) } ?? .absent
         if written == .invalid { isMalformed = true }
-        row = written.value ?? lastRow + 1
+        row = written.value.map(Int.init(index:)) ?? lastRow + 1
         if row <= lastRow, readsOrder { leave("cellOrder", Self.wholeRow(row)) }
         lastRow = min(max(lastRow, row), XMLCellAddress.maxRow)
         if !arrays.isEmpty { arrays.removeAll { $0.lastRow < row } }

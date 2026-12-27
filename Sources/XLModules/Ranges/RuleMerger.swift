@@ -67,7 +67,7 @@ struct RuleMerger {
         let block: Int
         /// In its block.
         let number: Int
-        let priority: Int
+        let priority: FileInt
         var isAlive = true
         /// Equal numbers: the same rule. nil: not of the class `.cell`, or never compared.
         var kind: Int?
@@ -79,7 +79,7 @@ struct RuleMerger {
         /// Cells a rule got by a merge.
         case rule(Int)
         /// An x14 rule; nil: no priority of its own, so it may stand anywhere.
-        case extended(priority: Int?)
+        case extended(priority: FileInt?)
     }
 
     private let blocks: [ConditionalBlock]
@@ -129,7 +129,7 @@ struct RuleMerger {
         plan.rulesBefore = rules.count
         // the priority of a pair is on the main rule
         let paired = Set(blocks.flatMap { $0.rules.flatMap(\.extensionIDs) })
-        var extendedPriorities: Set<Int> = []
+        var extendedPriorities: Set<FileInt> = []
         for rule in formats.extended {
             if rule.priority == nil, let id = rule.id, paired.contains(id) { continue }
             if let priority = rule.priority, !extendedPriorities.insert(priority).inserted { hasExtendedTie = true }
@@ -155,7 +155,7 @@ struct RuleMerger {
             return key
         }
         for (index, block) in blocks.enumerated() {
-            var first: [Int: Int] = [:]
+            var first: [FileInt: Int] = [:]
             for rule in firstRule[index]..<(firstRule[index] + block.rules.count) {
                 guard let other = first[rules[rule].priority] else {
                     first[rules[rule].priority] = rule

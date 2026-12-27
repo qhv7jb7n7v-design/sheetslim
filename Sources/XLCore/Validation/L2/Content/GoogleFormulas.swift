@@ -71,10 +71,7 @@ struct ArrayFormulas {
         fileprivate var count = 0
         fileprivate var isBroken = false
         /// Every cell has a value, and none of them is an error.
-        var isWhole: Bool {
-            let (height, width) = (area.lastRow - area.firstRow + 1, area.lastColumn - area.firstColumn + 1)
-            return !isBroken && count == height * width
-        }
+        var isWhole: Bool { !isBroken && FileInt(count) == area.cellCount }
         /// Of the first cells, row by row; nil: one of them is not in the cell itself.
         fileprivate(set) var first: [(cell: CellAddress, value: ContentValue)]? = []
     }
@@ -195,7 +192,7 @@ private struct FormulaCells {
     mutating func start(_ element: borrowing XMLStartElement) -> Bool {
         guard let name = element.name else { return false }
         if name == Self.rowID {
-            number = Self.attribute(Self.reference, element).flatMap { Int($0) } ?? number + 1
+            number = Self.attribute(Self.reference, element).flatMap { FileInt($0) }.map(Int.init(index:)) ?? number + 1
             column = 0
         } else if name == Self.cellID {
             let address = Self.attribute(Self.reference, element).flatMap { ContentBook.address($0[...]) }

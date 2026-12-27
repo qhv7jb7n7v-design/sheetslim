@@ -60,7 +60,7 @@ private final class CellReader: XMLEventHandler {
         guard let name = element.name, name == Self.rowID || name == Self.cellID else { return .proceed }
         let reference = Self.referenceID.flatMap { element.attribute($0) }
         if name == Self.rowID {
-            number = reference.flatMap { Int($0) } ?? number + 1
+            number = reference.flatMap { FileInt($0) }.map(Int.init(index:)) ?? number + 1
             column = 0
             return .proceed
         }
