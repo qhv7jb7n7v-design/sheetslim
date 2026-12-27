@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import Synchronization
 import Testing
@@ -8,6 +7,14 @@ import XLPackage
 import XLReport
 
 @testable import xlopt
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // `xlopt repair` (design 7.1, T18): the list that writes nothing, the consents, every exit code, the names of the
 // sheets, the copy that has no cause left, and the signals, which leave neither the corrected file nor the copy.

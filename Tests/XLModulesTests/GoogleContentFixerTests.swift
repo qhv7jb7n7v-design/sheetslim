@@ -443,11 +443,14 @@ private func cell(_ address: String, _ formula: String, _ value: String?, type: 
             )
             _ = try found.proposal.consents()
             guard found.proposal.canStart else { continue }
-            do {
+            // not `do` and `catch` with a pattern: Swift 6.3 with optimization fails on that here
+            switch Result(catching: { () throws(ContentError) in
                 _ = try ContentPlanner(found.source).plan(found.proposal, mode: .adapt)
-            } catch ContentError.execution(let error) {
-                // not a matter of the list: the workbook itself may not be written
-                print("   \(error)")
+            }) {
+            case .success: break
+            // not a matter of the list: the workbook itself may not be written
+            case .failure(.execution(let error)): print("   \(error)")
+            case .failure(let error): throw error
             }
         }
     }

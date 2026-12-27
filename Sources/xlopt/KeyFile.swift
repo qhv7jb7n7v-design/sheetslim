@@ -1,6 +1,13 @@
 import Crypto
-import Darwin
 import Foundation
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 /// The permanent key of the corpus profile. It is never created here: a key made silently would change
 /// every hash of the corpus from one run to the next.
@@ -30,7 +37,7 @@ struct KeyFile {
         }
         guard status.st_size == size else { throw UsageError("cli.error.keySize", path) }
         var bytes = [UInt8](repeating: 0, count: size)
-        let count = bytes.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress, $0.count) }
+        let count = bytes.withUnsafeMutableBytes { pread(descriptor, $0.baseAddress, $0.count, 0) }
         guard count == size else { throw UsageError("cli.error.keyUnreadable", path) }
         return KeyFile(key: SymmetricKey(data: bytes), isOpenToOthers: status.st_mode & 0o177 != 0)
     }

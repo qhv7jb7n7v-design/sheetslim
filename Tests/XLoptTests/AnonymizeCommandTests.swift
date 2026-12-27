@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import Testing
 import XLCore
@@ -6,6 +5,14 @@ import XLPackage
 import XLReport
 
 @testable import xlopt
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // `xlopt anonymize` (design 2.6, T9): options, every exit code, the target rules, a report with no value of the book,
 // the JSON that is the same twice with a key file, and the words of the report in both languages.

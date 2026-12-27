@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "ci/**"]  # ci/…: a branch tried on the machines of the CI before main takes it
   pull_request:
 
 permissions:
@@ -181,11 +181,18 @@ jobs:
           echo "the app ran 20 s and opened a workbook"
 
   linux:
-    name: Linux — XLPackage and XLCore (ADR-0004)
+    name: Linux — everything but the app (ADR-0004)
     runs-on: ubuntu-latest
     # Same minor version as the default Xcode of the macOS runner (Xcode 26.x ships Swift 6.3).
     container: swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
-    timeout-minutes: 30
+    timeout-minutes: 45  # the aim is 30
+    env:
+      # Release: in debug the tests of the modules alone take 116 min of processor time on a fast Mac, in release
+      # all five suites take 15 (27.12.2026). Everything is built once, tests
+      # included: `swift test` without --skip-build would build it all again with settings of its own.
+      BUILD_FLAGS: "-c release -Xswiftc -enable-testing"
+      # long on a shared runner, and what they guard is the same everywhere: these run on macOS only
+      MACOS_ONLY_TESTS: "HeavyNamesTests|CombinationTests|AnalyzerLoadTests|RepairClockTests"
     steps:
       - name: System libraries
         run: apt-get update && apt-get install -y --no-install-recommends libxml2-dev zlib1g-dev pkg-config python3
@@ -195,9 +202,66 @@ jobs:
       - name: Import allow-list (ADR-0004)
         run: Tools/check-imports.sh
       - name: Build
-        run: swift build --target XLCore
+        id: build
+        run: swift build $BUILD_FLAGS --build-tests
+      - name: xlopt analyze over the fixtures, compared with the goldens
+        # the same comparison as in the job of macOS 15; the shell of a container is sh, which has no pipefail
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - "$(swift build -c release --show-bin-path)/xlopt" <<'PY'
+          import json, pathlib, subprocess, sys
+
+          xlopt = sys.argv[1]
+          accepted = {"supported", "analysisOnly", "packageOnly"}
+
+          def normalized(node):
+              # The CLI hashes addresses with a new random key on each run (ADR-0007): their values are not compared.
+              if isinstance(node, dict):
+                  if node.get("sensitivity") == "address":
+                      return {**node, "value": "<hashed>"}
+                  return {key: normalized(value) for key, value in node.items() if key != "xloptVersion"}
+              if isinstance(node, list):
+                  return [normalized(item) for item in node]
+              return node
+
+          def without_topics(report):
+              # The goldens hold the report without the topic of a finding, which only the CLI and the app add.
+              findings = report["findings"] + [one for module in report["modules"] for one in module.get("findings", [])]
+              topics = [(finding["severity"], finding.pop("topic", None)) for finding in findings]
+              return all(topic for severity, topic in topics if severity != "info")
+
+          checked, failed = 0, []
+          for golden in sorted(pathlib.Path("Tests/Fixtures/Report/full").glob("*/*.json")):
+              fixture = pathlib.Path("Tests/Fixtures") / golden.parent.name / golden.name.removesuffix(".json")
+              run = subprocess.run([xlopt, "analyze", str(fixture), "--format", "json"], capture_output=True, timeout=120)
+              try:
+                  report = json.loads(run.stdout)
+              except ValueError:
+                  failed.append(f"{fixture}: exit {run.returncode}, no JSON")
+                  continue
+              expected_exit = 0 if report["summary"]["verdict"] in accepted else 2
+              if run.returncode != expected_exit:
+                  failed.append(f"{fixture}: exit {run.returncode}, expected {expected_exit}")
+              if not without_topics(report):
+                  failed.append(f"{fixture}: a problem without a topic")
+              if normalized(report) != normalized(json.load(golden.open())):
+                  failed.append(f"{fixture}: the report differs from {golden}")
+              for lang in ("ru", "en"):
+                  md = subprocess.run([xlopt, "analyze", str(fixture), "--lang", lang], capture_output=True, timeout=120)
+                  if md.returncode != run.returncode or not md.stdout.strip():
+                      failed.append(f"{fixture}: Markdown {lang}, exit {md.returncode}")
+              checked += 1
+          print(f"checked {checked} fixtures, {len(failed)} failed")
+          print("\n".join(failed))
+          sys.exit(1 if failed or checked < 100 else 0)
+          PY
       - name: Test
-        run: swift test --filter "XLPackageTests|XLCoreTests"
+        # the reports of the step before may differ and the tests still tell why; not after a failed build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          swift test $BUILD_FLAGS --skip-build --filter "XLPackageTests|XLCoreTests|XLModulesTests|XLReportTests|XLoptTests" \
+            --skip "$MACOS_ONLY_TESTS"
         env:
           XLOPT_TIME_SCALE: "4"
 

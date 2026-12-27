@@ -529,7 +529,7 @@ enum StyleMacroText {
                     guard let found = project.mentionedInForms(keys, fold: fold) else { throw CancellationError() }
                     for (key, isFound) in found.enumerated() where isFound { inBinary[key] = true }
                 case .unreadable(.cancelled): throw CancellationError()
-                case .unreadable(.io): throw PartReadError.io(errno: EIO)
+                case .unreadable(.io): throw PartReadError.io(errno: POSIXErrorCode.EIO.rawValue)
                 case .unreadable: unreadable.insert(part)
                 }
             case .sheet:

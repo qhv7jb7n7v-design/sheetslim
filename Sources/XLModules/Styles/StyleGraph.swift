@@ -817,7 +817,9 @@ private final class StyleListsPass: XMLTagHandler {
 
     /// Or may do so: the word is somewhere in the tag.
     private static func declaresNamespace(_ tag: UnsafeBufferPointer<UInt8>) -> Bool {
-        memmem(tag.baseAddress, tag.count, "xmlns", 5) != nil
+        // glibc takes no missing address, Darwin does; without bytes there is no word
+        guard let bytes = tag.baseAddress else { return false }
+        return memmem(bytes, tag.count, "xmlns", 5) != nil
     }
 
     private func add(_ item: StyleElement, to list: WritableKeyPath<StyleLists, StyleItems>) {

@@ -1,8 +1,15 @@
-import Darwin
 import Foundation
 import Testing
 
 @testable import XLModules
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // Design 1.6 T6: rules of the reference scan that no fixture shows, limits, and no network.
 
@@ -210,10 +217,17 @@ private let transform = "<a:xfrm><a:ext cx=\"914400\" cy=\"457200\"/></a:xfrm>"
     }
 
     @Test func externalTargetsAreNeverOpened() async throws {
-        let listener = socket(AF_INET, SOCK_STREAM, 0)
+        #if canImport(Glibc)
+            let type = Int32(SOCK_STREAM.rawValue)
+        #else
+            let type = SOCK_STREAM
+        #endif
+        let listener = socket(AF_INET, type, 0)
         defer { close(listener) }
         var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        #if canImport(Darwin)
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        #endif
         address.sin_family = sa_family_t(AF_INET)
         address.sin_addr.s_addr = inet_addr("127.0.0.1")
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)

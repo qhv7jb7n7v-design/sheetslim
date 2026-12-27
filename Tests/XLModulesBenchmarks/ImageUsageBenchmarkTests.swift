@@ -1,8 +1,15 @@
-import Darwin
 import Foundation
 import Testing
 
 @testable import XLModules
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // Design 1.6 §6.1: the reference scan alone over one large part, in release:
 // XLOPT_BENCH_FILE=<path> XLOPT_BENCH_PART=/xl/worksheets/sheet13.xml Tools/test.sh -c release --filter ImageUsage
@@ -14,6 +21,18 @@ private let benchPart = ProcessInfo.processInfo.environment["XLOPT_BENCH_PART"]
 private struct QuietLog: CoreLog {
     func debug(_ message: @autoclosure () -> String) {}
     func warning(_ message: @autoclosure () -> String) {}
+}
+
+private func peakMegabytes() -> Int {
+    var usage = rusage()
+    #if canImport(Darwin)
+        getrusage(RUSAGE_SELF, &usage)
+        return usage.ru_maxrss >> 20
+    #else
+        // in kilobytes
+        getrusage(__rusage_who_t(RUSAGE_SELF.rawValue), &usage)
+        return usage.ru_maxrss >> 10
+    #endif
 }
 
 @Suite struct ImageUsageBenchmarkTests {
@@ -34,8 +53,6 @@ private struct QuietLog: CoreLog {
             package.stream(part), vocabulary: ImageUsageScanner.vocabulary, limits: context.limits, handler: handler)
         let elapsed = clock.now - start
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-        var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
-        print("scan: \(Double(size) / 1e6 / seconds) MB/s, \(seconds) s, peak RSS \(usage.ru_maxrss >> 20) MB")
+        print("scan: \(Double(size) / 1e6 / seconds) MB/s, \(seconds) s, peak RSS \(peakMegabytes()) MB")
     }
 }

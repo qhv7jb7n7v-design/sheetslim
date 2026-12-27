@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import Synchronization
 import Testing
@@ -6,6 +5,14 @@ import XLPackage
 import XLReport
 
 @testable import xlopt
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 // `xlopt optimize` (design 2.2, section 7, T15): options, every exit code, the target rules, the dry run that
 // writes nothing, the JSON that is the same twice, and the words of the report in both languages.
@@ -135,7 +142,9 @@ private func copy(_ path: String, to folder: URL, as name: String = "source.xlsx
     }
 
     /// A folder that takes no report is told of before the work, so there is no copy without a report.
-    @Test func aClosedFolderForTheReportIsRefusedBeforeTheWork() async throws {
+    /// Not for root, whom no folder is closed to: the container of the Linux job runs as root.
+    @Test(.enabled(if: geteuid() != 0, "root writes into any folder"))
+    func aClosedFolderForTheReportIsRefusedBeforeTheWork() async throws {
         try await withFolder { folder in
             let closed = folder.appending(path: "closed")
             try FileManager.default.createDirectory(at: closed, withIntermediateDirectories: false)
