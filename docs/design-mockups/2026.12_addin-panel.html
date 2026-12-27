@@ -47,15 +47,30 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 details > summary { cursor: pointer; color: var(--accent); padding: 4px 0; min-height: 28px; }
 details > .in { display: grid; gap: 10px; padding: 6px 0 2px; }
 .item { display: grid; gap: 2px; }
-.item b, .problem summary b { font-weight: 600; }
+.item b { font-weight: 600; }
 .pair { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; }
 .pair > :last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.problem { background: var(--card); border-radius: 7px; padding: 7px 11px; }
-.problem > summary { color: var(--text); }
 .place { display: flex; gap: 8px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
 .place > span { min-width: 0; }
 .said { font-size: 0.8125rem; }
 .said.bad { color: var(--bad); }
+.find > summary { color: var(--text); padding: 7px 0; }
+.find > .in { padding-bottom: 12px; }
+.find { border-top: 1px solid var(--line); }
+.find > summary .n { float: right; padding-left: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.group { display: grid; }
+.group h4 { padding-bottom: 5px; }
+.q { background: var(--card); border-radius: 7px; padding: 9px 11px; display: grid; gap: 7px; }
+.q label { display: flex; gap: 9px; cursor: pointer; }
+.q input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+
+.q > p { margin-left: 27px; }
+.q b { display: block; font-weight: 600; }
+.q .no { color: var(--bad); font-weight: 600; }
+.q .btn, .group .btn { justify-self: start; margin-left: 27px; }
+.group .btn { margin-left: 0; }
+ul { padding-left: 1.35em; display: grid; gap: 7px; }
+.btn:disabled, .btn.primary:disabled { background: transparent; border-color: var(--line); color: var(--dim); cursor: default; }
 ol { padding-left: 1.35em; display: grid; gap: 7px; }
 .foot { background: var(--bar); border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; position: sticky; bottom: 0; }
 .nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
@@ -87,90 +102,140 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "ui.simple.next": ["Далее", "Next"],
 "ui.simple.back": ["Назад", "Back"],
 "ui.simple.step.spoken": ["Шаг %1 из %2: %3", "Step %1 of %2: %3"],
-"ui.simple.step.found": ["Что нашли", "Findings"],
-"ui.simple.compact.title": ["Эта книга уже компактная", "This workbook is already compact"],
-"ui.simple.compact.text": ["Лишнего в ней не нашлось. Сохранять копию незачем.", "Nothing unneeded was found. There is no reason to save a copy."],
-"ui.simple.q.faster": ["Excel будет быстрее сохранять книгу.", "Excel will save the workbook faster."],
 "ui.optimize.progress.cancel": ["Отменить", "Cancel"],
-"ui.optimize.op.pkg001.title": ["Сжать файл плотнее", "Pack the file more tightly"],
-"ui.simple.cleaned.cells": ["Пустые ячейки за данными", "Empty cells after the data"],
-"ui.simple.cleaned.styles": ["Стили ячеек", "Cell styles"],
+"ui.simple.q.faster": ["Excel будет быстрее сохранять книгу.", "Excel will save the workbook faster."],
 "ui.simple.cleaned.names": ["Имена", "Names"],
-"ui.simple.cleaned.printer": ["Настройки принтера на листах", "Printer settings on sheets"],
+"ui.simple.cleaned.styles": ["Стили ячеек", "Cell styles"],
 "ui.simple.cleaned.rows": ["Пустые строки с форматом", "Empty rows with a format"],
-"panel.step.problems": ["Проблемы", "Problems"],
-"panel.step.next": ["Что дальше", "What next"],
-"panel.start.title": ["Проверим эту книгу", "Let us check this workbook"],
-"panel.start.text": ["Покажем, что в ней лишнего и что стоит исправить.", "We will show what it does not need and what is worth correcting."],
-"panel.start.safe": ["Панель не меняет книгу и никуда её не отправляет.", "The panel does not change the workbook or send it anywhere."],
-"panel.start.copyMac": ["Уменьшенную копию делает программа SheetSlim для Mac. В конце покажем, как её получить.", "The smaller copy is made by the SheetSlim app for Mac. At the end we show how to get it."],
-"panel.start.copyOther": ["Уменьшенную копию панель не делает. Для неё нужна программа SheetSlim, а она пока есть только для Mac.", "The panel does not make a smaller copy. That takes the SheetSlim app, which so far exists only for Mac."],
+"ui.simple.cleaned.spoken": ["%1: было %2, стало %3, убрано %4", "%1: %2 before, %3 now, %4 removed"],
+"ui.simple.q.names.title": ["Убрать неиспользуемые имена: %1", "Remove unused names: %1"],
+"ui.simple.q.names.text": ["Это названия ячеек, которыми сама книга не пользуется. Не отмечайте, если на них ссылается другая книга, документ Word или запрос: там появится ошибка.", "These are cell names that the workbook itself does not use. Leave this off if another workbook, a Word document or a query refers to them: it will show an error."],
+"ui.simple.q.names.fixes": ["Это уберёт причину, по которой Excel может не открыть книгу.", "This removes the reason why Excel may not open the workbook."],
+"ui.simple.q.names.macros": ["Макрос, который собирает такое имя из частей, может перестать работать.", "A macro that puts such a name together from pieces may stop working."],
+"ui.simple.q.plainNames.title": ["Убрать неиспользуемые имена, которые ещё работают: %1", "Remove unused names that still work: %1"],
+"ui.simple.q.plainNames.text": ["Сама книга ими не пользуется: часто они приходят вместе с листами из старых книг. Не отмечайте, если пользуетесь этими именами сами или на них ссылается другая книга, документ Word или запрос. В скрытых именах могут храниться настройки надстроек.", "The workbook itself does not use them; often they came with sheets copied from old workbooks. Leave this off if you use these names yourself, or if another workbook, a Word document or a query refers to them. Hidden names may keep the settings of add-ins."],
+"ui.simple.q.macros.styles": ["Уберём стили, которыми книга не пользуется: макрос, который обращается к такому стилю по имени, остановится с ошибкой.", "We will remove styles that the workbook does not use: a macro that refers to one of them by name will stop with an error."],
+"ui.optimize.op.pkg001.title": ["Сжать файл плотнее", "Pack the file more tightly"],
+"ui.optimize.op.meta001PrinterSettings.title": ["Сбросить настройки принтера", "Reset printer settings"],
+"ui.optimize.op.range003.title": ["Объединить одинаковые правила условного форматирования", "Merge identical conditional formatting rules"],
+"ui.optimize.op.style002.title": ["Объединить одинаковые стили ячеек", "Merge identical cell styles"],
+"panel.step.health": ["Здоровье", "Health"],
+"panel.step.choose": ["Что вылечить", "What to clean up"],
+"panel.step.result": ["Результат", "Result"],
+"panel.check": ["Проверить книгу", "Check the Workbook"],
+"panel.again": ["Проверить заново", "Check Again"],
+"panel.retry": ["Попробовать ещё раз", "Try Again"],
+"panel.stopped": ["Проверка остановлена.", "The check was stopped."],
+"panel.start.title": ["Проверим здоровье книги", "Let us check the health of this workbook"],
+"panel.start.text": ["Покажем, что в ней лишнего и что сломано. Лишнее предложим вылечить прямо здесь.", "We will show what it does not need and what is broken. What it does not need can be cleaned up right here."],
+"panel.start.safe": ["Проверка ничего не меняет, а книга никуда не отправляется.", "The check changes nothing, and the workbook is not sent anywhere."],
 "panel.start.unsaved": ["Книга ещё не сохранена. Проверим то, что сейчас открыто.", "The workbook has not been saved yet. We will check what is open now."],
 "panel.start.edits": ["Правки, которые вы ещё не сохранили, тоже проверим.", "Changes you have not saved yet are checked too."],
 "panel.start.more": ["Что происходит с книгой", "What happens to the workbook"],
 "panel.start.moreText": ["Excel передаёт её панели, и проверка идёт на этом компьютере. Сама панель загружается из интернета: с сайта SheetSlim и с сервера Microsoft.", "Excel hands it to the panel, and the check runs on this computer. The panel itself is loaded from the internet: from the SheetSlim site and a Microsoft server."],
-"panel.check": ["Проверить книгу", "Check the Workbook"],
-"panel.again": ["Проверить заново", "Check Again"],
-"panel.stopped": ["Проверка остановлена.", "The check was stopped."],
+"panel.start.interrupted": ["В прошлый раз панель закрыли во время лечения. Если это та самая книга, проверьте её, прежде чем сохранять: увидите, что осталось.", "Last time the panel was closed during a clean-up. If this is that workbook, check it before you save it: you will see what is left."],
 "panel.progress.reading": ["Excel передаёт книгу…", "Excel is handing over the workbook…"],
-"panel.progress.looking": ["Смотрим, что занимает место…", "Looking at what takes up space…"],
+"panel.progress.looking": ["Смотрим, что в ней лишнего…", "Looking for what it does not need…"],
 "panel.progress.note": ["Большая книга может занять около минуты.", "A large workbook may take about a minute."],
-"panel.found.title": ["Книга может быть меньше", "This workbook could be smaller"],
-"panel.found.titleFaster": ["Книга может сохраняться быстрее", "This workbook could save faster"],
-"panel.found.sizes": ["%1 → ≈ %2", "%1 → ≈ %2"],
-"panel.found.less": ["меньше примерно на %1 (%2)", "smaller by about %1 (%2)"],
-"panel.found.sizesSpoken": ["Размер: было %1, стало бы примерно %2, меньше примерно на %3, %4.", "Size: %1 before, about %2 after, smaller by about %3, %4."],
-"panel.found.permitted": ["С вашего разрешения можно убрать ещё до ≈ %1.", "With your permission, up to ≈ %1 more can be removed."],
-"panel.found.onlyPermitted": ["Можно убрать до ≈ %1, но только с вашего разрешения.", "Up to ≈ %1 can be removed, but only with your permission."],
-"panel.found.noPermissions": ["Всё это убирается без вопросов.", "All of this can go without asking you anything."],
-"panel.found.whySize": ["В Finder другой размер?", "A different size in Finder?"],
-"panel.found.whySizeOther": ["В Проводнике другой размер?", "A different size in File Explorer?"],
-"panel.found.whySizeText": ["Так и бывает. Excel передаёт панели не сам файл, а записывает книгу заново. Такая запись может быть заметно больше или меньше файла на диске. Поэтому и экономия здесь примерная.", "That happens. Excel does not hand over the file itself: it writes the workbook anew for the panel. The result can be noticeably larger or smaller than the file on disk. So the saving here is approximate too."],
-"panel.found.what": ["Что можно убрать", "What can be removed"],
-"panel.found.whatFree": ["Без вопросов", "Without asking"],
-"panel.found.whatAsked": ["Только с вашего разрешения", "Only with your permission"],
-"panel.found.change": ["%1 → %2", "%1 → %2"],
-"panel.found.removed": ["(−%1)", "(−%1)"],
-"panel.found.changeSpoken": ["%1: было %2, стало бы %3, убрать можно %4.", "%1: %2 before, %3 after, %4 can be removed."],
-"panel.found.count": ["%1: %2", "%1: %2"],
-"panel.found.problems": ["Проблемы: %1. Покажем на следующем шаге.", "Problems: %1. We show them at the next step."],
-"panel.found.noProblems": ["Проблем мы не нашли.", "We found no problems."],
+"panel.health.title": ["Есть что подлечить", "There is something to clean up"],
+"panel.health.text": ["Нажмите на строку, чтобы узнать подробности.", "Click a line to learn more."],
+"panel.health.good": ["Книга здорова", "The workbook is healthy"],
+"panel.health.goodText": ["Лишнего и сломанного мы не нашли. Спрашивать вас не о чем.", "We found nothing unneeded and nothing broken. There is nothing to ask you about."],
+"panel.health.look": ["Лечить нечего, но есть что посмотреть", "Nothing to clean up, but something to look at"],
+"panel.health.lookText": ["То, что ниже, исправить можете только вы.", "Only you can correct what is below."],
+"panel.health.program": ["Здесь лечить нечего", "Nothing to clean up here"],
+"panel.health.programText": ["Но программа SheetSlim может сделать книгу меньше.", "But the SheetSlim app can make the workbook smaller."],
+"panel.health.here": ["Вылечим здесь", "We can clean up here"],
+"panel.health.you": ["Исправить можете только вы", "Only you can correct this"],
+"panel.health.app": ["Сделает программа SheetSlim", "The SheetSlim app does this"],
+"panel.health.names": ["Имена, которыми книга не пользуется", "Names the workbook does not use"],
+"panel.health.namesText": ["Это названия ячеек. Всего их %1, нужны %2. Лишние копируются вместе с листами в другие книги.", "These are names of cells. There are %1, and %2 are needed. The others go along when sheets are copied to other workbooks."],
+"panel.health.styles": ["Стили ячеек, которыми книга не пользуется", "Cell styles the workbook does not use"],
+"panel.health.stylesText": ["Всего стилей %1, нужны %2. Чем больше лишних, тем дольше Excel сохраняет книгу.", "There are %1 styles, and %2 are needed. The more unneeded ones, the longer Excel takes to save the workbook."],
+"panel.health.rows": ["Пустые строки с форматом", "Empty rows with a format"],
+"panel.health.rowsText": ["Они ниже данных, и в них ничего не видно. Строки с заливкой и рамками сюда не входят.", "They are below the data and show nothing. Rows with a fill or borders are not among them."],
+"panel.health.links": ["Связи с другими книгами", "Links to other workbooks"],
+"panel.health.linksText": ["Формулы берут из них данные. Если эти книги на месте, лечить ничего не нужно. Если нет, формулы показывают последние сохранённые значения.", "Formulas take data from them. If those workbooks are in place, nothing needs cleaning up. If not, the formulas show the last saved values."],
+"panel.health.linkCount": ["%1 – формул: %2", "%1: formulas %2"],
+"panel.health.appText": ["Для этого нужна уменьшенная копия файла, а панель её не делает.", "This takes a smaller copy of the file, and the panel does not make one."],
+"panel.health.appMac": ["Сохраните книгу и откройте файл в SheetSlim: программа бесплатная, нужен Mac с процессором Apple и macOS 15 или новее.", "Save the workbook and open the file in SheetSlim: the app is free and needs a Mac with an Apple chip and macOS 15 or later."],
+"panel.health.appOther": ["Программа бесплатная, но пока есть только для Mac.", "The app is free, but so far it exists only for Mac."],
+"panel.page": ["Страница SheetSlim", "SheetSlim Page"],
+"panel.page.failed": ["Браузер не открылся. Адрес страницы: %1", "The browser did not open. The address of the page: %1"],
 "panel.found.partial": ["Не удалось проверить: %1. Об этом мы ничего не знаем.", "We could not check: %1. We know nothing about that."],
 "panel.found.time": ["Проверено в %1. Если после этого вы меняли книгу, проверьте её заново.", "Checked at %1. If you have changed the workbook since, check it again."],
 "panel.opening.title": ["В следующий раз Excel может не открыть эту книгу", "Excel may not open this workbook next time"],
-"panel.opening.text": ["Сейчас она открыта, но в ней есть то, из-за чего Excel иногда не открывает файлы. Пока причина не исправлена, не заменяйте прежний файл: сохраняйте книгу под другим именем.", "It is open now, but it holds something that sometimes keeps Excel from opening a file. Until that is corrected, do not replace the earlier file: save the workbook under another name."],
-"panel.problems.title": ["Что стоит исправить: %1", "Worth correcting: %1"],
-"panel.problems.hint": ["Нажмите на строку, чтобы увидеть места и совет.", "Click a line to see the places and the advice."],
+"panel.opening.names": ["Сейчас она открыта, но в ней есть имена, из-за которых Excel может не открыть файл. На следующем шаге их можно убрать.", "It is open now, but it holds names that may keep Excel from opening the file. You can remove them at the next step."],
+"panel.opening.other": ["Сейчас она открыта, но в ней есть то, из-за чего Excel иногда не открывает файлы. Пока причина не исправлена, не заменяйте прежний файл: сохраняйте книгу под другим именем.", "It is open now, but it holds something that sometimes keeps Excel from opening a file. Until that is corrected, do not replace the earlier file: save the workbook under another name."],
 "panel.problems.place": ["%1, %2", "%1, %2"],
 "panel.problems.show": ["Показать в книге", "Show in Workbook"],
 "panel.problems.showSpoken": ["Показать в книге: лист %1, %2", "Show in Workbook: sheet %1, %2"],
 "panel.problems.more": ["Ещё мест: %1", "More places: %1"],
-"panel.problems.fixed": ["В копии это может исправить SheetSlim.", "SheetSlim can correct this in the copy."],
-"panel.problems.adviceNames": ["Если этими именами ничто не пользуется, удалите их: «Формулы» → «Диспетчер имён». Имена: %1.", "If nothing uses these names, delete them: Formulas, Name Manager. Names: %1."],
 "panel.show.done": ["Показали: лист «%1», %2.", "Shown: sheet “%1”, %2."],
 "panel.show.hidden": ["Лист «%1» скрыт. Сделайте его видимым и нажмите ещё раз.", "The sheet “%1” is hidden. Unhide it in Excel and click again."],
 "panel.show.gone": ["Листа «%1» в книге уже нет. Проверьте книгу заново.", "The sheet “%1” is no longer in the workbook. Check the workbook again."],
 "panel.show.busy": ["Excel занят. Закончите ввод в ячейке и нажмите ещё раз.", "Excel is busy. Finish typing in the cell and click again."],
-"panel.mac.title": ["Копию сделает SheetSlim", "SheetSlim makes the copy"],
-"panel.mac.step1": ["Сохраните книгу в Excel: программа берёт файл с диска.", "Save the workbook in Excel: the app takes the file from the disk."],
-"panel.mac.step2": ["Откройте SheetSlim и перетащите файл в окно.", "Open SheetSlim and drag the file into its window."],
-"panel.mac.step3": ["Ответьте на вопросы и сохраните копию.", "Answer the questions and save the copy."],
-"panel.mac.promise": ["Значения, формулы и вид листов останутся прежними. SheetSlim проверит это и при любом отличии копию не сохранит. Ваш файл не изменится.", "Values, formulas and the look of the sheets stay the same. SheetSlim checks this and saves no copy if anything differs. Your file does not change."],
-"panel.mac.step3plain": ["Сохраните копию. Вопросов, скорее всего, не будет.", "Save the copy. The app will most likely have no questions."],
-"panel.mac.repair": ["Первым делом SheetSlim предложит убрать то, из-за чего книга может не открыться.", "First of all SheetSlim offers to remove what may keep the workbook from opening."],
-"panel.mac.promiseRepair": ["В копии изменится только то, на что вы согласитесь. SheetSlim проверит это и при любом другом отличии копию не сохранит. Ваш файл не изменится.", "Only what you agree to changes in the copy. SheetSlim checks this and saves no copy if anything else differs. Your file does not change."],
-"panel.mac.asks": ["О чём может спросить программа: %1", "What the app may ask about: %1"],
-"panel.mac.get": ["Нет программы? Она бесплатная. Нужен Mac с процессором Apple (M1 или новее) и macOS 15 или новее.", "No app yet? It is free. It needs a Mac with an Apple chip (M1 or later) and macOS 15 or later."],
-"panel.mac.download": ["Скачать SheetSlim", "Get SheetSlim"],
-"panel.page.note": ["Страница откроется в браузере.", "The page opens in your browser."],
-"panel.page.failed": ["Браузер не открылся. Адрес страницы: %1", "The browser did not open. The address of the page: %1"],
-"panel.other.title": ["Здесь копию не сделать", "The copy cannot be made here"],
-"panel.other.text": ["Уменьшенную копию делает программа SheetSlim, а она пока есть только для Mac. Версии для Windows нет.", "The smaller copy is made by the SheetSlim app, which so far exists only for Mac. There is no version for Windows."],
-"panel.other.can": ["Что можно сделать сейчас", "What you can do now"],
-"panel.other.problems": ["Исправить проблемы самому: «Показать в книге» на прошлом шаге ведёт к нужной ячейке.", "Correct the problems yourself: “Show in Workbook” at the previous step leads to the cell."],
-"panel.other.excel": ["Убрать пустые ячейки средствами Excel: «Рецензирование» → «Проверить производительность». Эта команда меняет саму книгу и может убрать цвет пустых ячеек, поэтому сначала сохраните копию файла. Она есть не во всех версиях.", "Remove empty cells with Excel itself: Review, Check Performance. This command changes the workbook itself and may remove the color of empty cells, so save a copy of the file first. Not every version has it."],
-"panel.other.mac": ["Если у вас есть и Mac, откройте этот файл в SheetSlim там: программа бесплатная.", "If you also have a Mac, open this file in SheetSlim there: the app is free."],
-"panel.other.page": ["Страница SheetSlim", "SheetSlim Page"],
+"panel.choose.title": ["Что вылечить?", "What shall we clean up?"],
+"panel.choose.hint": ["Отметьте то, с чем согласны. Значения, формулы и вид листов останутся прежними.", "Tick what you agree with. Values, formulas and the look of the sheets stay the same."],
+"panel.choose.hintLinks": ["Отметьте то, с чем согласны. Формулы изменит только разрыв связей.", "Tick what you agree with. Only breaking the links changes formulas."],
+"panel.choose.dirty": ["В книге есть несохранённые правки. Сохраните их сейчас (%1): если понадобится закрыть книгу без сохранения, они не пропадут.", "The workbook has unsaved changes. Save them now (%1): if you need to close the workbook without saving, they will not be lost."],
+"panel.choose.undo": ["Можно вернуть: %1.", "Can be undone: %1."],
+"panel.choose.rows": ["Сбросить формат пустых строк ниже данных: %1", "Reset the format of empty rows below the data: %1"],
+"panel.choose.rowsText": ["Не отмечайте, если будете дописывать данные ниже: формат там придётся задать заново, а 00123 может превратиться в 123.", "Leave this off if you will add data below: you will have to set the format there again, and 00123 may turn into 123."],
+"panel.choose.styles": ["Убрать стили ячеек, которыми книга не пользуется: %1", "Remove cell styles the workbook does not use: %1"],
+"panel.choose.stylesText": ["%1 стили не возвращает. Всё, что вы делали в книге до лечения, отменить тоже уже не получится. Сначала сохраните копию книги.", "%1 does not bring styles back. What you did in the workbook before the clean-up can no longer be undone either. Save a copy of the workbook first."],
+"panel.choose.copy": ["Сохранить копию…", "Save a Copy…"],
+"panel.choose.copySaid": ["Excel откроет окно сохранения. Проверьте, что копия появилась: панель этого не видит.", "Excel opens a save window. Make sure the copy is there: the panel cannot see it."],
+"panel.choose.copyByHand": ["Копию сделайте в Excel: «Файл» → «Сохранить как», а потом снова откройте эту книгу.", "Make the copy in Excel: File, Save As, and then open this workbook again."],
+"panel.choose.links": ["Разорвать связи с другими книгами: %1", "Break the links to other workbooks: %1"],
+"panel.choose.linksText": ["Вместо формул останутся их последние значения, и обновляться они больше не будут. Excel спросит об этом ещё раз сам.", "The last values stay in place of the formulas and are no longer updated. Excel will ask about this once more itself."],
+"panel.choose.never": ["Вернуть нельзя.", "Cannot be undone."],
+"panel.choose.none": ["Отметьте хотя бы одну строку.", "Tick at least one line."],
+"panel.choose.canUndo": ["Всё отмеченное можно будет вернуть: %1.", "Everything you ticked can be undone: %1."],
+"panel.choose.cannotUndo": ["Стили и прежние ваши правки отменить будет нельзя.", "The styles and your earlier changes can no longer be undone."],
+"panel.choose.linksNoUndo": ["Связи вернуть будет нельзя.", "The links cannot be brought back."],
+"panel.heal": ["Вылечить", "Clean Up"],
+"panel.healing.title": ["Лечим книгу…", "Cleaning up the workbook…"],
+"panel.healing.styles": ["Стили: %1 из %2", "Styles: %1 of %2"],
+"panel.healing.comparing": ["Сверяем с тем, что было…", "Comparing with what there was…"],
+"panel.healing.note": ["Не закрывайте панель и не правьте книгу. Обычно это занимает меньше минуты.", "Do not close the panel or edit the workbook. It usually takes less than a minute."],
+"panel.healing.closed": ["Если панель закроется, часть лишнего будет уже убрана, а остальное останется. Откройте её снова и проверьте книгу.", "If the panel closes, some of what is not needed will be gone and the rest will stay. Open the panel again and check the workbook."],
+"panel.healing.stop": ["Остановить", "Stop"],
+"panel.result.title": ["Лечение закончено", "The clean-up is done"],
+"panel.result.change": ["%1 → %2", "%1 → %2"],
+"panel.result.removed": ["(−%1)", "(−%1)"],
+"panel.result.size": ["Размер книги", "Size of the workbook"],
+"panel.found.whySize": ["В Finder другой размер?", "A different size in Finder?"],
+"panel.found.whySizeOther": ["В Проводнике другой размер?", "A different size in File Explorer?"],
+"panel.result.whySizeText": ["Так и бывает. Оба размера – от Excel: он записывал книгу для панели до лечения и после. Файл на диске может быть заметно больше или меньше.", "That happens. Both sizes come from Excel: it wrote the workbook for the panel before the clean-up and after it. The file on disk can be noticeably larger or smaller."],
+"panel.result.same": ["Сверили значения, формулы и вид листов: всё как было.", "We compared the values, the formulas and the look of the sheets: all as before."],
+"panel.result.save": ["Книга ещё не сохранена. Посмотрите на главные листы и сохраните её: %1.", "The workbook is not saved yet. Look at the main sheets and save it: %1."],
+"panel.result.back": ["Как вернуть", "How to undo"],
+"panel.result.backUndo": ["%1: нажимайте %2, пока они не вернутся.", "%1: press %2 until they are back."],
+"panel.result.backClose": ["Всё сразу: закройте книгу, не сохраняя. Правки, которые вы не сохранили, тоже пропадут.", "Everything at once: close the workbook without saving. Changes you have not saved will be lost as well."],
+"panel.result.macros": ["Запустите главные макросы и сравните результат.", "Run the main macros and compare the results."],
+"panel.stopped.title": ["Лечение остановлено", "The clean-up was stopped"],
+"panel.stopped.text": ["Убрать успели вот что. Остальное на месте.", "This much was removed. The rest is still there."],
+"panel.half.title": ["Вылечена только часть", "Only a part was cleaned up"],
+"panel.half.text": ["Excel не дал закончить. Убрать успели вот что, остальное на месте.", "Excel did not let us finish. This much was removed, the rest is still there."],
+"panel.unchecked.title": ["Сверить не получилось", "We could not compare"],
+"panel.unchecked.text": ["Лишнее убрано, но сравнить книгу с тем, что было, панель не смогла. Посмотрите на листы сами. Если что-то не так, закройте книгу без сохранения.", "What was not needed is gone, but the panel could not compare the workbook with what there was. Look at the sheets yourself. If something is wrong, close the workbook without saving."],
+"panel.differs.title": ["Не сохраняйте эту книгу", "Do not save this workbook"],
+"panel.differs.text": ["После лечения изменилось то, что меняться не должно:", "After the clean-up, something changed that should not have:"],
+"panel.differs.do": ["Закройте книгу без сохранения и откройте снова: в файле всё по-прежнему. Правки, которые вы не сохранили, пропадут.", "Close the workbook without saving and open it again: the file is as it was. Changes you have not saved will be lost."],
+"panel.differs.report": ["Это ошибка панели, а не вашей книги. Напишите нам о ней, но саму книгу не присылайте.", "This is a fault of the panel, not of your workbook. Tell us about it, but do not send the workbook itself."],
+"panel.stop.autosave.title": ["Выключите автосохранение", "Turn AutoSave off"],
+"panel.stop.autosave.text": ["Иначе вылеченная книга сразу запишется в файл, и закрыть её без сохранения уже не выйдет. Переключатель – вверху окна Excel. После лечения включите его снова.", "Otherwise the cleaned up workbook is written to the file at once, and you can no longer close it without saving. The switch is at the top of the Excel window. Turn it on again after the clean-up."],
+"panel.stop.protected.title": ["Книга защищена", "The workbook is protected"],
+"panel.stop.protected.text": ["Пока защита включена, Excel может не дать её вылечить. Снимите защиту на вкладке «Рецензирование» и попробуйте ещё раз.", "While the protection is on, Excel may not let us clean it up. Remove the protection on the Review tab and try again."],
+"panel.stop.shared.title": ["Книгу сейчас правит кто-то ещё", "Someone else is editing this workbook"],
+"panel.stop.shared.text": ["Лечить её вместе нельзя: чужие правки помешали бы сверке. Попробуйте, когда останетесь в книге одни.", "It cannot be cleaned up together: the changes of others would get in the way of the comparison. Try when you are alone in the workbook."],
+"panel.stop.unsaved.title": ["Сначала сохраните книгу", "Save the workbook first"],
+"panel.stop.unsaved.text": ["Её ещё нет на диске. Если после лечения что-то не понравится, вернуться будет не к чему.", "It is not on the disk yet. If you do not like something after the clean-up, there will be nothing to go back to."],
+"panel.stop.changed.title": ["Книга изменилась после проверки", "The workbook has changed since the check"],
+"panel.stop.changed.text": ["Мы ничего не тронули и проверили её заново. Список теперь другой, поэтому отметки сняты.", "We touched nothing and checked it again. The list is different now, so the ticks are off."],
+"panel.stop.changed.go": ["Посмотреть новый список", "See the New List"],
+"panel.stop.same": ["В книге мы ничего не меняли.", "We changed nothing in the workbook."],
 "panel.no.format.title": ["Такую книгу панель не проверяет", "The panel does not check this workbook"],
 "panel.no.format.text": ["Панель проверяет книги .xlsx и .xlsm. Книгу %1 Excel передаёт ей в другом виде, и числа были бы не о вашем файле.", "The panel checks .xlsx and .xlsm workbooks. Excel hands over an %1 workbook in another form, so the figures would not be about your file."],
 "panel.no.format.advice": ["Сохраните книгу как .xlsx (если в ней есть макросы – как .xlsm) и проверьте новый файл.", "Save the workbook as .xlsx (as .xlsm if it has macros) and check the new file."],
@@ -180,13 +245,12 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 "panel.no.busy.title": ["Excel не передал книгу", "Excel did not hand over the workbook"],
 "panel.no.busy.text": ["Закончите ввод в ячейке, закройте открытые окна Excel с вопросами и попробуйте ещё раз.", "Finish typing in the cell, close any Excel dialogs and try again."],
 "panel.no.memory.title": ["Книга слишком большая для панели", "The workbook is too large for the panel"],
-"panel.no.memory.text": ["Панели не хватило памяти. С самой книгой ничего не случилось.", "The panel ran out of memory. Nothing happened to the workbook itself."],
+"panel.no.memory.text": ["Проверить её здесь не хватит памяти. С самой книгой ничего не случилось.", "There is not enough memory to check it here. Nothing happened to the workbook itself."],
 "panel.no.memory.mac": ["Откройте файл в программе SheetSlim: ей доступно больше памяти.", "Open the file in the SheetSlim app: it can use more memory."],
 "panel.no.unread.title": ["Не удалось проверить книгу", "The workbook could not be checked"],
 "panel.no.unread.text": ["Мы не смогли разобрать то, что передал Excel. С самой книгой ничего не случилось. Сохраните её и проверьте ещё раз.", "We could not make sense of what Excel handed over. Nothing happened to the workbook itself. Save it and check again."],
 "panel.no.old.title": ["Эта версия Excel не подходит", "This version of Excel will not do"],
-"panel.no.old.text": ["Панели нужны возможности, которых в ней нет. Обновите Excel и откройте панель снова.", "The panel needs features this version does not have. Update Excel and open the panel again."],
-"panel.retry": ["Попробовать ещё раз", "Try Again"]
+"panel.no.old.text": ["Панели нужны возможности, которых в ней нет. Обновите Excel и откройте панель снова.", "The panel needs features this version does not have. Update Excel and open the panel again."]
 }
 </script>
 <script>
@@ -194,6 +258,7 @@ ol { padding-left: 1.35em; display: grid; gap: 7px; }
 var T = JSON.parse(document.getElementById('texts').textContent);
 var S = { lang: 'ru', theme: 'light', os: 'mac', pick: 'walk' };
 var walk = 'start';
+var ticks = {}; /* names, plain, rows, styles, links */
 var PAGE = 'github.com/qhv7jb7n7v-design/sheetslim/releases';
 
 function t(key) {
@@ -204,273 +269,295 @@ function t(key) {
 function L(ru, en) { return S.lang === 'ru' ? ru : en; }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 function p(text, cls) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(text) + '</p>'; }
+function h4(key) { return '<h4>' + esc(t(key)) + '</h4>'; }
 function mb(n) { return L(String(n).replace('.', ',') + '\u00a0МБ', n + '\u00a0MB'); }
 function num(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, L('\u00a0', ',')); }
-function pct(n) { return L(n + '\u00a0%', n + '%'); }
+var mac = function () { return S.os === 'mac'; };
+var undo = function () { return mac() ? '⌘Z' : 'Ctrl+Z'; };
+var save = function () { return mac() ? '⌘S' : 'Ctrl+S'; };
 function btn(text, go, cls, spoken) {
   return '<button type="button" class="btn ' + (cls || '') + '" data-go="' + esc(go) + '"' +
     (spoken ? ' aria-label="' + esc(spoken) + '"' : '') + '>' + esc(text) + '</button>';
 }
-function details(title, inner, open) {
-  return '<details' + (open ? ' open' : '') + '><summary>' + esc(title) + '</summary><div class="in">' + inner + '</div></details>';
+function details(title, inner, open, cls, n) {
+  return '<details' + (cls ? ' class="' + cls + '"' : '') + (open ? ' open' : '') + '><summary>' +
+    (n == null ? '' : '<span class="n">' + esc(num(n)) + '</span>') + esc(title) + '</summary><div class="in">' + inner + '</div></details>';
 }
-var mac = function () { return S.os === 'mac'; };
-var bookName = function () { return L('Бюджет отдела.xlsx', 'Team budget.xlsx'); };
 
-/* steps: which of the three there are; now: which one is this */
+/* now: health, choose or result; without it there are no steps */
 function pane(o) {
-  var steps = '';
-  if (o.steps) {
-    var at = o.steps.indexOf(o.now);
-    var names = { found: t('ui.simple.step.found'), problems: t('panel.step.problems'), next: t('panel.step.next') };
-    steps = '<div class="steps"><div class="bars" aria-hidden="true">' + o.steps.map(function (_, i) {
+  var steps = '', all = ['health', 'choose', 'result'];
+  if (o.now) {
+    var at = all.indexOf(o.now);
+    steps = '<div class="steps"><div class="bars" aria-hidden="true">' + all.map(function (_, i) {
       return '<i class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"></i>';
-    }).join('') + '</div><p>' + esc(t('ui.simple.step.spoken', at + 1, o.steps.length, names[o.now])) + '</p></div>';
+    }).join('') + '</div><p>' + esc(t('ui.simple.step.spoken', at + 1, 3, t('panel.step.' + o.now))) + '</p></div>';
   }
-  var foot = (o.note ? p(o.note, 'dim') : '') + (o.nav ? '<div class="nav">' + o.nav + '</div>' : '');
-  return '<section class="pane" lang="' + S.lang + '" data-theme="' + S.theme + '"' + (o.screen ? ' data-screen="' + o.screen + '"' : '') + ' aria-label="SheetSlim">' +
+  var foot = (o.note ? '<p class="dim note" role="status">' + esc(o.note) + '</p>' : '') + (o.nav ? '<div class="nav">' + o.nav + '</div>' : '');
+  return '<section class="pane" lang="' + S.lang + '" data-theme="' + S.theme + '"' +
+    (o.screen ? ' data-screen="' + o.screen + '"' : '') + ' aria-label="SheetSlim">' +
     '<div class="head">SheetSlim</div>' + steps +
     '<div class="main"><h3 tabindex="-1">' + esc(o.title) + '</h3>' + o.body + '</div>' +
     (foot ? '<div class="foot">' + foot + '</div>' : '') + '</section>';
 }
+var again = function () { return btn(t('panel.again'), 'reading'); };
+var checked = function () { return t('panel.found.time', '14:32'); };
 
 function start(kind) {
   return pane({
     title: t('panel.start.title'),
-    body: '<p class="book">' + esc(kind === 'unsaved' ? L('Книга1', 'Book1') : bookName()) + '</p>' +
+    body: (kind === 'interrupted' ? p(t('panel.start.interrupted'), 'warn') : '') +
+      p(kind === 'unsaved' ? L('Книга1', 'Book1') : L('Бюджет отдела.xlsx', 'Team budget.xlsx'), 'book') +
       p(t('panel.start.text')) + p(t(kind === 'unsaved' ? 'panel.start.unsaved' : 'panel.start.edits')) +
-      p(t(mac() ? 'panel.start.copyMac' : 'panel.start.copyOther'), mac() ? '' : 'warn') +
       details(t('panel.start.more'), p(t('panel.start.moreText'))),
     note: (kind === 'stopped' ? t('panel.stopped') + ' ' : '') + t('panel.start.safe'),
     nav: btn(t('panel.check'), 'reading', 'primary')
   });
 }
+function bar(label, value) {
+  return '<div class="track" role="progressbar" aria-label="' + esc(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+    value + '"><i style="width:' + value + '%"></i></div>';
+}
 function progress(key) {
   return pane({
-    title: t(key),
-    body: '<div class="track" role="progressbar" aria-label="' + esc(t(key)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="45"><i></i></div>' +
-      p(t('panel.progress.note')),
+    title: t(key), body: bar(t(key), 45) + p(t('panel.progress.note')),
     note: t('panel.start.safe'), nav: btn(t('ui.optimize.progress.cancel'), 'stopped')
   });
 }
 
-function sizes(from, to, less, percent) {
-  return '<div><p class="sizes" aria-hidden="true">' + esc(t('panel.found.sizes', mb(from), mb(to))) + '</p>' +
-    '<p class="less" aria-hidden="true">' + esc(t('panel.found.less', mb(less), pct(percent))) + '</p>' +
-    '<p class="sr">' + esc(t('panel.found.sizesSpoken', mb(from), mb(to), mb(less), pct(percent))) + '</p></div>';
-}
-function whySize() { return details(t(mac() ? 'panel.found.whySize' : 'panel.found.whySizeOther'), p(t('panel.found.whySizeText'))); }
-function thing(key, figure, before, after, text) {
-  var name = t(key), change = '';
-  if (after != null) {
-    change = '<p aria-hidden="true">' + esc(t('panel.found.change', num(before), num(after))) +
-      ' <span class="gone">' + esc(t('panel.found.removed', num(before - after))) + '</span></p>' +
-      '<p class="sr">' + esc(t('panel.found.changeSpoken', name, num(before), num(after), num(before - after))) + '</p>';
-  } else if (before != null) { name = t('panel.found.count', name, num(before)); }
-  return '<div class="item"><div class="pair"><b>' + esc(name) + '</b><span>≈ ' + esc(mb(figure)) + '</span></div>' +
-    change + (text ? p(text) : '') + '</div>';
-}
-function free() {
-  return thing('ui.optimize.op.pkg001.title', 2.9) + thing('ui.simple.cleaned.cells', 1.6, 214300) +
-    thing('ui.simple.cleaned.styles', 0.2, 5210, 48, t('ui.simple.q.faster'));
-}
-function asked() {
-  return thing('ui.simple.cleaned.rows', 1.1, 18400) + thing('ui.simple.cleaned.printer', 0.2, 12) +
-    thing('ui.simple.cleaned.names', 0.1, 1284, 31);
-}
-function h4(key) { return '<h4>' + esc(t(key)) + '</h4>'; }
-var time = '14:32';
-var again = function () { return btn(t('panel.again'), 'reading'); };
-
-function found(kind) {
-  var hasProblems = kind !== 'clean' && kind !== 'faster', opening = kind === 'opening';
-  var steps = hasProblems ? ['found', 'problems', 'next'] : ['found', 'next'];
-  var next = btn(t('ui.simple.next'), hasProblems ? (opening ? 'openingProblems' : 'problems') : 'next', 'primary');
-  if (kind === 'faster') {
-    return pane({
-      steps: steps, now: 'found', title: t('panel.found.titleFaster'),
-      body: p(t('panel.found.onlyPermitted', mb(0.3))) + p(t('panel.found.noProblems')) + whySize() +
-        details(t('panel.found.what'), h4('panel.found.whatAsked') + thing('ui.simple.cleaned.styles', 0.3, 6120, 212), true),
-      note: t('panel.found.time', time), nav: again() + next
-    });
-  }
-  return pane({
-    steps: steps, now: 'found', title: t(opening ? 'panel.opening.title' : 'panel.found.title'),
-    body: (opening ? p(t('panel.opening.text'), 'warn') : '') + sizes(12.6, 7.9, 4.7, 37) +
-      p(kind === 'clean' ? t('panel.found.noPermissions') : t('panel.found.permitted', mb(1.4))) +
-      p(hasProblems ? t('panel.found.problems', opening ? 1 : 3) : t('panel.found.noProblems')) +
-      (kind === 'partial' ? p(t('panel.found.partial', L('имена', 'names')), 'warn') : '') +
-      details(t('panel.found.what'), h4('panel.found.whatFree') + free() +
-        (kind === 'clean' ? '' : h4('panel.found.whatAsked') + asked()), kind === 'open') + whySize(),
-    note: t('panel.found.time', time), nav: again() + next
-  });
-}
-function compact(withProblems) {
-  return pane({
-    steps: withProblems ? ['found', 'problems'] : null, now: 'found', title: t('ui.simple.compact.title'),
-    body: p(t('ui.simple.compact.text')) + p(withProblems ? t('panel.found.problems', 3) : t('panel.found.noProblems')),
-    note: t('panel.found.time', time),
-    nav: again() + (withProblems ? btn(t('ui.simple.next'), 'compactProblems', 'primary') : '')
-  });
-}
-
+/* Step 1 */
 function place(sheet, cells, go) {
   return '<div class="place"><span>' + esc(t('panel.problems.place', sheet, cells)) + '</span>' +
     btn(t('panel.problems.show'), go || 'show:' + sheet + ':' + cells, 'small', t('panel.problems.showSpoken', sheet, cells)) + '</div>';
 }
-function problem(title, why, advice, places, open, extra) {
-  return '<details class="problem"' + (open ? ' open' : '') + '><summary><b>' + esc(title) + '</b></summary><div class="in">' +
-    p(why) + p(advice) + (extra ? p(extra) : '') + places + '<p class="said" role="status"></p></div></details>';
+var said = '<p class="said" role="status"></p>';
+function group(key, rows) { return '<div class="group">' + h4(key) + rows + '</div>'; }
+function here(open, kind) {
+  var names = kind === 'opening' ? 2 : 1253;
+  return group('panel.health.here',
+    details(t('panel.health.names'), p(t('panel.health.namesText', num(kind === 'opening' ? 33 : 1284), 31)), open, 'find', names) +
+    (kind === 'opening' ? '' :
+      details(t('panel.health.styles'), p(t('panel.health.stylesText', num(5210), 48)), open, 'find', 5162) +
+      details(t('panel.health.rows'), p(t('panel.health.rowsText')), open, 'find', 18400)));
 }
-function problems(kind) {
-  var A = L('Итоги', 'Totals'), B = L('Справочник', 'Lookup'), C = L('План', 'Plan'), list, count = 3;
-  var refusal = kind === 'hidden' || kind === 'gone' || kind === 'busy';
-  if (kind === 'opening') {
-    count = 1;
-    list = problem(L('Имён со связью, которой нет в книге, – 2', 'Names with a link the workbook does not have: 2'),
-      L('Имя ссылается на связь с другой книгой, которой в файле нет.', 'A name refers to a link to another workbook that is not in the file.'),
-      t('panel.problems.adviceNames', L('Курс_старый, Ставка_2019', 'OldRate, Rate_2019')),
-      '', true, mac() ? t('panel.problems.fixed') : '');
-  } else {
-    list = problem(L('Формул с потерянной ссылкой (#ССЫЛКА!) – 4', 'Formulas with a lost reference (#REF!): 4'),
-      L('Ячейку, лист или столбец, на которые ссылалась формула, удалили. Даже если ошибки не видно, результат может быть неверным.', 'The cell, sheet or column the formula referred to was deleted. Even when no error is shown, the result may be wrong.'),
-      L('Прежнего адреса в файле нет: укажите ссылку заново или возьмите формулу из старой копии.', 'The old address is not in the file: enter the reference again, or take the formula from an older copy.'),
-      place(A, 'B7') + place(A, 'B9:B11'), !refusal) +
-      problem(L('Ячеек с ошибкой без формулы – 2', 'Cells with an error and no formula: 2'),
-        L('В ячейке осталась сама ошибка: формулу заменили её результатом, или это часть формулы массива.', 'The cell holds the error itself: a formula was replaced with its result, or the cell is part of an array formula.'),
-        L('Введите в эти ячейки верное значение или формулу.', 'Enter the right value or a formula in these cells.'),
-        place(B, 'D14:D15', 'hidden:' + B), refusal) +
-      problem(L('Формул, которые берут данные из других книг, – 18', 'Formulas that take data from other workbooks: 18'),
-        L('Если других книг нет на месте, формулы показывают последнее сохранённое значение.', 'When the other workbooks are not in place, the formulas show the last saved value.'),
-        L('Проверьте связи: «Данные» → «Изменить связи».', 'Check the links: Data, Edit Links.'),
-        place(C, 'C5:C16') + details(t('panel.problems.more', 2), place(C, 'F5:F8') + place(A, 'E3:E4')), false);
+function you(open, refusal) {
+  var A = L('Итоги', 'Totals'), B = L('Справочник', 'Lookup'), C = L('План', 'Plan');
+  return group('panel.health.you',
+    details(L('Формулы с потерянной ссылкой (#ССЫЛКА!)', 'Formulas with a lost reference (#REF!)'),
+      p(L('Ячейку, лист или столбец, на которые ссылалась формула, удалили. Даже если ошибки не видно, результат может быть неверным.', 'The cell, sheet or column the formula referred to was deleted. Even when no error is shown, the result may be wrong.')) +
+      p(L('Прежнего адреса в файле нет: укажите ссылку заново или возьмите формулу из старой копии.', 'The old address is not in the file: enter the reference again, or take the formula from an older copy.')) +
+      place(A, 'B7') + place(B, 'D14:D16', 'hidden:' + B) + said, open || refusal, 'find', 4) +
+    details(t('panel.health.links'), p(t('panel.health.linksText')) +
+      '<ul><li>' + esc(t('panel.health.linkCount', L('Курсы 2019.xlsx', 'Rates 2019.xlsx'), 12)) + '</li><li>' +
+      esc(t('panel.health.linkCount', L('План продаж.xlsx', 'Sales plan.xlsx'), 6)) + '</li></ul>' +
+      place(C, 'C5:C16') + details(t('panel.problems.more', 1), place(C, 'F5:F10')) + said, open, 'find', 2));
+}
+function app(open) {
+  return '<div class="group">' + details(t('panel.health.app'),
+    '<ul>' + ['pkg001', 'range003', 'style002', 'meta001PrinterSettings'].map(function (k) {
+      return '<li>' + esc(t('ui.optimize.op.' + k + '.title')) + '</li>';
+    }).join('') + '</ul>' + p(t('panel.health.appText')) + p(t(mac() ? 'panel.health.appMac' : 'panel.health.appOther')) +
+    btn(t('panel.page'), 'browser', 'small') + '<p class="said" role="status"></p>', open, 'find') + '</div>';
+}
+function health(kind) {
+  var open = kind === 'open', refusal = kind === 'hidden' || kind === 'gone' || kind === 'busy';
+  if (kind === 'good') {
+    return pane({ title: t('panel.health.good'), body: p(t('panel.health.goodText')), note: checked(), nav: again() });
   }
-  var isLast = kind === 'compact';
+  if (kind === 'program') {
+    return pane({ title: t('panel.health.program'), body: p(t('panel.health.programText')) + app(true), note: checked(), nav: again() });
+  }
+  if (kind === 'look') {
+    return pane({ title: t('panel.health.look'), body: p(t('panel.health.lookText')) + you(false) + app(false), note: checked(), nav: again() });
+  }
   return pane({
-    steps: isLast ? ['found', 'problems'] : ['found', 'problems', 'next'], now: 'problems', screen: 'problems-' + kind,
-    title: t('panel.problems.title', count),
-    body: (kind === 'opening' ? '' : p(t('panel.problems.hint'), 'dim')) + list,
-    note: t('panel.start.safe'),
-    nav: btn(t('ui.simple.back'), kind === 'opening' ? 'opening' : isLast ? 'compactWith' : 'found') +
-      (isLast ? again() : btn(t('ui.simple.next'), kind === 'opening' ? 'openingNext' : 'next', 'primary'))
+    now: 'health', screen: refusal ? 'health-' + kind : '',
+    title: t(kind === 'opening' ? 'panel.opening.title' : 'panel.health.title'),
+    body: (kind === 'opening' ? p(t('panel.opening.names'), 'warn') : '') +
+      (kind === 'partial' ? p(t('panel.found.partial', L('стили', 'styles')), 'warn') : '') +
+      p(t('panel.health.text'), 'dim') + here(open, kind) + you(open, refusal) + app(open || kind === 'app' || kind === 'noBrowser'),
+    note: kind === 'noBrowser' ? t('panel.page.failed', PAGE) : checked(),
+    nav: again() + btn(t('ui.simple.next'), kind === 'opening' ? 'chooseOpening' : 'choose', 'primary')
   });
 }
 
-function next(kind) {
-  var opening = kind === 'opening', steps = kind === 'clean' ? ['found', 'next'] : ['found', 'problems', 'next'];
-  var back = btn(t('ui.simple.back'), opening ? 'openingProblems' : kind === 'clean' ? 'clean' : 'problems');
-  if (mac()) {
-    return pane({
-      steps: steps, now: 'next', title: t('panel.mac.title'),
-      body: '<ol><li>' + ['1', '2', kind === 'clean' ? '3plain' : '3'].map(function (n) { return esc(t('panel.mac.step' + n)); }).join('</li><li>') + '</li></ol>' +
-        (opening ? p(t('panel.mac.repair')) : '') + p(t(opening ? 'panel.mac.promiseRepair' : 'panel.mac.promise')) +
-        (kind === 'clean' ? '' : details(t('panel.mac.asks', 3), ['rows', 'printer', 'names'].map(function (k) {
-          return p(t('ui.simple.cleaned.' + k));
-        }).join(''))) + p(t('panel.mac.get'), 'dim'),
-      note: kind === 'noBrowser' ? t('panel.page.failed', PAGE) : t('panel.page.note'),
-      nav: back + btn(t('panel.mac.download'), 'browser', 'primary')
-    });
+/* Step 2: the tick with the consequence in the same row is the consent */
+function question(id, title, words, never, on, extra) {
+  return '<div class="q"><label><input type="checkbox" data-tick="' + id + '"' + (on ? ' checked' : '') + '><span><b>' + esc(title) + '</b>' +
+    esc(words) + ' ' + (never ? '<span class="no">' + esc(t('panel.choose.never')) + '</span> ' + esc(never) : esc(t('panel.choose.undo', undo()))) + '</span></label>' + (extra || '') + '</div>';
+}
+function chooseNote(on) {
+  if (!Object.keys(on).some(function (k) { return on[k]; })) return t('panel.choose.none');
+  if (on.styles || on.links) {
+    return [on.styles ? t('panel.choose.cannotUndo') : '', on.links ? t('panel.choose.linksNoUndo') : ''].join(' ').trim();
+  }
+  return t('panel.choose.canUndo', undo());
+}
+function choose(kind) {
+  var on = kind === 'ticked' || kind === 'macros' ? { names: 1, plain: 1, styles: 1, rows: 1 } : kind === 'undoable' ? { names: 1, plain: 1, rows: 1 } : kind === 'live' ? ticks : {};
+  var macros = kind === 'macros', opening = kind === 'opening';
+  var words = function () { return [].slice.call(arguments).filter(Boolean).join(' '); };
+  var rows = question('names', t('ui.simple.q.names.title', opening ? 2 : 63),
+    words(opening && t('ui.simple.q.names.fixes'), t('ui.simple.q.names.text'), macros && t('ui.simple.q.names.macros')), '', on.names);
+  if (!opening) {
+    rows += question('plain', t('ui.simple.q.plainNames.title', num(1190)), t('ui.simple.q.plainNames.text'), '', on.plain) +
+      question('rows', t('panel.choose.rows', num(18400)), t('panel.choose.rowsText'), '', on.rows) +
+      question('styles', t('panel.choose.styles', num(5162)),
+        words(t('ui.simple.q.faster'), macros && t('ui.simple.q.macros.styles')), t('panel.choose.stylesText', undo()), on.styles,
+        (mac() ? btn(t('panel.choose.copy'), 'copy', 'small') + '<p class="said" role="status"></p>' : p(t('panel.choose.copyByHand')))) +
+      (kind === 'links' ? question('links', t('panel.choose.links', 2), '', t('panel.choose.linksText'), on.links) : '');
   }
   return pane({
-    steps: steps, now: 'next', title: t('panel.other.title'),
-    body: p(t('panel.other.text')) + h4('panel.other.can') + '<ul style="padding-left:1.35em;display:grid;gap:7px">' +
-      (kind === 'clean' ? [] : ['panel.other.problems']).concat(opening ? [] : ['panel.other.excel'], ['panel.other.mac'])
-        .map(function (k) { return '<li>' + esc(t(k)) + '</li>'; }).join('') + '</ul>',
-    note: kind === 'noBrowser' ? t('panel.page.failed', PAGE) : t('panel.page.note'),
-    nav: back + btn(t('panel.other.page'), 'browser')
+    now: 'choose', title: t('panel.choose.title'),
+    body: p(t(kind === 'links' ? 'panel.choose.hintLinks' : 'panel.choose.hint')) + (kind === 'dirty' ? p(t('panel.choose.dirty', save()), 'warn') : '') + rows,
+    note: chooseNote(on),
+    nav: btn(t('ui.simple.back'), opening ? 'opening' : 'health') +
+      btn(t('panel.heal'), 'healing', 'primary').replace('>', chooseNote(on) === t('panel.choose.none') ? ' disabled>' : '>')
+  });
+}
+function healing(kind) {
+  var text = kind === 'comparing' ? t('panel.healing.comparing') : t('panel.healing.styles', num(2600), num(5162));
+  return pane({
+    title: t('panel.healing.title'), body: '<p aria-live="polite">' + esc(text) + '</p>' + bar(text, kind === 'comparing' ? 80 : 30) + p(t('panel.healing.closed'), 'dim'),
+    note: t('panel.healing.note'), nav: kind === 'comparing' ? '' : btn(t('panel.healing.stop'), 'stoppedHeal')
+  });
+}
+
+/* Step 3 */
+function thing(name, before, after, removed) {
+  return '<div class="item"><b>' + esc(name) + '</b><p aria-hidden="true">' + esc(t('panel.result.change', before, after)) +
+    ' <span class="gone">' + esc(t('panel.result.removed', removed)) + '</span></p>' +
+    '<p class="sr">' + esc(t('ui.simple.cleaned.spoken', name, before, after, removed)) + '</p></div>';
+}
+function count(key, before, after) { return thing(t(key), num(before), num(after), num(before - after)); }
+function result(kind) {
+  var half = kind === 'half' || kind === 'stopped';
+  var on = kind === 'live' ? ticks : { names: 1, plain: 1, rows: 1, styles: kind !== 'undoable' };
+  var styles = on.styles, gone = (on.names ? 63 : 0) + (on.plain ? 1190 : 0), names = t('ui.simple.cleaned.names'), rows = t('ui.simple.cleaned.rows');
+  var done = (styles ? count('ui.simple.cleaned.styles', 5210, half ? 2610 : 48) : '') +
+    (half ? '' : (gone ? count('ui.simple.cleaned.names', 1284, 1284 - gone) : '') + (on.rows ? count('ui.simple.cleaned.rows', 18400, 0) : ''));
+  var size = half || kind === 'unchecked' ? '' : thing(t('panel.result.size'), mb(3.1), mb(styles ? 2.2 : 2.8), mb(styles ? 0.9 : 0.3)) +
+    details(t(mac() ? 'panel.found.whySize' : 'panel.found.whySizeOther'), p(t('panel.result.whySizeText')));
+  var back = h4('panel.result.back') + '<ul>' +
+    (half || !(gone || on.rows) ? '' : '<li>' + esc(t('panel.result.backUndo', gone && on.rows ? names + ', ' + rows.toLowerCase() : gone ? names : rows, undo())) + '</li>') +
+    '<li>' + esc(t('panel.result.backClose')) + '</li></ul>';
+  var title = half || kind === 'unchecked' ? 'panel.' + kind + '.title' : 'panel.result.title';
+  return pane({
+    now: 'result', title: t(title),
+    body: (half || kind === 'unchecked' ? p(t('panel.' + kind + '.text'), kind === 'unchecked' ? 'warn' : '') : '') + done + size +
+      (kind === 'unchecked' ? '' : p(t('panel.result.same'))) + p(t('panel.result.save', save()), 'warn') +
+      (kind === 'macros' ? p(t('panel.result.macros')) : '') + back + (half ? '' : you(false) + app(false)),
+    nav: again()
+  });
+}
+function differs() {
+  return pane({
+    now: 'result', title: t('panel.differs.title'),
+    body: '<div class="warn">' + esc(t('panel.differs.text')) + '</div><div class="group">' + place(L('План', 'Plan'), 'D14') + said + '</div>' +
+      p(t('panel.differs.do')) + p(t('panel.differs.report')) + '<p class="said" role="status"></p>',
+    nav: btn(t('panel.page'), 'browser')
+  });
+}
+
+/* before the cure, nothing is touched */
+function stop(kind) {
+  return pane({
+    title: t('panel.stop.' + kind + '.title'), body: p(t('panel.stop.' + kind + '.text')), note: t('panel.stop.same'),
+    nav: kind === 'changed' ? btn(t('panel.stop.changed.go'), 'health', 'primary')
+      : btn(t('ui.simple.back'), 'health') + btn(t('panel.retry'), 'choose', 'primary')
   });
 }
 function no(kind) {
   var body = kind === 'format' ? p(t('panel.no.format.text', '.xlsb')) + p(t('panel.no.format.advice')) + (mac() ? p(t('panel.no.format.mac')) : '')
     : p(t('panel.no.' + kind + '.text')) + (kind === 'memory' && mac() ? p(t('panel.no.memory.mac')) : '');
-  var retry = kind === 'format' || kind === 'network' || kind === 'busy' || kind === 'unread';
+  var retry = kind !== 'memory' && kind !== 'old';
   return pane({
-    title: t('panel.no.' + kind + '.title'), body: body, note: kind === 'old' ? '' : t('panel.start.safe'),
+    title: t('panel.no.' + kind + '.title'), body: body, note: kind === 'old' ? '' : t('panel.stop.same'),
     nav: retry ? btn(t('panel.retry'), 'reading', 'primary') : ''
   });
 }
 
-var SCREENS = {
-  start: ['Начало', function () { return start(); }],
-  unsaved: ['Начало: книга не сохранена', function () { return start('unsaved'); }],
-  stopped: ['Начало после «Отменить»', function () { return start('stopped'); }],
-  reading: ['Ход: чтение', function () { return progress('panel.progress.reading'); }],
-  looking: ['Ход: анализ', function () { return progress('panel.progress.looking'); }],
-  found: ['Что нашли', function () { return found(); }],
-  foundOpen: ['Что нашли, список раскрыт', function () { return found('open'); }],
-  clean: ['Что нашли: спрашивать не о чем, проблем нет', function () { return found('clean'); }],
-  faster: ['Что нашли: только ради скорости', function () { return found('faster'); }],
-  partial: ['Что нашли: проверено не всё', function () { return found('partial'); }],
-  opening: ['Что нашли: может не открыться', function () { return found('opening'); }],
-  compact: ['Уже компактная', function () { return compact(false); }],
-  compactWith: ['Уже компактная, есть проблемы', function () { return compact(true); }],
-  problems: ['Проблемы', function () { return problems(); }],
-  hidden: ['Проблемы: лист скрыт', function () { return problems('hidden'); }],
-  gone: ['Проблемы: листа уже нет', function () { return problems('gone'); }],
-  busy: ['Проблемы: Excel занят', function () { return problems('busy'); }],
-  openingProblems: ['Проблемы: может не открыться', function () { return problems('opening'); }],
-  compactProblems: ['Проблемы компактной книги', function () { return problems('compact'); }],
-  next: ['Что дальше', function () { return next(); }],
-  cleanNext: ['Что дальше: спрашивать не о чем', function () { return next('clean'); }],
-  openingNext: ['Что дальше: может не открыться', function () { return next('opening'); }],
-  noBrowser: ['Что дальше: браузер не открылся', function () { return next('noBrowser'); }],
-  noFormat: ['Не .xlsx и не .xlsm', function () { return no('format'); }],
-  noNetwork: ['Нет сети', function () { return no('network'); }],
-  noBusy: ['Excel не передал книгу', function () { return no('busy'); }],
-  noMemory: ['Не хватило памяти', function () { return no('memory'); }],
-  noUnread: ['Не разобрали', function () { return no('unread'); }],
-  noOld: ['Старый Excel', function () { return no('old'); }]
-};
+var SCREENS = {};
+[['start', 'Начало', start], ['unsaved', 'Начало: книга не сохранена', start, 'unsaved'], ['stopped', 'Начало после «Отменить»', start, 'stopped'],
+  ['interrupted', 'Начало: прошлое лечение прервали', start, 'interrupted'],
+  ['reading', 'Проверка: чтение', progress, 'panel.progress.reading'], ['looking', 'Проверка: анализ', progress, 'panel.progress.looking'],
+  ['health', '1. Здоровье', health], ['healthOpen', '1. Здоровье, всё раскрыто', health, 'open'],
+  ['good', 'Лечить нечего: книга здорова', health, 'good'], ['look', 'Лечить нечего, есть что посмотреть', health, 'look'],
+  ['program', 'Лечить нечего, работа для программы', health, 'program'],
+  ['opening', '1. Здоровье: может не открыться', health, 'opening'], ['partial', '1. Здоровье: проверено не всё', health, 'partial'],
+  ['hidden', '1. Показать в книге: лист скрыт', health, 'hidden'], ['gone', '1. Показать в книге: листа нет', health, 'gone'],
+  ['busy', '1. Показать в книге: Excel занят', health, 'busy'], ['noBrowser', '1. Браузер не открылся', health, 'noBrowser'],
+  ['choose', '2. Что вылечить: ничего не отмечено', choose, 'live'], ['chooseTicked', '2. Отмечены и стили', choose, 'ticked'],
+  ['chooseUndoable', '2. Отмечено то, что можно вернуть', choose, 'undoable'], ['chooseDirty', '2. Есть несохранённые правки', choose, 'dirty'],
+  ['chooseMacros', '2. Книга с макросами', choose, 'macros'], ['chooseOpening', '2. Может не открыться', choose, 'opening'],
+  ['chooseLinks', '2. Вариант, не решено: разрыв связей', choose, 'links'],
+  ['autosave', 'До лечения: автосохранение', stop, 'autosave'], ['protected', 'До лечения: защита', stop, 'protected'],
+  ['shared', 'До лечения: правят вместе', stop, 'shared'], ['unsavedFirst', 'До лечения: файла ещё нет', stop, 'unsaved'],
+  ['changed', 'До лечения: книгу правили', stop, 'changed'],
+  ['healing', 'Лечение', healing], ['comparing', 'Лечение: сверка', healing, 'comparing'],
+  ['result', '3. Результат', result], ['resultLive', '3. Результат по вашим отметкам', result, 'live'], ['resultUndoable', '3. Результат без стилей', result, 'undoable'], ['resultMacros', '3. Результат: есть макросы', result, 'macros'],
+  ['stoppedHeal', '3. Остановил человек', result, 'stopped'], ['half', '3. Ошибка на середине', result, 'half'],
+  ['differs', '3. Сверка нашла отличие', differs], ['unchecked', '3. Сверить не получилось', result, 'unchecked'],
+  ['noFormat', 'Не .xlsx и не .xlsm', no, 'format'], ['noNetwork', 'Нет сети', no, 'network'], ['noBusy', 'Excel не передал книгу', no, 'busy'],
+  ['noMemory', 'Книга слишком большая', no, 'memory'], ['noUnread', 'Не разобрали', no, 'unread'], ['noOld', 'Старый Excel', no, 'old']
+].forEach(function (row) { SCREENS[row[0]] = [row[1], function () { return row[2](row[3]); }]; });
 
 var timer;
-function say(text) { document.getElementById('live').textContent = text; }
+var AFTER = { reading: 'looking', looking: 'health', healing: 'comparing', comparing: 'resultLive' };
 function show(focus) {
   clearTimeout(timer);
-  document.documentElement.lang = 'ru';
   document.body.dataset.theme = S.theme;
   var shelf = document.getElementById('shelf');
   if (S.pick === 'all') {
-    shelf.innerHTML = Object.keys(SCREENS).map(function (id) {
+    shelf.innerHTML = Object.keys(SCREENS).filter(function (id) { return id !== 'resultLive'; }).map(function (id) {
       return '<div class="shot" data-id="' + id + '"><h2>' + esc(SCREENS[id][0]) + '</h2>' + SCREENS[id][1]() + '</div>';
     }).join('');
-    ['hidden', 'gone', 'busy'].forEach(refused);
   } else {
     shelf.innerHTML = '<div class="shot">' + SCREENS[walk][1]() + '</div>';
-    if (walk === 'hidden' || walk === 'gone' || walk === 'busy') refused(walk);
     if (focus) shelf.querySelector('h3').focus();
-    if (walk === 'reading') timer = setTimeout(function () { go('looking'); }, 1200);
-    if (walk === 'looking') timer = setTimeout(function () { go('found'); }, 1200);
+    if (S.pick === 'walk' && AFTER[walk]) {
+      timer = setTimeout(function () { go(AFTER[walk]); }, 1200);
+    }
   }
-}
-/* the answer to "Show in Workbook" that did not work */
-function refused(kind) {
-  document.querySelectorAll('.pane[data-screen="problems-' + kind + '"] .problem[open] .said').forEach(function (e) {
-    e.textContent = t('panel.show.' + kind, L('Справочник', 'Lookup'));
-    e.classList.add('bad');
+  ['hidden', 'gone', 'busy'].forEach(function (kind) {
+    document.querySelectorAll('[data-screen="health-' + kind + '"] details[open] > .in > .said').forEach(function (e) {
+      e.textContent = t('panel.show.' + kind, L('Справочник', 'Lookup'));
+      e.classList.add('bad');
+    });
   });
 }
-function go(id) { walk = id; if (S.pick !== 'all') S.pick = 'walk'; show(true); }
+function go(id) { walk = id; if (id === 'reading') ticks = {}; if (S.pick !== 'all') S.pick = 'walk'; show(true); }
 
+document.getElementById('shelf').addEventListener('change', function (event) {
+  var box = event.target.closest('[data-tick]');
+  if (!box) return;
+  var on = {}, screen = box.closest('.pane');
+  screen.querySelectorAll('[data-tick]').forEach(function (b) { on[b.dataset.tick] = b.checked; });
+  if (S.pick !== 'all') ticks = on;
+  screen.querySelector('.note').textContent = chooseNote(on);
+  screen.querySelector('.primary').disabled = chooseNote(on) === t('panel.choose.none');
+});
 document.getElementById('shelf').addEventListener('click', function (event) {
   var b = event.target.closest('[data-go]');
   if (!b) return;
-  var to = b.dataset.go.split(':'), said = b.closest('.problem') && b.closest('.problem').querySelector('.said');
-  if (to[0] === 'show') { said.textContent = t('panel.show.done', to[1], to.slice(2).join(':')); said.classList.remove('bad'); return; }
-  if (to[0] === 'hidden') { said.textContent = t('panel.show.hidden', to[1]); said.classList.add('bad'); return; }
-  if (S.pick === 'all') return;
-  if (to[0] === 'browser') { say(t('panel.page.note')); return; }
-  go(to[0] === 'next' && walk === 'clean' ? 'cleanNext' : to[0]);
+  var to = b.dataset.go.split(':');
+  var answer = b.parentElement.querySelector(':scope > .said') || (b.closest('.find, .group, .main') || b).querySelector('.said');
+  if (to[0] === 'show') { answer.textContent = t('panel.show.done', to[1], to.slice(2).join(':')); answer.classList.remove('bad'); return; }
+  if (to[0] === 'hidden') { answer.textContent = t('panel.show.hidden', to[1]); answer.classList.add('bad'); return; }
+  if (to[0] === 'copy') { answer.textContent = t('panel.choose.copySaid'); return; }
+  if (to[0] === 'browser') return;
+  if (S.pick !== 'all') go(to[0]);
 });
 var pick = document.getElementById('pick');
 pick.innerHTML = '<option value="walk">Пройти по шагам</option><option value="all">Все экраны сразу</option>' +
-  Object.keys(SCREENS).map(function (id) { return '<option value="' + id + '">' + esc(SCREENS[id][0]) + '</option>'; }).join('');
+  Object.keys(SCREENS).filter(function (id) { return id !== 'resultLive'; }).map(function (id) { return '<option value="' + id + '">' + esc(SCREENS[id][0]) + '</option>'; }).join('');
 ['lang', 'theme', 'os'].forEach(function (id) {
   document.getElementById(id).addEventListener('change', function (e) { S[id] = e.target.value; show(); });
 });
 pick.addEventListener('change', function () {
   S.pick = pick.value;
-  if (S.pick === 'walk') walk = 'start';
-  else if (S.pick !== 'all') { walk = S.pick; }
+  if (S.pick === 'walk') { walk = 'start'; ticks = {}; }
+  else if (S.pick !== 'all') walk = S.pick;
   show();
 });
 /* #en-dark-win-all opens a state directly */
