@@ -5,6 +5,21 @@
 
 All notable changes by version. Full release notes (RU/EN) are in [docs/release-notes/](docs/release-notes/).
 
+## [1.4.0]
+
+«Пакет»: много книг сразу. Один ответ на все книги, копии – в новой папке. / “Batch”: many workbooks at once. One answer
+for all of them, the copies go into a new folder.
+
+### Приложение / The app
+
+- Можно дать несколько книг или папку. Простой вид смотрит все, задаёт общие вопросы и записывает копии; две книги
+  обрабатываются одновременно. / You can give several workbooks or a folder. The simple view looks at all of them, asks
+  common questions and writes the copies; two workbooks are processed at a time.
+- Число имён в вопросах точное, когда отмечены оба вопроса об именах. / The number of names in the questions is exact when
+  both questions about names are ticked.
+- Освобождённая память возвращается системе. / Freed memory goes back to the system.
+- Кнопка «Выбрать файл…» стала «Выбрать…». / The button “Choose File…” is now “Choose…”.
+
 ## [1.3.0]
 
 «Google Таблицы»: книгу, скачанную из Google Таблиц, программа адаптирует под Excel в копии. Каждую замену видно заранее и
