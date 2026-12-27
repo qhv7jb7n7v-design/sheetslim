@@ -134,7 +134,7 @@ struct SheetTail: Sendable, Equatable {
 struct SheetColumn: Sendable, Equatable {
     let first, last: Int
     /// nil: no `style` attribute.
-    let style: Int?
+    let style: FileInt?
     /// As written.
     let width: String?
     /// Attributes besides `min`, `max`, `style` and `width`.

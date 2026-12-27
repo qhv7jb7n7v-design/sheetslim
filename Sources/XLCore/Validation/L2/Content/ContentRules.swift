@@ -897,7 +897,7 @@ final class ContentRules {
         let all = texts.sorted { FileInt($0.key) ?? 0 < FileInt($1.key) ?? 0 }.map(\.value).joined(separator: "\n")
         lines.note(number, before: .shown(name.text), after: .shown(all))
         let existing = localNames[(name.attribute("name") ?? "").lowercased()] ?? []
-        return (ids + existing).compactMap { FileInt($0) }.map(Int.init(index:)).sorted() == Array(sheetNames.indices)
+        return (ids + existing).compactMap { FileInt($0) }.sorted() == sheetNames.indices.map { FileInt($0) }
             && ids.count + existing.count == sheetNames.count
     }
 

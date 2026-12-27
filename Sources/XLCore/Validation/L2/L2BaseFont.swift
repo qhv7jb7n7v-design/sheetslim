@@ -28,10 +28,10 @@ struct L2BaseFont {
 
     init(_ styles: L2Styles) { self.styles = styles }
 
-    func size(_ style: Int) -> Size { styles.baseSize(style).map(Size.init) ?? -1 }
+    func size(_ style: FileInt) -> Size { styles.baseSize(style).map(Size.init) ?? -1 }
 
     /// The columns come in their order, without a gap.
-    mutating func add(columns: ClosedRange<Int>, style: Int) {
+    mutating func add(columns: ClosedRange<Int>, style: FileInt) {
         let size = size(style)
         if let last = bounds.last, last.size == size {
             bounds[bounds.count - 1].last = columns.upperBound
@@ -50,7 +50,7 @@ struct L2BaseFont {
 
     private var full: Size { styles.baseSize.map(Size.init) ?? -1 }
 
-    mutating func startRow(style: Int?) {
+    mutating func startRow(style: FileInt?) {
         rowSize = style.map(size)
         for size in touched {
             counts[size]?.inRow = 0
@@ -65,7 +65,7 @@ struct L2BaseFont {
     /// - Parameters:
     ///   - isMeasured: false: its place does not hold up the row.
     ///   - isLeft: the edit leaves the cell.
-    mutating func add(cell style: Int, in column: Int, isMeasured: Bool, isLeft: Bool) {
+    mutating func add(cell style: FileInt, in column: Int, isMeasured: Bool, isLeft: Bool) {
         let size = isMeasured ? size(style) : -1
         cells.all += 1
         found.all = max(found.all, size)
@@ -82,7 +82,7 @@ struct L2BaseFont {
     }
 
     /// A cell that was not left is after all.
-    mutating func leave(cell style: Int, in column: Int, isMeasured: Bool) {
+    mutating func leave(cell style: FileInt, in column: Int, isMeasured: Bool) {
         cells.left += 1
         if isMeasured { found.left = max(found.left, size(style)) }
         guard rowSize == nil, let behind = bounds.first(where: { column <= $0.last }) else { return }

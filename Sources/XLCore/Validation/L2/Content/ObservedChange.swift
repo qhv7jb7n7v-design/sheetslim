@@ -25,7 +25,7 @@ struct ObservedChange: Sendable {
         case cell(CellAddress, CellChange)
         /// The sheet had no such row. Its cells follow, each as a change of its own. `isPlain`: it stands in its order
         /// and has nothing but its number and cells.
-        case row(Int, isPlain: Bool)
+        case row(FileInt, isPlain: Bool)
         /// Other prefixes are declared. No name in here can be trusted to mean what it did.
         case declarations
         /// Other bytes that say the same: a comment, another quote, blanks between elements that did not move; and

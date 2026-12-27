@@ -5,8 +5,8 @@ import XLPackage
 /// has another reader, and one mistake must not hide the other. Everything unclear makes two styles different.
 struct L2Styles: Sendable, Equatable {
     /// A visible key. 0 and up: a known key, equal numbers mean equal looks within one `L2Styles`. Below 0: a style
-    /// that cannot be resolved; it equals only itself.
-    typealias Look = Int
+    /// that cannot be resolved; it equals only itself, so its number keeps all its digits.
+    typealias Look = FileInt
 
     /// By `cellXfs` index.
     private let looks: [Look]
@@ -19,12 +19,12 @@ struct L2Styles: Sendable, Equatable {
     /// By line: what makes the height of the font, 0 is "raises nothing".
     let fonts: [LineFont]
     /// By line: the number of its face, and what stands for the face.
-    private let faces: [Int]
+    private let faces: [FileInt]
     private let faceDigests: [[UInt8]]
 
     /// The font of a style as the height of a row sees it: Excel measures rows by the fonts of their cells when it
     /// opens a book (RANGE-001 §2.3a). 0: the base font, or a smaller one of its face. Below 0: unknown.
-    typealias Line = Int
+    typealias Line = FileInt
 
     /// By `cellXfs` index: the size of a font of the base face, cut to that of the base font; nil: another font, or
     /// one that does not hold up a row.
@@ -34,8 +34,12 @@ struct L2Styles: Sendable, Equatable {
     /// They are the same.
     let baseIsCertain: Bool
 
-    func baseSize(_ index: Int) -> UInt32? {
-        baseSizes.indices.contains(index) ? baseSizes[index] : nil
+    func baseSize(_ index: FileInt) -> UInt32? { Self.item(index, of: baseSizes) ?? nil }
+
+    /// nil: the list has no such place.
+    private static func item<Item>(_ number: FileInt, of list: [Item]) -> Item? {
+        let place = Int(index: number)
+        return list.indices.contains(place) ? list[place] : nil
     }
 
     struct LineFont: Hashable {
@@ -48,56 +52,48 @@ struct L2Styles: Sendable, Equatable {
         var manner = ""
     }
 
-    func line(_ index: Int) -> Line {
-        lines.indices.contains(index) ? lines[index] : -1 - index
-    }
+    func line(_ index: FileInt) -> Line { Self.item(index, of: lines) ?? -1 - index }
 
     /// Equal for the sizes of one face; that of an unknown font is its own.
-    func face(of line: Line) -> Int {
-        faces.indices.contains(line) ? faces[line] : line
-    }
+    func face(of line: Line) -> FileInt { Self.item(line, of: faces) ?? line }
 
     func size(of line: Line) -> UInt32 {
-        fonts.indices.contains(line) ? fonts[line].size : 0
+        let place = Int(index: line)
+        return fonts.indices.contains(place) ? fonts[place].size : 0
     }
 
     func holds(_ line: Line) -> Bool {
-        fonts.indices.contains(line) ? fonts[line].manner.isEmpty : true
+        let place = Int(index: line)
+        return fonts.indices.contains(place) ? fonts[place].manner.isEmpty : true
     }
 
-    func manner(_ line: Line) -> [UInt8] {
-        fonts.indices.contains(line) ? Array(fonts[line].manner.utf8) : []
-    }
+    func manner(_ line: Line) -> [UInt8] { Self.item(line, of: fonts).map { Array($0.manner.utf8) } ?? [] }
 
     /// Of a fixed length and equal for equal texts.
     fileprivate static func shortened(_ text: String) -> String {
         "other " + SHA256.hash(data: Array(text.utf8)).prefix(16).map { String($0, radix: 16) }.joined(separator: ".")
     }
 
-    func digest(ofFace face: Int) -> [UInt8] {
-        if faceDigests.indices.contains(face) { return faceDigests[face] }
+    func digest(ofFace face: FileInt) -> [UInt8] {
+        if let digest = Self.item(face, of: faceDigests) { return digest }
         var bytes = [UInt8](repeating: 0xFF, count: 8)
         withUnsafeBytes(of: Int64(face).littleEndian) { bytes.append(contentsOf: $0) }
         return bytes
     }
 
     /// 16 bytes for the content of `dxfs/dxf[index]`; nil: there is no such format.
-    func differentialFormat(_ index: Int) -> [UInt8]? {
-        differential.indices.contains(index) ? differential[index] : nil
-    }
+    func differentialFormat(_ index: FileInt) -> [UInt8]? { Self.item(index, of: differential) }
 
-    static func unknown(_ index: Int) -> Look { -1 - index }
+    static func unknown(_ index: FileInt) -> Look { -1 - index }
 
     /// `index` of a cell, row or column; an absent attribute is 0.
-    func look(_ index: Int) -> Look {
-        looks.indices.contains(index) ? looks[index] : Self.unknown(index)
-    }
+    func look(_ index: FileInt) -> Look { Self.item(index, of: looks) ?? Self.unknown(index) }
 
     /// Bytes that stand for the look in the normal form.
     func append(_ look: Look, to bytes: inout [UInt8]) {
-        if digests.indices.contains(look) {
+        if let digest = Self.item(look, of: digests) {
             bytes.append(1)
-            bytes.append(contentsOf: digests[look])
+            bytes.append(contentsOf: digest)
         } else {
             bytes.append(0)
             withUnsafeBytes(of: Int64(look).littleEndian) { bytes.append(contentsOf: $0) }
@@ -139,7 +135,7 @@ struct L2Styles: Sendable, Equatable {
         let fill: Int
         let border: Int
         let spread: UInt8
-        let rotation: Int
+        let rotation: FileInt
         let isLocked: Bool
         let isHidden: Bool
         let hasButton: Bool
@@ -161,9 +157,8 @@ struct L2Styles: Sendable, Equatable {
         }
         let fills = numbers(tables.fills)
         let borders = numbers(tables.borders)
-        func number(_ index: Int, in list: [Int]) -> Int? {
-            if list.isEmpty, index == 0 { return 0 }
-            return list.indices.contains(index) ? list[index] : nil
+        func number(_ index: FileInt, in list: [Int]) -> Int? {
+            list.isEmpty && index == 0 ? 0 : Self.item(index, of: list)
         }
         var classes: [Key: Look] = [:]
         var digests: [[UInt8]] = []
@@ -174,7 +169,7 @@ struct L2Styles: Sendable, Equatable {
                 let isLocked = format.isLocked, let isHidden = format.isHidden, let hasButton = format.hasButton,
                 let fill = number(fillID, in: fills.byIndex), let border = number(borderID, in: borders.byIndex)
             else {
-                looks.append(Self.unknown(index))
+                looks.append(Self.unknown(FileInt(index)))
                 continue
             }
             // rotation slants the sides and the fill of a cell; without either there is nothing to slant
@@ -194,25 +189,23 @@ struct L2Styles: Sendable, Equatable {
             hasher.update(data: borders.texts[border])
             hasher.update(data: [spread, isLocked ? 1 : 0, isHidden ? 1 : 0, hasButton ? 1 : 0] as [UInt8])
             withUnsafeBytes(of: Int64(key.rotation).littleEndian) { hasher.update(bufferPointer: $0) }
-            classes[key] = digests.count
-            looks.append(digests.count)
+            classes[key] = Look(digests.count)
+            looks.append(Look(digests.count))
             digests.append(Array(hasher.finalize().prefix(16)))
         }
         // Windows is said to measure an empty row by the Normal style (font 0 without such a style); Excel for Mac
         // was seen to take cellXfs[0]: a font raises nothing if it is no larger than both
-        func font(_ index: Int?) -> LineFont? {
+        func font(_ index: FileInt?) -> LineFont? {
             guard let index, !tables.fontsAreUnknown else { return nil }
             if tables.fonts.isEmpty, index == 0 { return LineFont(face: [], size: 0) }
-            return tables.fonts.indices.contains(index) ? tables.fonts[index] : nil
+            return Self.item(index, of: tables.fonts) ?? nil
         }
         let normal = Set(tables.normalRecords)
         let ofNormal: LineFont? =
             switch normal.count {
             case 0: font(0)
             case 1:
-                normal.first.flatMap { $0 }.flatMap {
-                    tables.records.indices.contains($0) ? font(tables.records[$0]) : nil
-                }
+                normal.first.flatMap { $0 }.flatMap { Self.item($0, of: tables.records) }.flatMap { font($0) }
             default: nil
             }
         var base: LineFont?
@@ -234,7 +227,7 @@ struct L2Styles: Sendable, Equatable {
         var known: [LineFont: Line] = [:]
         lines = tables.formats.enumerated().map { index, format in
             guard var font = font(format.font), let rotation = format.rotation, format.alignments <= 1 else {
-                return -1 - index
+                return -1 - Line(index)
             }
             if rotation != 0 {
                 // a face apart: what the turned text of a font takes is no measure for another cell
@@ -246,18 +239,18 @@ struct L2Styles: Sendable, Equatable {
                 font.manner = format.isKnown ? format.stretch : "unknown \(index)"
             }
             if let line = known[font] { return line }
-            known[font] = fonts.count
+            known[font] = Line(fonts.count)
             fonts.append(font)
-            return fonts.count - 1
+            return Line(fonts.count) - 1
         }
         self.fonts = fonts
-        var faceNumbers: [[UInt8]: Int] = [:]
+        var faceNumbers: [[UInt8]: FileInt] = [:]
         var faceDigests: [[UInt8]] = []
         faces = fonts.map { font in
             if let number = faceNumbers[font.face] { return number }
-            faceNumbers[font.face] = faceDigests.count
+            faceNumbers[font.face] = FileInt(faceDigests.count)
             faceDigests.append(font.face)
-            return faceDigests.count - 1
+            return FileInt(faceDigests.count) - 1
         }
         self.faceDigests = faceDigests
         differential = tables.differential
@@ -276,21 +269,21 @@ private final class L2StylesHandler: XMLTagHandler {
         /// nil: something in the font is not known.
         var fonts: [L2Styles.LineFont?] = []
         /// `cellStyleXfs`: the number of the font.
-        var records: [Int?] = []
+        var records: [FileInt?] = []
         /// `xfId` of every built-in style 0.
-        var normalRecords: [Int?] = []
+        var normalRecords: [FileInt?] = []
         var fontsAreUnknown = false
     }
 
     /// nil: a value that means nothing here, so the whole format is unknown.
     struct Format {
-        var fill: Int? = 0
-        var border: Int? = 0
-        var font: Int? = 0
+        var fill: FileInt? = 0
+        var border: FileInt? = 0
+        var font: FileInt? = 0
         /// 1 and 2 for the two alignments that take the text of a cell on over empty cells to its right, if these
         /// are aligned alike (ECMA-376 Part 1, §18.18.40): an empty cell of another alignment ends it.
         var spread: UInt8? = 0
-        var rotation: Int? = 0
+        var rotation: FileInt? = 0
         /// Wrapped, justified or distributed: Excel was not asked how high such a row is. Empty: nothing of this.
         var stretch = ""
         var alignments = 0
@@ -442,11 +435,11 @@ private final class L2StylesHandler: XMLTagHandler {
         switch section {
         case .fonts: return readFont(element, tag, window)
         case .records:
-            tables.records.append(element.name == format ? fontID.flatMap { Self.index(element.integer($0)) } : nil)
+            tables.records.append(element.name == format ? fontID.flatMap { Self.number(element.integer($0)) } : nil)
             return tables.records.count <= Self.itemLimit ? .skipChildren : .stop
         case .names:
             if element.name == styleName, let builtinID, let recordID, element.attribute(builtinID) == "0" {
-                tables.normalRecords.append(Self.index(element.integer(recordID)))
+                tables.normalRecords.append(Self.number(element.integer(recordID)))
             }
             return tables.normalRecords.count <= Self.itemLimit ? .skipChildren : .stop
         default: break
@@ -552,10 +545,10 @@ private final class L2StylesHandler: XMLTagHandler {
             current = Format()
             if let fillID, let borderID, let pivotButton {
                 current.hasButton = Self.boolean(element.attribute(pivotButton), default: false)
-                current.fill = Self.index(element.integer(fillID))
-                current.border = Self.index(element.integer(borderID))
+                current.fill = Self.number(element.integer(fillID))
+                current.border = Self.number(element.integer(borderID))
             }
-            current.font = fontID.flatMap { Self.index(element.integer($0)) }
+            current.font = fontID.flatMap { Self.number(element.integer($0)) }
             return .proceed
         }
         if section == .differential {
@@ -662,11 +655,11 @@ private final class L2StylesHandler: XMLTagHandler {
         return attributes.allSatisfy { rule.attributes.contains($0) || $0 == "xmlns" || $0.hasPrefix("xmlns:") }
     }
 
-    private static func index(_ value: XMLAttributeValueOf<FileInt>) -> Int? {
+    private static func number(_ value: XMLAttributeValueOf<FileInt>) -> FileInt? {
         switch value {
         case .absent: 0
         case .invalid: nil
-        case .value(let index): Int(index: index)
+        case .value(let number): number
         }
     }
 
@@ -689,7 +682,7 @@ private final class L2StylesHandler: XMLTagHandler {
                 case nil, "general", "left", "center", "right", "justify", "distributed": 0
                 default: nil
                 }
-            current.rotation = Self.index(element.integer(textRotation))
+            current.rotation = Self.number(element.integer(textRotation))
             current.alignments += 1
             let isWrapped = wrapText.map { Self.boolean(element.attribute($0), default: false) != false } ?? true
             let across = element.attribute(horizontal)

@@ -27,12 +27,14 @@ struct DeclaredEdit: Sendable {
     /// The blocks of conditional formatting are compared apart from the other bytes.
     var editsFormatting = false
 
-    func styleClass(_ index: Int) -> UInt32 {
-        styleClasses.indices.contains(index) ? styleClasses[index] : .max
+    func styleClass(_ style: FileInt) -> UInt32 {
+        let index = Int(index: style)
+        return styleClasses.indices.contains(index) ? styleClasses[index] : .max
     }
 
-    func font(_ index: Int) -> StyleFont {
-        fonts.indices.contains(index) ? fonts[index] : .unknown
+    func font(_ style: FileInt) -> StyleFont {
+        let index = Int(index: style)
+        return fonts.indices.contains(index) ? fonts[index] : .unknown
     }
 }
 
@@ -241,7 +243,7 @@ private final class SheetFormHandler: XMLTagHandler {
     // columns
     private struct ColumnItem {
         let first, last: Int
-        let style: Int?
+        let style: FileInt?
         let hasOnlyDefaults: Bool
         /// Without `width` Excel shows no column at all.
         let hasWidth: Bool
@@ -278,7 +280,7 @@ private final class SheetFormHandler: XMLTagHandler {
     private var rowNumber = 0
     private var rowStart: Int64 = 0
     private var rowTagEnd: Int64 = 0
-    private var rowStyle: Int?
+    private var rowStyle: FileInt?
     private var rowClass: UInt32 = .max
     private var rowLook: L2Styles.Look?
     private var rowText: [UInt8] = []
@@ -296,7 +298,8 @@ private final class SheetFormHandler: XMLTagHandler {
 
     private struct ReturningCell {
         let cell: Range<Int64>
-        let column, style: Int
+        let column: Int
+        let style: FileInt
         let isAside, holdsRow: Bool
         let size: UInt32
     }
@@ -309,7 +312,7 @@ private final class SheetFormHandler: XMLTagHandler {
     // the cell being read
     private var cellColumn = 0
     private var isNumbered = true
-    private var cellStyle = 0
+    private var cellStyle: FileInt = 0
     private enum CellKind { case plain, other, content }
     private var cellKind = CellKind.plain
 
@@ -840,7 +843,7 @@ private final class SheetFormHandler: XMLTagHandler {
         return window.withBytes(tag.range) { bytes in
             var first: FileInt?
             var last: FileInt?
-            var style: Int?
+            var style: FileInt?
             var styleRange: Range<Int64>?
             var rest: [L2Attribute] = []
             for attribute in tagAttributes {
@@ -850,7 +853,7 @@ private final class SheetFormHandler: XMLTagHandler {
                     last = L2Tag.integer(attribute.value, in: bytes)
                 } else if L2Tag.equals(attribute.name, in: bytes, "style") {
                     guard let index = L2Tag.integer(attribute.value, in: bytes) else { return false }
-                    style = Int(index: index)
+                    style = index
                     styleRange = Self.offsets(attribute.range, in: tag)
                 } else {
                     rest.append(attribute)
@@ -922,7 +925,7 @@ private final class SheetFormHandler: XMLTagHandler {
         var next = 1
         var classes: Set<UInt32> = []
         var fonts: Set<StyleFont> = []
-        func add(_ first: Int, _ last: Int, _ style: Int) {
+        func add(_ first: Int, _ last: Int, _ style: FileInt) {
             guard first <= last else { return }
             classes.insert(edit.styleClass(style))
             fonts.insert(edit.font(style))
@@ -1019,7 +1022,7 @@ private final class SheetFormHandler: XMLTagHandler {
         returningBase = nil
         cellColumn = 0
         var number: FileInt?
-        var style: Int?
+        var style: FileInt?
         var isCustom = false
         var hasHeight = false
         var isCustomHeight = false
@@ -1032,7 +1035,7 @@ private final class SheetFormHandler: XMLTagHandler {
                 } else if L2Tag.equals(attribute.name, in: bytes, "spans") {
                     continue
                 } else if L2Tag.equals(attribute.name, in: bytes, "s") {
-                    style = L2Tag.integer(attribute.value, in: bytes).map(Int.init(index:))
+                    style = L2Tag.integer(attribute.value, in: bytes)
                     if style == nil { return false }
                     rowHasStyleAttributes = true
                     rowCuts.append(Self.offsets(attribute.range, in: tag))
@@ -1118,7 +1121,7 @@ private final class SheetFormHandler: XMLTagHandler {
         case .absent: cellStyle = 0
         case .invalid: return false
         case .value(let index):
-            cellStyle = Int(index: index)
+            cellStyle = index
             known += 1
         }
         cellKind = .plain

@@ -12,8 +12,12 @@ extension Int {
     /// be counted from it.
     @usableFromInline package static let farIndex = 1 << 30
 
-    /// A number of a file as a place in a list, or as a length to compare with one. A number that does not fit in 32
-    /// bits becomes `farIndex`: there is nothing at that place either.
+    /// A number of a file as a place in a list, or as a length to compare with one. Where `Int` has 32 bits, every
+    /// number past `farIndex` (2³⁰) becomes `farIndex`, those that would fit too: there is nothing at that place either.
+    ///
+    /// So two numbers may give one result. It is good for `indices.contains`, a subscript and a comparison with what is
+    /// in memory or on a sheet, and for nothing else: do not compare two results with each other, and do not put one
+    /// into a key, a set, a sum, a digest or a text. What is kept is the `FileInt`.
     @inlinable package init(index number: FileInt) {
         #if _pointerBitWidth(_64)
             self = number

@@ -843,11 +843,11 @@ final class L1Run {
     /// nil: the list is not as long as the plan says, or a position is outside it.
     private static func split<Item>(_ items: [Item], by cut: IndexedCut?) -> (kept: [Item], cut: [Item])? {
         guard let cut else { return (items, []) }
-        let positions = Set(cut.indices.map { Int(index: $0) })
-        guard items.count == cut.total, positions.allSatisfy({ $0 < items.count }) else { return nil }
+        let positions = Set(cut.indices)
+        guard items.count == cut.total, positions.allSatisfy({ Int(index: $0) < items.count }) else { return nil }
         var parts: (kept: [Item], cut: [Item]) = ([], [])
         for (position, item) in items.enumerated() {
-            if positions.contains(position) { parts.cut.append(item) } else { parts.kept.append(item) }
+            if positions.contains(UInt32(position)) { parts.cut.append(item) } else { parts.kept.append(item) }
         }
         return parts
     }

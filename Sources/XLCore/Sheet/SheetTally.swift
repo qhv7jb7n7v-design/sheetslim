@@ -71,9 +71,9 @@ package struct SheetTally: Sendable, Hashable {
     /// `VisibleStyles.whyKept(style:insteadOf:)` of the two indices gives the reason of all `count`.
     package struct KeptStyle: Sendable, Hashable {
         /// `cellXfs` index of the first one met; -1: the number in the file cannot be read.
-        package let style: Int
+        package let style: FileInt
         /// `cellXfs` index of what would show in its place; -1 as above.
-        package let fallback: Int
+        package let fallback: FileInt
         package internal(set) var count: Int64
     }
 
@@ -92,18 +92,19 @@ package struct SheetTally: Sendable, Hashable {
 struct StyleClasses {
     static let unknown = UInt32.max
     /// Stands for an index that cannot be read: equal to nothing, itself included.
-    static let unreadable = -1
+    static let unreadable: FileInt = -1
 
     private let classes: [UInt32]
 
     init(_ classes: [UInt32]) { self.classes = classes }
 
-    func number(_ style: Int) -> UInt32 {
-        classes.indices.contains(style) ? classes[style] : Self.unknown
+    func number(_ style: FileInt) -> UInt32 {
+        let index = Int(index: style)
+        return classes.indices.contains(index) ? classes[index] : Self.unknown
     }
 
     /// An unknown class is equal to nothing, the same index included: L2 does not take such a change either.
-    func looksSame(_ style: Int, _ other: Int) -> Bool {
+    func looksSame(_ style: FileInt, _ other: FileInt) -> Bool {
         let known = number(style)
         return known != Self.unknown && known == number(other)
     }
@@ -120,11 +121,12 @@ struct RowFonts {
 
     init(_ fonts: [StyleFont]) { self.fonts = fonts }
 
-    func font(_ style: Int) -> StyleFont {
-        fonts.indices.contains(style) ? fonts[style] : .unknown
+    func font(_ style: FileInt) -> StyleFont {
+        let index = Int(index: style)
+        return fonts.indices.contains(index) ? fonts[index] : .unknown
     }
 
-    func isSame(_ style: Int, _ other: Int) -> Bool {
+    func isSame(_ style: FileInt, _ other: FileInt) -> Bool {
         let own = font(style)
         return own != .unknown && own == font(other)
     }
@@ -134,7 +136,7 @@ struct RowFonts {
         if !loose.isEmpty { loose.removeAll(keepingCapacity: true) }
     }
 
-    mutating func hold(_ style: Int, isEmpty: Bool) {
+    mutating func hold(_ style: FileInt, isEmpty: Bool) {
         let font = font(style)
         guard !font.raisesNothing, font != .unknown, !holds(font) else { return }
         guard font.manner == 0 else {
@@ -146,7 +148,7 @@ struct RowFonts {
     }
 
     /// The row is as high without a cell of this style.
-    func holds(_ style: Int) -> Bool { holds(font(style)) }
+    func holds(_ style: FileInt) -> Bool { holds(font(style)) }
 
     private func holds(_ font: StyleFont) -> Bool {
         font.raisesNothing || font != .unknown && held.contains { $0.face == font.face && $0.size >= font.size }
@@ -185,10 +187,13 @@ struct BaseFontPlaces {
         return font.face == 0 && font.manner == 0 ? full : 0
     }
 
-    func rank(_ style: Int) -> Rank { ranks.indices.contains(style) ? ranks[style] : 0 }
+    func rank(_ style: FileInt) -> Rank {
+        let index = Int(index: style)
+        return ranks.indices.contains(index) ? ranks[index] : 0
+    }
 
     /// `styles` by column; index 0 is no column.
-    mutating func setColumns(_ styles: [Int]) {
+    mutating func setColumns(_ styles: [FileInt]) {
         let ofColumns = styles.map(rank)
         var widths: [Rank: Int] = [:]
         for rank in ofColumns.dropFirst() where rank > 0 { widths[rank, default: 0] += 1 }
@@ -199,7 +204,7 @@ struct BaseFontPlaces {
         coveredByRest = covered
     }
 
-    mutating func startRow(style: Int?) {
+    mutating func startRow(style: FileInt?) {
         self.style = style.map(rank)
         for level in touched {
             covered[level] = 0
@@ -213,7 +218,7 @@ struct BaseFontPlaces {
     }
 
     /// - Parameter holds: false: Excel does not measure the row by its place.
-    mutating func add(cell style: Int, in column: Int, holds: Bool, goes: Bool) {
+    mutating func add(cell style: FileInt, in column: Int, holds: Bool, goes: Bool) {
         let rank = holds ? rank(style) : 0
         cells += 1
         top = max(top, rank)
@@ -230,7 +235,7 @@ struct BaseFontPlaces {
     }
 
     /// One of the cells that go comes back.
-    mutating func giveBack(cell style: Int, in column: Int, holds: Bool) {
+    mutating func giveBack(cell style: FileInt, in column: Int, holds: Bool) {
         rest += 1
         topOfRest = max(topOfRest, holds ? rank(style) : 0)
         guard self.style == nil, levelOfColumn.indices.contains(column), levelOfColumn[column] >= 0 else { return }
@@ -275,7 +280,7 @@ struct KeptStyleCounter {
     private(set) var styles: [SheetTally.KeptStyle] = []
     private var last = 0
 
-    mutating func add(_ style: Int, insteadOf fallback: Int, _ classes: StyleClasses) {
+    mutating func add(_ style: FileInt, insteadOf fallback: FileInt, _ classes: StyleClasses) {
         if last < styles.count, styles[last].style == style, styles[last].fallback == fallback {
             styles[last].count += 1
             return

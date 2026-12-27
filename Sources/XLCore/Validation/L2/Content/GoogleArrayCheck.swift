@@ -313,13 +313,13 @@ struct GoogleArrayCheck {
     private func item(_ arguments: [[GoogleFormulaNode]], _ values: [Value]) -> Value {
         guard let source = values.first else { return .one }
         /// nil: calculated.
-        let numbers = arguments.dropFirst().map { argument -> Int? in
+        let numbers = arguments.dropFirst().map { argument -> FileInt? in
             let own = argument.filter {
                 if case .other(let text) = $0 { !text.allSatisfy(\.isWhitespace) } else { true }
             }
             if own.isEmpty { return 0 }
             guard own.count == 1, case .word(let text) = own[0] else { return nil }
-            return FileInt(text).map(Int.init(index:))
+            return FileInt(text)
         }
         if numbers.contains(0) { return source }
         if !source.isList && !source.isCut && !source.isMissed { return .one }

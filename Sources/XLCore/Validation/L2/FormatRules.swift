@@ -787,7 +787,7 @@ private final class FormatRulesHandler: XMLTagHandler {
                     // a format that is not there equals only the same number
                     rule.text += " dxf".utf8
                     let index = L2Tag.integer(attribute.value, in: bytes)
-                    if let digest = index.flatMap({ styles.differentialFormat(Int(index: $0)) }) {
+                    if let digest = index.flatMap({ styles.differentialFormat($0) }) {
                         rule.text.append(1)
                         rule.text += digest
                     } else {

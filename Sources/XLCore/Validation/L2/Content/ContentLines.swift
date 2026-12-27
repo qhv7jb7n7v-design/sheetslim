@@ -74,7 +74,7 @@ final class ContentLines {
         /// Each has to be named, by one of its names.
         var others: [[Spot]] = []
         /// The number of a shared string: whatever cells show it.
-        var string: Int?
+        var string: FileInt?
         /// Cells on a sheet the workbook does not have.
         var isNowhere = false
     }
@@ -89,7 +89,7 @@ final class ContentLines {
     /// The first values that took the place of a formula of several cells.
     private var values: [Int: [(cell: CellAddress, value: ContentValue)]] = [:]
     /// Old texts of cells that are in the list of strings: the fix and the number.
-    private var strings: [(fix: Int, string: Int)] = []
+    private var strings: [(fix: Int, string: FileInt)] = []
     /// For tests: the lines as they should be.
     private var truth: [ContentFix]?
 
@@ -142,7 +142,7 @@ final class ContentLines {
         case .emptyHeading: note(number, before: .nothing, after: .name(inline ?? ""))
         case .otherHeading:
             if old?.type == "s",
-                let string = old?.value.flatMap({ FileInt(WrittenText.trimmed($0)) }).map(Int.init(index:))
+                let string = old?.value.flatMap({ FileInt(WrittenText.trimmed($0)) })
             {
                 strings.append((number, string))
                 note(
@@ -294,7 +294,7 @@ final class ContentLines {
             if isString, case .node(let path) = edit.site, let step = path.first {
                 // one line shows one text
                 if let other = places[number]?.string, other != step.index { places[number]?.isNowhere = true }
-                places[number, default: Places()].string = step.index
+                places[number, default: Places()].string = FileInt(step.index)
             }
         case .longSheetName:
             if spots != nil, let value { note(number, before: .name(value.old ?? ""), after: .name(value.new ?? "")) }
@@ -556,8 +556,8 @@ final class ContentLines {
     // MARK: strings
 
     /// The cells of every sheet that show one of these strings.
-    private func users(of strings: Set<Int>) throws(SheetFormError) -> [Int: [Int: Cells]] {
-        var users: [Int: [Int: Cells]] = [:]
+    private func users(of strings: Set<FileInt>) throws(SheetFormError) -> [FileInt: [Int: Cells]] {
+        var users: [FileInt: [Int: Cells]] = [:]
         for (part, sheet) in sheetOfPart.sorted(by: { $0.value < $1.value }) {
             guard let part = source.part(part), source.worksheets.contains(part) else { continue }
             for (string, cells) in try StringUsers.read(part, strings, source) {
@@ -577,16 +577,16 @@ final class ContentLines {
         private static let address = vocabulary.id(of: XMLName(nil, "r"))
         private static let type = vocabulary.id(of: XMLName(nil, "t"))
 
-        private let strings: Set<Int>
+        private let strings: Set<FileInt>
         private var (rowNumber, column) = (0, 0)
         private var isString = false
-        private var found: [Int: Cells] = [:]
+        private var found: [FileInt: Cells] = [:]
 
-        private init(_ strings: Set<Int>) { self.strings = strings }
+        private init(_ strings: Set<FileInt>) { self.strings = strings }
 
         static func read(
-            _ part: PartName, _ strings: Set<Int>, _ book: ContentBook
-        ) throws(SheetFormError) -> [Int: Cells] {
+            _ part: PartName, _ strings: Set<FileInt>, _ book: ContentBook
+        ) throws(SheetFormError) -> [FileInt: Cells] {
             let users = StringUsers(strings)
             do throws(PartReadError) {
                 let summary = try XMLReader(vocabulary: vocabulary, limits: book.limits)
@@ -621,7 +621,7 @@ final class ContentLines {
         func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {
             // whatever a reader may take for this number: a cell more is a refusal, a cell less a silent change
             guard
-                let number = Double(WrittenText.trimmed(value)).flatMap({ FileInt(exactly: $0) }).map(Int.init(index:)),
+                let number = Double(WrittenText.trimmed(value)).flatMap({ FileInt(exactly: $0) }),
                 strings.contains(number)
             else {
                 return .proceed

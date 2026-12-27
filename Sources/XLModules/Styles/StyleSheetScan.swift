@@ -52,7 +52,8 @@ struct StyleGUID: Sendable, Hashable {
 /// One `cellStyle`.
 struct StyleEntry: Sendable, Equatable {
     var name = ""
-    var sample = 0
+    /// `xfId` as written.
+    var sample: FileInt = 0
     var isBuiltin = false
     /// `builtinId="0"`: the style that a cell without a format has.
     var isNormal = false
@@ -310,8 +311,8 @@ private final class StylePass: XMLTagHandler {
         scan.opening = opening?.finish()
         if hasStyleSheet, scan.sampleCount == 0 || scan.styles.isEmpty { refuse(.noStyleSheet) }
         scan.prepareSearch()
-        let samples = scan.sampleCount
-        if scan.formatSamples.contains(where: { Int(index: $0) >= samples })
+        let samples = FileInt(scan.sampleCount)
+        if scan.formatSamples.contains(where: { FileInt($0) >= samples })
             || scan.styles.contains(where: { $0.sample >= samples })
         {
             refuse(.invalidReference)
@@ -351,19 +352,19 @@ private final class StylePass: XMLTagHandler {
 
     /// `xfId` as the file spells it: one to ten digits and nothing else. nil when it is not written; a number past
     /// every list when it cannot be taken.
-    private func number(_ element: borrowing XMLStartElement, _ tag: XMLTagSpan, _ window: XMLTagWindow) -> Int? {
+    private func number(_ element: borrowing XMLStartElement, _ tag: XMLTagSpan, _ window: XMLTagWindow) -> FileInt? {
         guard let sampleNumber, element.hasAttribute(sampleNumber) else { return nil }
         guard let span = window.attribute(sampleNumber, of: element, tag), let bytes = window.bytes(span.value),
             (1...10).contains(bytes.count), bytes.allSatisfy({ (0x30...0x39).contains($0) }),
             let value = FileInt(String(decoding: bytes, as: UTF8.self))
         else {
             refuse(.invalidReference)
-            return Int(index: UInt32.max)
+            return FileInt(UInt32.max)
         }
-        return Int(index: value)
+        return value
     }
 
-    private func entry(of element: borrowing XMLStartElement, sample: Int) -> StyleEntry {
+    private func entry(of element: borrowing XMLStartElement, sample: FileInt) -> StyleEntry {
         var entry = StyleEntry(sample: sample)
         var hasName = false
         element.forEachNamedAttribute { local, uri, value in

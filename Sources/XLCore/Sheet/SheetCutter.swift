@@ -149,11 +149,11 @@ extension XMLStartElement {
     fileprivate func number(_ name: XMLNameID?) -> XMLAttributeValueOf<FileInt> { name.map { integer($0) } ?? .absent }
 
     /// 0 without the attribute, `unreadable` if it is no number.
-    fileprivate func styleIndex(_ name: XMLNameID?) -> Int {
+    fileprivate func styleNumber(_ name: XMLNameID?) -> FileInt {
         switch number(name) {
         case .absent: 0
         case .invalid: StyleClasses.unreadable
-        case .value(let index): Int(index: index)
+        case .value(let number): number
         }
     }
 }
@@ -415,18 +415,18 @@ final class SheetCutPass: XMLTagHandler {
     private var columnsHaveText = false
     private var columnRanges: [ClosedRange<Int>] = []
     /// `cellXfs` index by column.
-    private var columnStyles = [Int](repeating: 0, count: XMLCellAddress.maxColumn + 1)
+    private var columnStyles = [FileInt](repeating: 0, count: XMLCellAddress.maxColumn + 1)
     /// Every style a cell without a row style can show.
-    private var fallbacks: [Int] = []
+    private var fallbacks: [FileInt] = []
     /// By style of a row: the first fallback that looks different.
-    private var differing: [Int: Int?] = [:]
+    private var differing: [FileInt: FileInt?] = [:]
     /// The one font behind every place of a row; nil: they differ or are unknown.
     private var fallbackFont: StyleFont?
 
     // the open row
     private var row = 0
     private var column = 0
-    private var rowStyle: Int?
+    private var rowStyle: FileInt?
     private var fonts: RowFonts
     private var basePlaces: BaseFontPlaces
     private var heightIsFixed = false
@@ -468,7 +468,7 @@ final class SheetCutPass: XMLTagHandler {
     private struct SpareCell {
         let range: Range<Int64>
         let column: Int
-        let style: Int
+        let style: FileInt
         let holds: Bool
         let rank: Int64
     }
@@ -480,7 +480,7 @@ final class SheetCutPass: XMLTagHandler {
 
     // the open cell
     private var inCell = false
-    private var cellStyle = 0
+    private var cellStyle: FileInt = 0
     private var cellIsPlain = false
     private var cellHasContent = false
     /// Its depth: markup that is not on the path row/c.
@@ -903,7 +903,7 @@ final class SheetCutPass: XMLTagHandler {
         else { return fail(.unexpectedMarkup) }
         let range = Int(first)...Int(last)
         columnRanges.append(range)
-        let style = Int(index: styleValue.value ?? 0)
+        let style = styleValue.value ?? 0
         if style != 0 { for column in range { columnStyles[column] = style } }
         guard countsLines else { return }
         if !columnsHaveText, !isBlank(childEnd..<tag.start, window) { columnsHaveText = true }
@@ -939,7 +939,7 @@ final class SheetCutPass: XMLTagHandler {
     }
 
     /// Counts the reason if not.
-    private func canLoseStyle(_ range: ClosedRange<Int>, style: Int) -> Bool {
+    private func canLoseStyle(_ range: ClosedRange<Int>, style: FileInt) -> Bool {
         if range.lowerBound <= maxColumn {
             if style != 0 { tally.keptColumns.crossesData += 1 }
             return false
@@ -1080,7 +1080,7 @@ final class SheetCutPass: XMLTagHandler {
         rowStyle = nil
         if let text = element.text(ids.customFormat) {
             switch Self.boolean(text) {
-            case true?: rowStyle = element.styleIndex(ids.s)
+            case true?: rowStyle = element.styleNumber(ids.s)
             case false?: break
             case nil: rowStyle = StyleClasses.unreadable
             }
@@ -1127,7 +1127,7 @@ final class SheetCutPass: XMLTagHandler {
         }
     }
 
-    private func canLoseRowStyle(_ style: Int) -> Bool {
+    private func canLoseRowStyle(_ style: FileInt) -> Bool {
         if let code = lineCover.code(at: 0, row: row) {
             keptRowCodes[Int(code)] += 1
             return false
@@ -1136,7 +1136,7 @@ final class SheetCutPass: XMLTagHandler {
             tally.keptRows.input += 1
             return false
         }
-        let other: Int?
+        let other: FileInt?
         if let known = differing[style] {
             other = known
         } else {
@@ -1339,7 +1339,7 @@ final class SheetCutPass: XMLTagHandler {
         }
         inCell = true
         rowHasCells = true
-        cellStyle = element.styleIndex(ids.s)
+        cellStyle = element.styleNumber(ids.s)
         if rowHasContent, row <= maxRow, column <= contentColumn, column <= maxColumn {
             // inside the data, and the boundary is this far already: whatever it holds, it stays
             cellHasContent = true
