@@ -226,6 +226,7 @@ const SCREENS = {
   resultUnchecked: [endedAs(`{ outcome: 'unchecked', check: null, kept: ${KEPT}, unknown: { names: [], styles: [], rows: [{ sheet: 'A', first: 1, last: 9 }] } }`), 2, {}, HEAL],
   resultEarly: [endedAs(`{ outcome: 'different', detail: 'early', canUndo: true, areStylesTouched: false, ${DIFFERENT} }`), 2, {}, HEAL],
   resultLate: [endedAs(`{ outcome: 'different', detail: 'late', ${DIFFERENT} }`), 2, {}, HEAL],
+  resultLateEdits: [endedAs(`{ outcome: 'different', detail: 'early', hasOtherEdits: true, areStylesTouched: false, ${DIFFERENT} }`), 2, {}, HEAL],
   resultLateLive: [endedAs(`{ outcome: 'different', detail: 'late', ${LIVE}, ${DIFFERENT} }`), 2, {}, HEAL],
   undone: [endedAs(`{ outcome: 'different', detail: 'early', canUndo: true, areStylesTouched: false, ${DIFFERENT} }`).replace('grid:', 'undone: async () => ({ check: reports.compared() }), grid:'), 2, {}, HEAL_THEN('.primary')],
   stopBusy: [endedAs("{ outcome: 'refused', reason: 'busy', check: null, areStylesTouched: false, removed: { names: 0, styles: 0, rows: 0 } }"), 2, {}, HEAL],

@@ -2545,6 +2545,22 @@
         }
       }
     },
+    "panel.result.otherEdits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook was edited after the clean-up began. If you go back to the earlier one, those edits are lost too."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После начала лечения книгу правили. Если вернуться к прежней, пропадут и эти правки."
+          }
+        }
+      }
+    },
     "panel.result.recalc": {
       "localizations": {
         "en": {

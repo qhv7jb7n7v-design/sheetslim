@@ -12,6 +12,8 @@ import { officeStub } from './office-stub.js';
 import { report } from './panel-reports.js';
 
 const settle = (ms = 0) => new Promise((done) => { setTimeout(done, ms); });
+/** Excel most likely always says `isDirty`; a workbook without it is the shorter way. */
+const fresh = () => ({ ...newBook(), isDirty: false });
 const NONE = { names: [], styles: [], rows: [] };
 
 function panelOf(model) {
@@ -26,7 +28,7 @@ function panelOf(model) {
   return checkPanelReport(report({ health: { kind: treatments.length ? 'canHeal' : 'healthy', title: 'x', text: '' }, treatments, totals }));
 }
 
-async function whole(model = newBook(), { storage = new Map(), excel = {} } = {}) {
+async function whole(model = fresh(), { storage = new Map(), excel = {} } = {}) {
   const fake = healExcel(model, excel);
   const { Office } = officeStub({ url: '/Users/me/Бюджет.xlsx' });
   Office.context.document.getFileAsync = (...rest) => officeStub({ bytes: new TextEncoder().encode(JSON.stringify(model)) }).Office.context.document.getFileAsync(...rest);
@@ -80,7 +82,7 @@ test('from «Check» to the result: everything, with a file on the disk', async 
   await it.toChoice('names', 'rows', 'styles');
   await it.press('Сохранить копию…');
   assert.deepEqual(it.document.saved.map(({ name }) => name), ['Бюджет (до лечения).xlsx']);
-  assert.deepEqual(await savedModel(it.document.saved[0]), newBook());
+  assert.deepEqual(await savedModel(it.document.saved[0]), fresh());
   await settle();
   await it.press('Вылечить', 'Лечение закончено');
   assert.match(it.text(), /9 → 2[\s\S]*\(−7\)/);
@@ -89,7 +91,7 @@ test('from «Check» to the result: everything, with a file on the disk', async 
   assert.deepEqual([it.model.names.length, it.model.styles.length], [2, 2]);
   assert.equal(it.storage.size, 0);
   await it.press('Сохранить прежнюю книгу…');
-  assert.deepEqual(await savedModel(it.document.saved[1]), newBook());
+  assert.deepEqual(await savedModel(it.document.saved[1]), fresh());
   assert.ok(it.asked.every(([want, extension]) => want === 'check' || extension === 'xlsx'));
   await settle();
   await it.press('Проверить заново', 'Книга здорова');
@@ -103,11 +105,11 @@ test('names and rows, and back by one undo in Excel', async () => {
   await it.press('Вылечить', 'Лечение закончено');
   assert.match(it.text(), /Щёлкните по таблице и нажмите ⌘Z/);
   assert.equal(it.fake.undo(), true);
-  assert.deepEqual(it.model, newBook());
+  assert.deepEqual(it.model, fresh());
 });
 
 test('the copy first: saved, the workbook changed after it, saved again', async () => {
-  const it = await whole({ ...newBook(), isDirty: true });
+  const it = await whole({ ...fresh(), isDirty: true });
   await it.toChoice('names');
   await it.press('Далее', 'Сначала сохраните копию');
   assert.equal(it.fake.log.changes.length, 0);
@@ -124,7 +126,7 @@ test('the copy first: saved, the workbook changed after it, saved again', async 
 });
 
 test('the save window opens within the click', async () => {
-  const it = await whole({ ...newBook(), isDirty: true });
+  const it = await whole({ ...fresh(), isDirty: true });
   await it.toChoice('names');
   await it.press('Далее', 'Сначала сохраните копию');
   it.button('Сохранить копию…').click();
@@ -134,7 +136,7 @@ test('the save window opens within the click', async () => {
 });
 
 test('AutoSave: back from the copy, then without it', async () => {
-  const it = await whole({ ...newBook(), autoSave: true });
+  const it = await whole({ ...fresh(), autoSave: true });
   await it.toChoice('names');
   await it.press('Далее', 'Сначала сохраните копию');
   assert.match(it.text(), /сразу запишется в файл/);
@@ -148,7 +150,7 @@ test('AutoSave: back from the copy, then without it', async () => {
 });
 
 test('Esc while the copy is being prepared', async () => {
-  const it = await whole({ ...newBook(), wasSaved: false });
+  const it = await whole({ ...fresh(), wasSaved: false });
   await it.toChoice('rows');
   await it.press('Далее', 'Готовим копию книги…');
   it.document.fire('keydown', { key: 'Escape' });
@@ -173,18 +175,18 @@ test('something else is different before the styles: they stay, and an undo that
     isSpoilt = true;
     model.sheets[0].cells.A1 = 'x';
   };
-  const it = await whole(newBook(), { excel: { onSync } });
+  const it = await whole(fresh(), { excel: { onSync } });
   await it.toChoice('names', 'styles');
   await it.press('Вылечить', 'Изменилось лишнее');
   assert.equal(it.model.styles.length, 7);
   await it.press('Отменено, проверить', 'Не сохраняйте эту книгу');
   await it.press('Сохранить прежнюю книгу…');
-  assert.deepEqual(await savedModel(it.document.saved.at(-1)), newBook());
+  assert.deepEqual(await savedModel(it.document.saved.at(-1)), fresh());
 });
 
 test('the undo brings all of it back', async () => {
   let isSpoilt = false;
-  const it = await whole(newBook(), { excel: { onSync: (_, model) => { if (!isSpoilt && model.names.length < 9) { isSpoilt = true; model.sheets[0].cells.A1 = 'x'; } } } });
+  const it = await whole(fresh(), { excel: { onSync: (_, model) => { if (!isSpoilt && model.names.length < 9) { isSpoilt = true; model.sheets[0].cells.A1 = 'x'; } } } });
   await it.toChoice('names');
   await it.press('Вылечить', 'Изменилось лишнее');
   it.fake.undo();
@@ -194,7 +196,7 @@ test('the undo brings all of it back', async () => {
 
 test('the pane is closed during a clean-up: the next one says so, until a check', async () => {
   const storage = new Map();
-  const it = await whole(newBook(), { storage, excel: { onSync: (_, model) => { if (model.names.length < 9) throw new Error('the page is gone'); } } });
+  const it = await whole(fresh(), { storage, excel: { onSync: (_, model) => { if (model.names.length < 9) throw new Error('the page is gone'); } } });
   let mark = null;
   const { set } = storage;
   storage.set = function (key, value) { mark = [key, value]; return set.call(this, key, value); };
@@ -204,7 +206,7 @@ test('the pane is closed during a clean-up: the next one says so, until a check'
   for (let i = 0; i < 200 && mark === null; i += 1) await settle(2);
   assert.deepEqual(mark, ['sheetslim.healing', '1'], 'nothing of the workbook');
   delete storage.delete;
-  const next = await whole(newBook(), { storage });
+  const next = await whole(fresh(), { storage });
   assert.match(next.text(), /В прошлый раз панель закрыли во время лечения/);
   await next.press('Проверить книгу', 'Есть что подлечить');
   assert.equal(storage.size, 0);

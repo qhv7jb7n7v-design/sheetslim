@@ -185,6 +185,11 @@ test('the lines of a result: left, a link, macros, recalculated, edited, unknown
   assert.ok(!/ещё не сохранена|Как вернуть/.test(undone.text()));
   const cut = await ended(healed('ru', { outcome: 'stopped', detail: 'editingLate', check: { result: 'partlyDone', notRemoved: { names: [], styles: ['x'], rows: [] } } }));
   assert.match(cut.text(), /часть стилей мы оставили/);
+  for (const hasOtherEdits of [true, false]) {
+    const it = await ended(healed('ru', { hasOtherEdits, areStylesTouched: false, check: { removed: { names: 5, styles: 0, rows: 0 } } }));
+    assert.equal(/пропадут и эти правки/.test(it.text()), hasOtherEdits);
+    assert.ok(!KEYS.test(it.text()));
+  }
   const moved = await ended(healed('ru', { outcome: 'partly', detail: 'changed', check: { result: 'partlyDone', notRemoved: { names, styles: [], rows: [] } } }));
   assert.match(moved.text(), /Изменилось, пока шло лечение, поэтому мы это оставили: имена \(1\)\./);
   assert.ok(!/Excel не дал/.test(moved.text()));

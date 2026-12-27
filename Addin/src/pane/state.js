@@ -257,6 +257,7 @@ export function verdict(report) {
  * @property {string[]} links workbooks that are not linked to any more
  * @property {Place[]} places what is different, and `morePlaces`
  * @property {boolean} hasMoved what is left was left alone by the pane, because it is not what it was
+ * @property {boolean} hasOtherEdits somebody edited after the first change: every way back takes that along
  * @property {boolean} isRecalculated
  * @property {boolean} canUndo
  * @property {boolean} areStylesTouched
@@ -267,7 +268,7 @@ const NOTHING = { names: 0, rows: 0, styles: 0 };
 /** The worst honest answer: something was touched, and that is all we know. */
 const UNKNOWN = {
   kind: 'unchecked', text: 'panel.result.textPart', things: [], kept: NOTHING, unknown: NOTHING, size: null, links: [], places: [], morePlaces: 0,
-  hasMoved: false, isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
+  hasMoved: false, hasOtherEdits: false, isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
 };
 
 const differencesOf = (check) => ({
@@ -292,7 +293,7 @@ function result(raw, hasCopy, state, report) {
   const unknown = countOf(readTasks(raw.unknown));
   const areStylesTouched = raw.areStylesTouched !== false;
   const common = {
-    ...UNKNOWN, kept, unknown, hasCopy, areStylesTouched, canUndo: raw.canUndo === true && !areStylesTouched && state.host.canUndo,
+    ...UNKNOWN, kept, unknown, hasCopy, areStylesTouched, hasOtherEdits: raw.hasOtherEdits === true, canUndo: raw.canUndo === true && !areStylesTouched && state.host.canUndo,
     things: KINDS.filter((kind) => removed[kind] > 0).map((kind) => ({
       kind, removed: removed[kind], ...(unknown[kind] > 0 ? { before: null, after: null } : beforeAfter(kind, removed[kind], state.report, report)),
     })),

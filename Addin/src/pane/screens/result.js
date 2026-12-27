@@ -149,6 +149,7 @@ function keysBack({ ui, state, got, keys, said }, key) {
 function copyBack({ ui, got, said, ways }, close) {
   const { t, p, el } = ui;
   return [
+    got.hasOtherEdits ? p(t('panel.result.otherEdits')) : null,
     p(t(ways.versionHistory ? 'panel.result.backLive' : ways.closeWithoutSaving ? close : 'panel.result.backNew')),
     got.hasCopy ? el('div', { class: 'copy' }, ui.button(t('panel.result.before'), 'copy', { name: 'small' }), said.copy, p(t('panel.result.beforeNote'), 'dim')) : null,
     ways.versionHistory ? p(t('panel.result.versions')) : null,
