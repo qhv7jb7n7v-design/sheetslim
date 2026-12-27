@@ -17,7 +17,7 @@
   "never": {
     "anywhere": [
       "eval", "Function", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection", "SharedWorker",
-      "importScripts", "fetch", "Worker", "DOMParser"
+      "importScripts", "fetch", "Worker", "DOMParser", "Reflect", "Proxy"
     ],
     "afterDot": [
       "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "srcdoc", "write", "writeln", "sendBeacon",
@@ -36,7 +36,7 @@
         "getSliceAsync", "load", "name", "run", "sliceCount", "status", "sync", "url", "value", "workbook"
       ],
       "loads": ["name"],
-      "own": [],
+      "own": ["ask", "closeMs", "excel", "keep", "limit", "office", "onChunk", "parts", "silenceMs", "waitMs"],
       "writes": ["data"],
       "sets": ["seen.add(print)"],
       "except": ["[]="]
@@ -47,15 +47,15 @@
         "visibility", "workbook", "worksheets"
       ],
       "loads": ["visibility"],
-      "own": ["sheet", "code"]
+      "own": ["code", "excel", "sheet", "waitMs"]
     },
     "src/pane/heal-guard.js": {
       "excel": [
-        "autoSave", "borders", "builtIn", "code", "color", "context", "fill", "font", "format", "getIsActiveCollabSession",
-        "getItem", "getRange", "getSpecialCellsOrNullObject", "id", "isDirty", "isNullObject", "isReadOnly", "isSetSupported",
-        "items", "load", "name", "names", "previouslySaved", "protected", "protection", "readOnly", "remove", "requirements",
-        "rowHeight", "rowHidden", "run", "scope", "style", "styles", "sync", "value", "visibility", "visible", "workbook",
-        "worksheets"
+        "address", "autoSave", "borders", "builtIn", "code", "color", "context", "fill", "font", "format", "formula",
+        "getIsActiveCollabSession", "getItem", "getRange", "getSpecialCellsOrNullObject", "id", "isDirty", "isNullObject",
+        "isReadOnly", "isSetSupported", "items", "load", "name", "names", "previouslySaved", "protected", "protection",
+        "readOnly", "remove", "requirements", "rowHeight", "rowHidden", "run", "scope", "style", "styles", "sync",
+        "triggerSource", "value", "visibility", "visible", "workbook", "worksheetId", "worksheets"
       ],
       "loads": [
         "autoSave", "bold", "color", "isDirty", "italic", "items/builtIn", "items/formula", "items/id", "items/name",
@@ -63,8 +63,8 @@
         "rowHeight", "rowHidden", "size", "style", "underline"
       ],
       "own": [
-        "areas", "read", "book", "bottom", "isDoubtful", "isHopeless", "isLocked", "isShared", "left", "right", "rows", "sheet",
-        "sheets", "top", "treatments", "values"
+        "areas", "book", "bottom", "gate", "isDoubtful", "isHidden", "isHopeless", "isLocked", "isShared", "left", "oneUndo",
+        "read", "right", "rows", "sheet", "sheets", "silenceMs", "tasks", "top", "treatments", "values"
       ],
       "changes": {
         "add(async(event)=>{this.#hear(event);})": 1
@@ -78,11 +78,12 @@
       ],
       "loads": ["builtIn", "formula", "name", "scope", "visible"],
       "own": [
-        "blob", "book", "canHeal", "change", "client", "compare", "end", "examine", "excel", "expectNothing", "expectOwn",
-        "explain", "extension", "gate", "hasOneUndo", "heal", "id", "isHidden", "isHopeless", "isLocked", "isReadOnly",
-        "isSteady", "language", "limit", "listOf", "lists", "look", "mark", "needsScreen", "notRemoved", "offered", "office",
-        "onStage", "range", "read", "removed", "report", "result", "rows", "run", "sheet", "sheets", "silenceMs", "since",
-        "step", "stop", "tasks", "values"
+        "ask", "batch", "before", "beforeChange", "blob", "book", "canHeal", "change", "client", "compare", "detail",
+        "differences", "end", "examine", "excel", "expectNothing", "expectOwn", "explain", "extension", "gate", "hasOneUndo",
+        "heal", "id", "isEmpty", "isHidden", "isHopeless", "isLocked", "isReadOnly", "isSteady", "items", "language", "ledger",
+        "limit", "listOf", "lists", "look", "mark", "mayGoOn", "moreDifferences", "needsScreen", "notRemoved", "offered",
+        "office", "onCopy", "onStage", "range", "read", "reason", "removed", "report", "result", "rows", "run", "sheet",
+        "sheets", "silenceMs", "since", "step", "stop", "sync", "tasks", "values"
       ],
       "changes": {
         "item.delete()": 1,
@@ -95,7 +96,7 @@
       "excel": [
         "Excel", "Mac", "Office", "PlatformType", "autoSave", "bodyBackgroundColor", "context", "document",
         "getIsActiveCollabSession", "isDarkTheme", "isDirty", "isSetSupported", "load", "officeTheme", "openBrowserWindow",
-        "platform", "previouslySaved", "readOnly", "requirements", "run", "sync", "ui", "url", "value"
+        "platform", "previouslySaved", "readOnly", "requirements", "run", "sync", "ui", "url", "value", "workbook"
       ],
       "loads": ["autoSave", "isDirty", "previouslySaved", "readOnly"],
       "own": []
@@ -104,8 +105,9 @@
       "excel": ["Excel", "Office", "context", "displayLanguage", "onReady"],
       "loads": [],
       "own": [
-        "check", "defaultView", "documentElement", "getElementById", "language", "localStorage", "place", "removeAttribute",
-        "send", "setAttribute"
+        "check", "client", "defaultView", "describe", "document", "documentElement", "extension", "getElementById",
+        "interrupted", "language", "localStorage", "name", "place", "removeAttribute", "send", "services", "setAttribute",
+        "storage"
       ],
       "writes": ["check"],
       "except": ["[]="]
@@ -114,8 +116,10 @@
       "excel": ["Excel", "Office", "context", "focus", "run", "sync", "workbook"],
       "loads": [],
       "own": [
-        "URL", "before", "blob", "book", "check", "dispose", "done", "examine", "extension", "getHours", "getItem", "getMinutes",
-        "name", "offer", "offered", "removeItem", "result", "setBook", "setItem", "stage", "tasks", "total"
+        "URL", "advice", "before", "blob", "book", "check", "client", "dispose", "document", "done", "examine", "extension",
+        "getHours", "getItem", "getMinutes", "hasChanged", "kind", "language", "listen", "name", "offer", "offered", "quietMs",
+        "read", "removeItem", "report", "result", "send", "setBook", "setItem", "silenceMs", "stage", "storage", "tasks",
+        "template", "total", "value", "window"
       ]
     },
     "src/pane/core-client.js": {

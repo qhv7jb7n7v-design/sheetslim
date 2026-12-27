@@ -33,6 +33,8 @@ const CALLS = {
     'sheet.protection.unprotect();', 'sheet.delete();', 'item.delete();', "asked.range.clear('All');", "asked.range.clear();", 'names.add("x", range);',
     'sheet.getUsedRange();', 'range["clear"]();', 'range["cl\\u0065ar"]();', 'range.cl\\u0065ar();', 'range[what]();', 'range.clear.call(range);', 'item?.delete();', "style.load('font');", 'style.load(what);', 'style.load(`name`+x);',
     'Object.assign(range, { values });',
+    'const { settings } = workbook;', 'const { delete: gone } = item;', 'const { workbook: { settings: s } } = context;', 'function f({ calculate }) { calculate(); }',
+    'const { getUsedRange } = sheet;', 'const { [what]: g } = item;', 'const f = (a, { save }) => save();', 'for (const { protection } of sheets) f(protection);', 'let a; ({ save: a } = workbook);', 'Reflect.get(item, what)();', 'const g = item.delete; g();',
   ],
   'heal-guard.js': ['item.delete();', "range.clear('RemoveHyperlinks');", 'workbook.settings;', 'worksheets.add("x");', "range.load('values');", "range.load('rowHidden,values');"],
   'navigate.js': ["sheet.visibility = 'Visible';", 'sheet.delete();', 'range.clear();', 'context.workbook.save();'],

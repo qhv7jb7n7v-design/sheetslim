@@ -175,6 +175,14 @@ export function checkCode(file, source, rules) {
       if (part.some((one, at) => one.text === '.' && part[startOf(part, at + 1) - 1]?.text === ':')) say(token, 'a property is written by taking apart');
     }
     if (isExcel && token.text === ']' && ['(', '?.'].includes(next?.text) && !except.has('[]()')) say(token, 'a call by a key');
+    if (isExcel && token.kind === 'sign' && token.text === '{' && isTakingApart(list, i)) {
+      for (const key of keysOf(list, i)) {
+        const word = key.text;
+        if (key.kind === 'sign') say(key, 'something is taken by a key');
+        else if (changing.has(word) || (neverMember.has(word) && !except.has(word))) say(key, `{ ${word} } is never taken out`);
+        else if (!names.has(word)) say(key, `{ ${word} } is not on the list`);
+      }
+    }
   });
   for (const [call, { times, seen }] of changes) if (seen !== times) wrong.push(`${file}: ${call}: ${seen} times, the list says ${times}`);
   return wrong;
@@ -187,6 +195,46 @@ function startOf(list, i) {
   return from;
 }
 const chain = (list, i) => list.slice(startOf(list, i), i + 1).map(({ text }) => text).join('');
+
+function closing(list, i) {
+  for (let depth = 0, at = i; at < list.length; at += 1) {
+    if (list[at].kind === 'sign' && '([{'.includes(list[at].text)) depth += 1;
+    if (list[at].kind === 'sign' && ')]}'.includes(list[at].text)) depth -= 1;
+    if (depth === 0) return at;
+  }
+  return list.length - 1;
+}
+
+/** `const { a } = b`, `for (const { a } of b)`, `({ a }) => …`, `function f({ a }) {…}`: is this brace the beginning of one? */
+function isTakingApart(list, i) {
+  if (['const', 'let', 'var'].includes(list[i - 1]?.text) || list[closing(list, i) + 1]?.text === '=') return true;
+  // among the parameters, maybe inside of another pattern
+  for (let at = i - 1, depth = 0; at >= 0; at -= 1) {
+    if (list[at].kind !== 'sign') continue;
+    if (')]}'.includes(list[at].text)) depth += 1;
+    else if ('[{'.includes(list[at].text) && depth === 0) return false;
+    else if ('([{'.includes(list[at].text)) {
+      if (depth > 0) { depth -= 1; continue; }
+      return !['if', 'while', 'switch'].includes(list[at - 1]?.text) && ['=>', '{'].includes(list[closing(list, at) + 1]?.text);
+    }
+  }
+  return false;
+}
+
+/** The names a pattern takes, its inner patterns too; for `[key]:` the bracket. */
+function keysOf(list, i) {
+  const keys = [];
+  const end = closing(list, i);
+  for (let at = i + 1; at < end; at += 1) {
+    const isFirst = [',', '{'].includes(list[at - 1].text) && list[at - 1].kind === 'sign';
+    if (isFirst && (list[at].kind !== 'sign' || list[at].text === '[')) keys.push(list[at]);
+    if (list[at].kind !== 'sign') continue;
+    // a default value may be anything: only the pattern itself is read
+    if ('(['.includes(list[at].text) || (list[at].text === '{' && list[at - 1].text === '=')) at = closing(list, at);
+    else if (list[at].text === '{') { keys.push(...keysOf(list, at)); at = closing(list, at); }
+  }
+  return keys;
+}
 
 function opening(list, i) {
   for (let depth = 0, at = i; at >= 0; at -= 1) {
