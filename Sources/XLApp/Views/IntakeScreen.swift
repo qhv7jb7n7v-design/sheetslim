@@ -62,7 +62,7 @@ struct IntakeScreen: View {
                 if case .success(let files) = choice { many.open(files) }
             }
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { many.open([$0]) }
+            .onOpenURL { OpenedTogether.shared.open($0, at: many) }
             // a file from Finder or the Dock comes to this window, not to a new one
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .focusedSceneValue(\.intakeOpen, IntakeOpenAction { isChoosing = true })

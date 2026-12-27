@@ -110,6 +110,25 @@ import XLCore
         if case .empty = session.state {} else { Issue.record("the file took the window") }
     }
 
+    @Test func theFilesOpenedFromFinderComeTogether() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let given = try books(folder)
+        let session = AnalysisSession(language: .en)
+        let desk = desk(session, into: nil)
+        let together = OpenedTogether()
+        together.openRest(given)  // no window got the first of them
+        together.open(given[0], at: desk)
+        together.openRest(Array(given.dropFirst()))
+        await session.task?.value
+        await desk.batch.task?.value
+        #expect(desk.batch.snapshot.books.count == given.count && desk.stage == .chosen)
+        if case .empty = session.state {} else { Issue.record("the first one took the window") }
+
+        together.openRest([given[1]])  // no first, nothing to add to
+        #expect(desk.batch.snapshot.books.count == given.count)
+    }
+
     @Test func thePanelIsCancelledAndTheChoiceStays() async throws {
         let folder = try Workfolder()
         defer { folder.remove() }

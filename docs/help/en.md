@@ -174,6 +174,7 @@ the copies. The original workbooks are not changed.
 
 - Drop several files, a folder, or both onto the window.
 - Or click “Choose…” (⌘O) and select them there.
+- Or select several workbooks in Finder and open them in SheetSlim with “Open With”.
 
 From a folder the app takes the Excel workbooks that lie directly in it. It does not look into folders inside, it only
 says how many there are: open their workbooks separately. It skips hidden and service files. A single file opens in the

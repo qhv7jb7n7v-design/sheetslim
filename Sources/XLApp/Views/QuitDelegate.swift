@@ -10,6 +10,11 @@ public final class QuitDelegate: NSObject, NSApplicationDelegate {
         Task.detached(priority: .utility) { RepairSession.removeLeftovers() }
     }
 
+    /// What `onOpenURL` leaves of several files that were opened at once.
+    public func application(_ application: NSApplication, open urls: [URL]) {
+        OpenedTogether.shared.openRest(urls)
+    }
+
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
             guard QuitGuard.shared.mustWait else { return .terminateNow }
