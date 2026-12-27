@@ -51,6 +51,10 @@ while IFS= read -r file; do
 done < <(find "$app" -type f)
 [[ "$(lipo -archs "$binary")" == "arm64" ]] || fail "the executable is not arm64 only"
 
+# Without it macOS keeps the large blocks a workbook has freed: 1.7 GB after a batch instead of 0.2 (design 8.1).
+cache=$(plutil -extract LSEnvironment.MallocLargeCache raw "$app/Contents/Info.plist" 2>/dev/null) || cache=""
+[[ "$cache" == "0" ]] || fail "LSEnvironment.MallocLargeCache is not 0 (found: ${cache:-none})"
+
 # НФТ-8: both languages, or AppKit does not localize the system menus.
 for language in en ru; do
     [[ -f "$app/Contents/Resources/$language.lproj/InfoPlist.strings" ]] || fail "no $language.lproj"
