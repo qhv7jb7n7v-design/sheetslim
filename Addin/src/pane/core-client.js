@@ -351,7 +351,7 @@ const panelReport = shape({
 
 const checkReport = shape({
   result: one('asPlanned', 'recalculated', 'partlyDone', 'different', 'failed'),
-  removed: shape({}),
+  removed: shape({ names: count, styles: count, rows: count }),
   notRemoved: tasks,
   recalculated: count,
   differences: list(place, 100),

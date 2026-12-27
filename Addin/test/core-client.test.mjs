@@ -14,7 +14,7 @@ const PANEL = Object.freeze({
   treatments: [{ id: 'NAME-001.broken', title: 'Имена', warnings: [], isTickedByDefault: true, before: 3, removed: 1, isUndoable: true, tasks }],
 });
 const CHECK = Object.freeze({
-  result: 'asPlanned', removed: { names: 1 }, notRemoved: { names: [], styles: [], rows: [] }, recalculated: 0, differences: [], moreDifferences: 0,
+  result: 'asPlanned', removed: { names: 1, styles: 0, rows: 0 }, notRemoved: { names: [], styles: [], rows: [] }, recalculated: 0, differences: [], moreDifferences: 0,
 });
 
 const blob = (value) => new Blob([typeof value === 'string' || value instanceof Uint8Array ? value : JSON.stringify(value)]);
@@ -271,6 +271,7 @@ test('reports of a wrong shape', () => {
     'as planned beside a difference': check((report) => { report.differences = [{ text: 'A1' }]; }),
     'as planned beside more differences': check((report) => { report.moreDifferences = 1; }),
     'a hundred and one differences': check((report) => { report.result = 'different'; report.differences = Array(101).fill({ text: 'A1' }); }),
+    'no count of what went': check((report) => { delete report.removed.rows; }),
     'nothing said about what is left': check((report) => { delete report.notRemoved; }),
   };
   for (const [name, body] of Object.entries(wrong)) {
