@@ -226,6 +226,14 @@ struct L2StyleRemoval: Sendable {
         self.samples = samples
     }
 
+    /// Styles `HealCheck` found gone by its own reading, to search the book for their names.
+    init(gone names: [String]) {
+        self.init(names: names.count, samples: 0)
+        let read = names.map(L2StyleText.init)
+        texts = Set(read.flatMap(\.hashes))
+        spellings = read.flatMap(\.spellings)
+    }
+
     /// The one comparison with the numbers of the plan, at the rehearsal and after the write.
     func matches(_ outcome: StyleOutcome) -> Bool {
         names == outcome.unusedNames + outcome.mergedNames && samples == outcome.removedSamples
