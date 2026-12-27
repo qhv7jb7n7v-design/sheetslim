@@ -171,11 +171,22 @@ test("an export loses the name of the user and the path of the workbook", () => 
     '<x15ac:absPath url="C:\\D0\\" xmlns:x15ac="u"/><sheet name="a"/>');
 });
 
+test("a person clicks the sheet before every undo, and rows are named", () => {
+  for (const line of readFileSync(join(tools, "d0/steps.txt"), "utf8").split("\n")) {
+    if (line.includes("Ctrl+Z")) assert.match(line, /^\? ЩЁЛКНИТЕ ПО ЯЧЕЙКЕ A1/);
+    if (/"do":"heal"/.test(line) && !/"only":"(names|styles)"/.test(line)) assert.match(line, /"range":"\d+:\d+"/);
+  }
+});
+
 test("the steps are ones the server knows, and the answer to each is recognized", () => {
   const lines = readFileSync(join(tools, "d0/steps.txt"), "utf8").split("\n").map((line) => line.trim()).filter((line) => line && line[0] !== "#");
   const answer = new RegExp("^" + /-notmatch '\\A(\\\{"cmd".*?)' -or/.exec(serve)[1]);
   for (const [index, line] of lines.entries()) {
     if (line[0] === "?") continue;
+    if (line[0] === "!") {
+      assert.match(line, /^! [a-z0-9-]+\.xlsx$/);
+      continue;
+    }
     assert.ok(JSON.parse(line).book.endsWith(".xlsx"), line);
     const command = `${line.slice(0, -1)},"id":${1000 + index}}`;
     const answered = JSON.stringify({ cmd: JSON.parse(command), book: "b", ms: 1, result: {} });
@@ -184,6 +195,16 @@ test("the steps are ones the server knows, and the answer to each is recognized"
 });
 
 const pack = (page, books, out) => spawnSync("node", [join(tools, "d0/pack.mjs"), "--page", page, "--books", books, "--out", out], { encoding: "utf8" });
+
+/** A package with the one part pack.mjs looks at: 200 rows of data and empty ones up to `last`. */
+function workbook(path, last) {
+  const folder = mkdtempSync(join(scratch, "book-"));
+  mkdirSync(join(folder, "xl/worksheets"), { recursive: true });
+  const rows = Array.from({ length: last }, (_, i) => `<row r="${i + 1}"><c r="A${i + 1}">${i < 200 ? "<v>1</v>" : ""}</c></row>`);
+  writeFileSync(join(folder, "xl/worksheets/sheet1.xml"), `<worksheet><sheetData>${rows.join("")}</sheetData></worksheet>`);
+  rmSync(path, { force: true });
+  assert.equal(spawnSync("zip", ["-q", "-r", path, "xl"], { cwd: folder }).status, 0);
+}
 
 test("a page of another task is packed for Windows, and nothing else of its folder", () => {
   const page = join(scratch, "page");
@@ -198,7 +219,11 @@ test("a page of another task is packed for Windows, and nothing else of its fold
     "trial.xml": manifest("https://localhost:3000/trial.html"),
   })) writeFileSync(join(page, name), text);
   assert.match(pack(page, books, out).stderr, /needs the workbook/);
-  for (const book of ["trial-d0.xlsx", "trial-20mb.xlsx", "other.xlsx"]) writeFileSync(join(books, book), "b");
+  for (const book of ["trial-d0.xlsx", "trial-20mb.xlsx", "other.xlsx"]) workbook(join(books, book), 700);
+
+  workbook(join(books, "trial-d0.xlsx"), 600);
+  assert.match(pack(page, books, out).stderr, /empty rows/);
+  workbook(join(books, "trial-d0.xlsx"), 700);
 
   const done = pack(page, books, out);
   assert.equal(done.status, 0, done.stderr);

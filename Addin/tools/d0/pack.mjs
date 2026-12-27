@@ -36,6 +36,15 @@ const steps = readFileSync(join(here, "steps.txt"), "utf8");
 const books = new Set([...steps.matchAll(/^\{.*"book":"([^"]+)"/gm)].map((match) => match[1]));
 for (const book of books) if (!existsSync(join(values.books, book))) fail(`steps.txt needs the workbook ${book}`);
 
+// The rows a step cleans must be the empty ones of the very workbook that goes into the kit.
+for (const [line, range] of steps.matchAll(/^\{.*"range":"([^"]+)".*\}$/gm)) {
+  const sheet = execFileSync("unzip", ["-p", join(values.books, JSON.parse(line).book), "xl/worksheets/sheet1.xml"],
+    { encoding: "utf8", maxBuffer: 1 << 28 });
+  const empty = [...sheet.matchAll(/<row r="(\d+)"[^>]*>(.*?)<\/row>/gs)].filter(([, , cells]) => !/<(v|f|is)\b/.test(cells)).map(([, row]) => Number(row));
+  const isWhole = empty.every((row, i) => row === empty[0] + i);
+  if (!isWhole || range !== `${empty[0]}:${empty.at(-1)}`) fail(`${line}: the empty rows are ${empty[0]}:${empty.at(-1)}`);
+}
+
 const manifests = files(values.page).filter((name) => extname(name) === ".xml"
   && readFileSync(join(values.page, name), "utf8").includes("<OfficeApp"));
 if (manifests.length !== 1) fail(`one manifest is needed in ${values.page}, found ${manifests.length}`);

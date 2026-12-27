@@ -152,6 +152,8 @@ function Write-Machine {
 }
 
 if ($Steps) {
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
     $stepsFile = $paths.GetUnresolvedProviderPathFromPSPath($Steps)
     if (-not (Test-Path -LiteralPath $stepsFile -PathType Leaf)) { Stop-SheetSlim "Нет файла шагов / no such file: $stepsFile" }
     $books = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'books') -ErrorAction SilentlyContinue |
@@ -164,6 +166,8 @@ if ($Steps) {
             $plan += [pscustomobject]@{ Kind = 'ask'; Text = $line.Substring(2).Trim() }
         } elseif ($line.StartsWith('?', $ordinal)) {
             $plan += [pscustomobject]@{ Kind = 'wait'; Text = $line.Substring(1).Trim() }
+        } elseif ($line.StartsWith('!', $ordinal) -and $books -contains $line.Substring(1).Trim()) {
+            $plan += [pscustomobject]@{ Kind = 'keep'; Text = $line.Substring(1).Trim() }
         } elseif ($line.StartsWith('{"', $ordinal) -and $line.EndsWith('}', $ordinal)) {
             try { ConvertFrom-Json -InputObject $line | Out-Null } catch { Stop-SheetSlim "Ошибка в steps.txt: $line" }
             $plan += [pscustomobject]@{ Kind = 'do'; Text = $line }
@@ -180,6 +184,24 @@ if ($Steps) {
     New-Item -ItemType Directory -Path $result | Out-Null
     $journal = Join-Path $result 'journal.txt'
     Write-Machine
+}
+
+# A test workbook the person has saved in Excel: did Excel leave a record of the panel in it?
+function Save-Book([string]$Name) {
+    $target = Join-Path $result "saved-$Name"
+    try {
+        [IO.File]::Copy((Join-Path (Join-Path $PSScriptRoot 'books') $Name), $target, $true)
+        $zip = [IO.Compression.ZipFile]::OpenRead($target)
+        try {
+            $parts = @($zip.Entries | Where-Object { $_.FullName -match '\Axl/webextensions/' } | ForEach-Object { $_.FullName })
+        } finally {
+            $zip.Dispose()
+        }
+        Write-Journal 'server' "saved workbook $Name, webextensions: $($parts.Count) $($parts -join ', ')"
+    } catch {
+        Write-Journal 'server' "saved workbook $Name not read: $(Hide-Message $_.Exception.Message)"
+        Write-Host '      книгу прочитать не вышло, идём дальше'
+    }
 }
 
 function Step-Next {
@@ -200,6 +222,12 @@ function Step-Next {
         $script:commandText = $text.Substring(0, $text.Length - 1) + ",""id"":$($script:commandId)}"
         $script:commandSince = [DateTime]::UtcNow
         Write-Host "$number панель работает, ждите..."
+        return
+    }
+    if ($script:step.Kind -eq 'keep') {
+        Write-Host "$number смотрим сохранённую книгу"
+        Save-Book $script:step.Text
+        Step-Next
         return
     }
     Write-Host ''
@@ -471,8 +499,6 @@ function Clear-Workbook([string]$Path) {
 }
 
 function Save-Result {
-    Add-Type -AssemblyName System.IO.Compression
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
     $target = Join-Path $PSScriptRoot 'D0-result.zip'
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target }
     $ready = @()
