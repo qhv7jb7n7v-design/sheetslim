@@ -21,15 +21,17 @@ async function run({ model = newBook(), ticks = ['names', 'styles', 'rows'], exc
   const tasks = Object.fromEntries(Object.keys(EMPTY).map((kind) => [kind, lines.flatMap((line) => line.tasks[kind])]));
   const asked = [];
   const stages = [];
+  const begun = performance.now();
   const result = await heal({
     client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, offered, tasks: lines,
     onCopy: async (question) => { asked.push(question); return onCopy ? onCopy(asked.length, model, question) : 'without'; },
     ...more, onStage: (step) => { stages.push(step); more.onStage?.(step, model, at); },
   });
+  const ms = performance.now() - begun;
   sane({ result, at, tasks });
   await pause(0); // the handlers go in the background
   if (!excel.fail) assert.equal([...at.log.handlers.values()].flat().length, 0, 'still listening');
-  return { result, at, model, start, tasks, asked, stages, brain };
+  return { result, at, model, start, tasks, asked, stages, brain, ms };
 }
 
 const nameKey = ({ sheet, name }) => JSON.stringify([sheet ?? null, name]);
@@ -565,6 +567,7 @@ test('undo at every moment of the clean-up: the styles are not touched after it'
     }
   }
   t.diagnostic(JSON.stringify(outcomes));
+  assert.ok(outcomes['stopped undoneLate'] > 0, 'the gap of one request is told');
   assert.ok(outcomes['stopped undone'] > 10, JSON.stringify(outcomes));
 });
 
@@ -587,7 +590,8 @@ test('undo right after the names, during the export, and between the comparison 
 test('the core does not confirm what the ledger says, in its list or in its counts alone', async () => {
   const none = { names: 0, styles: 0, rows: 0 };
   for (const more of [(tasks) => ({ removed: none, notRemoved: tasks, result: 'partlyDone' }), () => ({ removed: none }), () => ({ removed: { ...none, names: 6, rows: 8 } }),
-    () => ({ removed: { ...none, names: 7 } })]) {
+    () => ({ removed: { ...none, names: 7 } }),
+    ({ rows }) => ({ removed: { ...none, names: 7, rows: 7 }, notRemoved: { ...EMPTY, rows: [{ ...rows[0], last: rows[0].first }] }, result: 'partlyDone' })]) {
     const model = newBook();
     const at = healExcel(model);
     const brain = healCore(at);
@@ -648,28 +652,16 @@ test('edited between two batches of styles: the result does not say they were no
   assert.deepEqual([result.outcome, result.detail, result.areStylesTouched, result.removed.styles], ['stopped', 'editingLate', true, 1_000]);
 });
 
-test('Excel falls silent for good: one wait for all of it', async () => {
+test('Excel falls silent for good at any request: one wait for all of it', async () => {
   const count = await syncsOf({});
-  for (let from = 1; from <= count; from += 1) {
-    const begun = performance.now();
-    const { result } = await run({ silenceMs: 150, excel: { fail: (number) => (number >= from ? { after: 0, silent: true } : null) } });
-    assert.ok(performance.now() - begun < 2 * 150 + 1_000 && (result.outcome === 'done' || result.error.code === 'silent'), `from ${from}: ${result.outcome}`);
+  await Promise.all(Array.from({ length: count }, async (_, at) => {
+    const { result, stages, ms } = await run({ silenceMs: 1_500, excel: { fail: (number) => (number > at ? { after: 0, silent: true } : null) } });
+    assert.ok(ms < 2_800, `from ${at + 1}: ${ms} ms`);
+    assert.ok(result.outcome === 'done' || result.error.code === 'silent');
     assert.ok(['refused', 'unchecked', 'partly', 'done'].includes(result.outcome));
     if (result.outcome === 'refused') assert.equal(result.reason, 'busy');
-  }
-});
-
-test('the time of all waits together is the time of one', async () => {
-  const waits = [];
-  const model = newBook();
-  const at = healExcel(model, { fail: (number) => (number >= 12 ? { after: 0, silent: true } : null) });
-  const brain = healCore(at);
-  const begun = performance.now();
-  const lines = treatmentsOf(model);
-  const result = await heal({ client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: null, language: 'en', silenceMs: 1_000, tasks: lines, offered: lines, onCopy: async () => 'without' });
-  waits.push(performance.now() - begun);
-  assert.equal(result.error.code, 'silent');
-  assert.ok(waits[0] >= 990 && waits[0] < 1_900, `${waits[0]} ms`);
+    if (result.outcome === 'unchecked') assert.ok(stages.length > 0);
+  }));
 });
 
 test('an event right before the rows, or between them, stops them', async () => {
@@ -687,15 +679,18 @@ test('an event right before the rows, or between them, stops them', async () => 
   assert.deepEqual([alone.result.outcome, alone.brain.log.reads], ['done', 3], 'nothing had gone: read again');
 });
 
-test('typed after the rows were cleared: one step of undo is not promised', async () => {
-  let isDone = false;
-  const { result } = await run({ ticks: NAMES, onStage: ({ stage }, model, at) => {
-    if (stage !== 'check' || isDone) return;
-    isDone = true;
-    at.tell('onChanged', { worksheetId: 'A', address: 'B12', source: 'Local', triggerSource: 'Unknown' });
-  } });
-  assert.deepEqual([result.outcome, result.canUndo, result.hasOtherEdits], ['done', false, true]);
-  assert.equal(waysBack({ autoSave: false, isShared: false, wasSaved: true, hasOneUndo: result.canUndo, areStylesTouched: false }).undo, false);
+test('edited after the rows were cleared: one step of undo is not promised', async () => {
+  // a format has no word of who gave it: a cell of the cleared rows may be ours, so the export decides, not the event
+  for (const [name, more] of [['onChanged', { triggerSource: 'Unknown' }], ['onFormatChanged', {}]]) {
+    let isDone = false;
+    const { result } = await run({ ticks: NAMES, onStage: ({ stage }, _, at) => {
+      if (stage !== 'check' || isDone) return;
+      isDone = true;
+      at.tell(name, { worksheetId: 'A', address: 'B12', source: 'Local', ...more });
+    } });
+    assert.deepEqual([result.outcome, result.canUndo, result.hasOtherEdits], ['done', false, true]);
+    assert.equal(waysBack({ autoSave: false, isShared: false, wasSaved: true, hasOneUndo: result.canUndo, areStylesTouched: false }).undo, false);
+  }
 });
 
 test('a name of the active sheet that answers for the name of the workbook is not deleted', async () => {
