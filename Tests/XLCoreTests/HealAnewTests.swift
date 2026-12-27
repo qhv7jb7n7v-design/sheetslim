@@ -1,0 +1,255 @@
+import Foundation
+import Testing
+import XLPackage
+
+@testable import XLCore
+
+/// What Excel writes anew with every export although nobody touched it: macros, colours of a chart, pictures of cells.
+@Suite struct HealAnewTests {
+    // MARK: macros
+
+    private static let macros = "xl/vbaProject.bin"
+
+    private func macros(_ name: String) async throws -> HealPair {
+        var pair = try await HealPair("\(name)-0", "\(name)-healed", "xlsm")
+        pair.ticked.names = [.init("zzA"), .init("zzB")]
+        if name == "macros-styles" {
+            pair.ticked.styles = ["Normal 2", "Normal 2 2", "Normal 3", "Normal 4", "Normal 6"]
+        }
+        return pair
+    }
+
+    @Test(arguments: ["macros", "macros-styles"]) func excelWritesMacrosAnew(_ name: String) async throws {
+        let pair = try await macros(name)
+        #expect(pair.oldBytes[Self.macros] != pair.newBytes[Self.macros])
+        let report = try await pair.report()
+        #expect(report.outcome == .same, "\(report.lines) \(report.unreadable)")
+        #expect(report.removed.names == 2 && report.removed.styles == pair.ticked.styles.count)
+    }
+
+    /// Of the same length in the same place, as long as the stream is in one piece.
+    private func replace(_ text: String, _ other: String, in bytes: inout [UInt8]) throws {
+        let range = try #require(Data(bytes).firstRange(of: Data(text.utf8)))
+        bytes.replaceSubrange(range, with: other.utf8)
+    }
+
+    @Test(arguments: [
+        // a kind of a module, a line of the project, the name of a compiled module in the list for the editor
+        ("Module=Module1", "Class==Module1"), ("HelpContextID=\"0\"", "HelpContextID=\"1\""),
+        ("VersionCompatible32", "VersionCompatible33"),
+    ])
+    func anotherLineOfTheProject(_ text: String, _ other: String) async throws {
+        var pair = try await macros("macros")
+        try replace(text, other, in: &pair.newBytes[Self.macros, default: []])
+        #expect(try await pair.report().lines == ["partChanged"])
+    }
+
+    @Test func protectionCounts() async throws {
+        var pair = try await macros("macros")
+        let bytes = pair.newBytes[Self.macros] ?? []
+        for name in ["CMG", "DPB", "GC"] {
+            // the last byte is one of the data, and the key stays right
+            let start = try #require(Data(bytes).firstRange(of: Data("\(name)=\"".utf8))).upperBound
+            let end = try #require(bytes[start...].firstIndex(of: UInt8(ascii: "\"")))
+            pair.newBytes[Self.macros] = bytes
+            pair.newBytes[Self.macros]?[end - 1] = bytes[end - 1] == 0x31 ? 0x32 : 0x31
+            #expect(try await pair.report().lines == ["partChanged"], "\(name)")
+        }
+    }
+
+    /// Every byte that is not compiled code, the number of the project or empty space.
+    @Test func aDamagedProjectIsNeverTheSame() async throws {
+        let pair = try await macros("macros-styles")
+        let own = try #require(pair.newBytes[Self.macros])
+        let limit = ReadLimits().maxVBATextBytes
+        let project = try #require(HealMacros(own, textLimit: limit))
+        // sources and `dir` are compressed: each begins with 1 and the header of a chunk
+        var damaged = 0
+        for start in own.indices.dropLast(40) where own[start] == 1 && own[start + 2] & 0xF0 == 0xB0 {
+            guard String(decoding: own[(start + 4)..<(start + 12)], as: UTF8.self) == "Attribut" else { continue }
+            // as long as the chunk is
+            let size = (Int(own[start + 2]) << 8 | Int(own[start + 1])) & 0xFFF + 3
+            for offset in 4..<min(size, 40) {
+                var copy = own
+                copy[start + offset] ^= 0x01
+                let isAlike = HealMacros(copy, textLimit: limit) == project
+                #expect(!isAlike, "\(start) \(offset)")
+                damaged += 1
+            }
+        }
+        #expect(damaged > 36)
+        let isRead = HealMacros(own, textLimit: 100) != nil
+        #expect(!isRead)
+        for length in stride(from: 0, to: own.count, by: 613) {
+            let isAlike = HealMacros(Array(own.prefix(length)), textLimit: limit) == project
+            #expect(!isAlike, "\(length)")
+        }
+    }
+
+    /// No damage may stop the program; what is not read is another project.
+    @Test func anyBytes() async throws {
+        let own = try #require(try await macros("macros").newBytes[Self.macros])
+        for index in stride(from: 0, to: own.count, by: 5) {
+            var copy = own
+            copy[index] = copy[index] ^ 0xFF
+            _ = HealMacros(copy, textLimit: 1 << 20)
+        }
+    }
+
+    @Test func macrosThatCannotBeRead() async throws {
+        for path in [\HealPair.oldBytes, \.newBytes] {
+            var pair = try await macros("macros")
+            pair[keyPath: path][Self.macros]?.removeLast(6_000)
+            let report = try await pair.report()
+            #expect(report.outcome == .different, "\(report.unreadable)")
+        }
+    }
+
+    // MARK: colours
+
+    @Test func aColourOfTheThemeByItsNumber() async throws {
+        let chart = "xl/charts/chart1.xml"
+        var pair = try await HealPair("colors-0", "colors-healed")
+        pair.ticked.names = [.init("zzA"), .init("zzB")]
+        #expect(try await pair.report().outcome == .same)
+        for (text, other) in [("4285F4", "4285F5"), ("D3E2FC", "D3E2FD"), ("F8C4C0", "4285F4")] {
+            var other = (pair, other)
+            other.0.new(chart, text, other.1)
+            #expect(try await other.0.report().lines == ["partChanged"])
+        }
+        // the name stands for another colour
+        pair.both("xl/theme/theme1.xml", #"<a:accent1><a:srgbClr val="4285F4""#, #"<a:accent1><a:srgbClr val="4285F5""#)
+        #expect(try await pair.report().lines == ["partChanged"])
+    }
+
+    // MARK: pictures of cells
+
+    private static let relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+    /// A header and two records; `number`: what is up to the moment.
+    private static func metafile(_ number: UInt8, size: UInt8 = 16) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 108)
+        (bytes[0], bytes[4]) = (1, 108)
+        bytes.replaceSubrange(40..<44, with: Array(" EMF".utf8))
+        bytes += [70, 0, 0, 0, size, 0, 0, 0] + [UInt8](repeating: number, count: Int(size) - 8)
+        return bytes + [14, 0, 0, 0, 20, 0, 0, 0] + [UInt8](repeating: 0, count: 12)
+    }
+
+    private static func list(_ lines: [(id: String, type: String, target: String)]) -> String {
+        #"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">"#
+            + lines.map {
+                #"<Relationship Id="\#($0.id)" Type="\#(relationships)/\#($0.type)" Target="\#($0.target)"/>"#
+            }
+            .joined() + "</Relationships>"
+    }
+
+    /// Two pictures of cells in a drawing and in the VML of the sheet, with new numbers and drawn anew.
+    private func cameras() async throws -> HealPair {
+        var pair = try await HealPair.healthy()
+        let rels = "application/vnd.openxmlformats-package.relationships+xml"
+        func drawing(_ first: Int) -> String {
+            #"<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="\#(Self.relationships)">"#
+                + (0..<2).map {
+                    #"<xdr:pic><a:ext><a14:cameraTool xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" cellRange="$A$\#($0 + 1)" spid="_x0000_s\#(first + $0)"/></a:ext><a:blip r:embed="rId\#($0 + 1)"/></xdr:pic>"#
+                }.joined() + "</xdr:wsDr>"
+        }
+        func shapes(_ first: Int) -> String {
+            #"<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">"#
+                + (0..<2).map {
+                    #"<v:shape id="Picture_\#($0)" o:spid="_x0000_s\#(first + $0)"><v:imagedata o:relid="rId\#($0 + 1)"/><x:ClientData ObjectType="Pict"><x:FmlaPict>$A$\#($0 + 1)</x:FmlaPict><x:Camera/></x:ClientData></v:shape>"#
+                }.joined() + "</xml>"
+        }
+        pair.add(
+            "xl/worksheets/_rels/sheet1.xml.rels",
+            Self.list([("d1", "drawing", "../drawings/drawing1.xml"), ("d2", "vmlDrawing", "../drawings/v1.vml")]),
+            type: rels)
+        pair.add("xl/drawings/drawing1.xml", drawing(100))
+        pair.add("xl/drawings/v1.vml", shapes(100), type: "application/vnd.openxmlformats-officedocument.vmlDrawing")
+        let images = Self.list([("rId1", "image", "../media/image1.emf"), ("rId2", "image", "../media/image2.emf")])
+        pair.add("xl/drawings/_rels/drawing1.xml.rels", images, type: rels)
+        pair.add("xl/drawings/_rels/v1.vml.rels", images, type: rels)
+        pair.after["xl/drawings/drawing1.xml"] = drawing(107)
+        pair.after["xl/drawings/v1.vml"] = shapes(107)
+        for image in ["xl/media/image1.emf", "xl/media/image2.emf"] {
+            pair.oldBytes[image] = Self.metafile(200)
+            pair.newBytes[image] = Self.metafile(201)
+        }
+        return pair
+    }
+
+    @Test func picturesOfCellsAreDrawnAnew() async throws {
+        let report = try await cameras().report()
+        #expect(report.outcome == .same, "\(report.lines) \(report.unreadable)")
+    }
+
+    @Test(arguments: [
+        "other shape", "other cells", "other size", "other header", "no camera", "no camera in the VML",
+        "used elsewhere",
+        "shape in no VML",
+    ])
+    func aPictureThatIsNotProven(_ damage: String) async throws {
+        var pair = try await cameras()
+        let (drawing, shapes) = ("xl/drawings/drawing1.xml", "xl/drawings/v1.vml")
+        var count = 1
+        switch damage {
+        case "other shape":
+            pair.new(drawing, "_x0000_s107", "_x0000_s1")
+            pair.new(drawing, "_x0000_s108", "_x0000_s107")
+            pair.new(drawing, "_x0000_s1\"", "_x0000_s108\"")
+        case "other cells": pair.new(drawing, "$A$1", "$A$9")
+        case "other size": pair.newBytes["xl/media/image1.emf"] = Self.metafile(200, size: 20)
+        case "other header": pair.newBytes["xl/media/image1.emf"]?[20] = 1
+        case "no camera": pair.both(drawing, "a14:cameraTool ", "a14:other ")
+        case "no camera in the VML": pair.both(shapes, "<x:Camera/>", "")
+        case "used elsewhere":
+            pair.both(drawing, "</xdr:wsDr>", #"<xdr:pic><a:blip r:embed="rId1"/></xdr:pic></xdr:wsDr>"#)
+        default:
+            // both pictures, and the drawing itself: nobody knows which shape the numbers mean
+            for path in [\HealPair.before, \.after] {
+                pair[keyPath: path][shapes] = pair[keyPath: path][shapes]?.replacing("_x0000_s", with: "_x0001_s")
+            }
+            count = 4
+        }
+        let report = try await pair.report()
+        #expect(Set(report.lines) == ["partChanged"], "\(report.unreadable)")
+        #expect(report.differenceCount == count)
+    }
+
+    // MARK: files that end too early
+
+    @Test func limitsAreNeverTheSame() async throws {
+        let (old, new) = (Fixtures.url("heal/small-0.xlsx"), Fixtures.url("heal/small-undo-names.xlsx"))
+        let changes: [(inout ReadLimits) -> Void] = [
+            { $0.maxPartUncompressedBytes = 20_000 }, { $0.maxTotalUncompressedBytes = 60_000 }, { $0.maxXMLDepth = 3 },
+            { $0.maxXMLTagBytes = 100 }, { $0.maxXMLTagAttributes = 3 },
+        ]
+        for change in changes {
+            var limits = ReadLimits()
+            change(&limits)
+            #expect(try await HealPair.compare(old, new, .init(), limits: limits).outcome == .unreadable)
+        }
+    }
+
+    @Test func aFileThatEndsTooEarly() async throws {
+        let old = Fixtures.url("heal/small-0.xlsx")
+        let data = try Data(contentsOf: Fixtures.url("heal/small-undo-names.xlsx"))
+        let url = FileManager.default.temporaryDirectory.appending(path: "heal-\(UUID().uuidString).xlsx")
+        defer { try? FileManager.default.removeItem(at: url) }
+        for left in [data.count - 10, data.count - 500, data.count / 2, 100] {
+            try data.prefix(left).write(to: url)
+            #expect(try await HealPair.compare(old, url, .init()).outcome == .unreadable)
+        }
+    }
+
+    @Test func aTaskCancelledOnTheWayHasNoAnswer() async throws {
+        let (old, new) = (Fixtures.url("heal/small-0.xlsx"), Fixtures.url("heal/small-healed.xlsx"))
+        for delay in stride(from: 0, to: 30_000, by: 3_000) {
+            let task = Task { try await HealPair.compare(old, new, .init()) }
+            try await Task.sleep(for: .microseconds(delay))
+            task.cancel()
+            // done before that, or no answer at all: never one for a half
+            guard case .success(let report) = await task.result else { continue }
+            #expect(report.outcome == .different && report.differenceCount == 113)
+        }
+    }
+}

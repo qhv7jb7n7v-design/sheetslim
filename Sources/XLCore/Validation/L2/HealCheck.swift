@@ -12,10 +12,13 @@ public enum HealCheck {
     /// - Parameters:
     ///   - before, after: opened by `preflight`.
     ///   - ticked: what the person agreed to. The comparison does not look at it until it knows what went.
+    ///   - ownAddIns: Excel writes the pane this comparison is for into the file; what any other add-in keeps there is
+    ///     compared.
     public static func compare(
-        before: PreflightResult, after: PreflightResult, ticked: HealRemoval
+        before: PreflightResult, after: PreflightResult, ticked: HealRemoval,
+        ownAddIns: Set<String> = Self.ownAddIns
     ) async throws(CancellationError) -> HealReport {
-        let run = HealRun(ticked)
+        let run = HealRun(ticked, ownAddIns: Set(ownAddIns.map { $0.lowercased() }))
         do throws(HealFailure) {
             guard let old = HealBook(before, side: .source) else {
                 throw HealFailure(before.format.mainPart ?? .contentTypes, .source, .unclear)
@@ -30,6 +33,11 @@ public enum HealCheck {
         if Task.isCancelled { throw CancellationError() }
         return run.report()
     }
+
+    /// `Id` of `Addin/manifest.xml` and of `Addin/manifest.dev.xml`.
+    public static let ownAddIns: Set<String> = [
+        "6027a991-2c5f-496c-ae95-e3a3abed723d", "4c6af8d2-ae76-4245-a46c-b726bcdefed9",
+    ]
 }
 
 /// Rows or columns next to each other are one place.
@@ -59,11 +67,14 @@ private final class HealRun {
     private var changesPart: [Int32: PartName] = [:]
     private var recalculated: [HealRecalculated] = []
     private var recalculatedCount = 0
-    private var changedCharts: [PartName] = []
+    private var changedCharts: [(part: PartName, changes: [HealChartChange])] = []
     private var recalculatedCharts = 0
     private var builtInStyles = 0
     private var emptyLinks = 0
     private var links = HealLinkChanges([], [])
+    /// Links with other saved values, by the number formulas say.
+    private var changedLinks: Set<Int> = []
+    private let ownAddIns: Set<String>
     private var workbook: HealWorkbook?
 
     /// Sorted for the report; only so many are worth the memory.
@@ -72,7 +83,10 @@ private final class HealRun {
     private static let detailedRows = 200
     private static let changeLimit = 1_000_000
 
-    init(_ ticked: HealRemoval) { self.ticked = ticked }
+    init(_ ticked: HealRemoval, ownAddIns: Set<String>) {
+        self.ticked = ticked
+        self.ownAddIns = ownAddIns
+    }
 
     func fail(_ failure: HealFailure) {
         unreadable.insert(BookUnreadablePart(part: failure.part, side: failure.side, reason: failure.reason))
@@ -101,15 +115,9 @@ private final class HealRun {
             differenceCount > 0
             ? .different
             : !unreadable.isEmpty ? .unreadable : recalculatedCount + recalculatedCharts > 0 ? .recalculated : .same
-        func cut(_ items: HealRemoval) -> HealRemoval {
-            HealRemoval(
-                names: Array(items.names.prefix(HealReport.listLimit)),
-                styles: Array(items.styles.prefix(HealReport.listLimit)),
-                rows: Array(items.rows.prefix(HealReport.listLimit)))
-        }
         return HealReport(
-            outcome: outcome, removed: removed, kept: kept, keptItems: cut(keptItems), unknown: unknown,
-            unknownItems: cut(unknownItems), differences: shown, differenceCount: differenceCount,
+            outcome: outcome, removed: removed, kept: kept, keptItems: keptItems, unknown: unknown,
+            unknownItems: unknownItems, differences: shown, differenceCount: differenceCount,
             recalculated: Array(recalculated.prefix(HealReport.listLimit)), recalculatedCount: recalculatedCount,
             recalculatedCharts: recalculatedCharts, builtInStyles: builtInStyles, emptyLinks: emptyLinks,
             unreadable: Array(unreadable.sorted().prefix(HealReport.listLimit)), unreadableCount: unreadable.count)
@@ -131,10 +139,13 @@ private final class HealRun {
         workbook = before
         let gone = compareWorkbooks(old, before, after)
         compareParts(old, new)
+        comparePanes(old, new)
 
         // without formats and texts no cell can be judged
         let (oldStyles, newStyles) = (try styles(of: old, numbers), try styles(of: new, numbers))
-        let (oldStrings, newStrings) = (try strings(of: old), try strings(of: new))
+        let (oldStrings, newStrings) = (
+            try strings(of: old, oldStyles), try strings(of: new, newStyles)
+        )
         var used = Set<Int>()
         for part in old.package.index.parts where old.role(of: part) == .sheet {
             guard !Task.isCancelled else { return }
@@ -148,12 +159,14 @@ private final class HealRun {
                 fail(error)
             }
         }
-        for sheet in Set(ticked.rows.map(\.sheet)) where !before.sheets.contains(where: { $0.title == sheet }) {
+        for sheet in Set(ticked.rows.map(\.sheet)).sorted() where !before.sheets.contains(where: { $0.title == sheet })
+        {
             for rows in ticked.rows where rows.sheet == sheet {
                 unknown.rows += HealTickedRows([rows]).count
                 unknownItems.rows.append(rows)
             }
         }
+        compareSaved(old, new)
         try explainChanges(old, before)
         let goneStyles = compareStyles(old, oldStyles, newStyles, used)
         compareExternals(old, new, before, gone)
@@ -168,9 +181,9 @@ private final class HealRun {
         return try HealStyles(part, in: book, numbers)
     }
 
-    private func strings(of book: HealBook) throws(HealFailure) -> [HealDigest] {
+    private func strings(of book: HealBook, _ styles: HealStyles) throws(HealFailure) -> [HealDigest] {
         guard let part = book.strings else { return [] }
-        return try HealStrings.read(part, in: book)
+        return try HealStrings.read(part, in: book, fonts: styles.fonts)
     }
 
     // MARK: names and the workbook
@@ -211,19 +224,23 @@ private final class HealRun {
         return found.removed
     }
 
+    private func compareSaved(_ old: HealBook, _ new: HealBook) {
+        for (number, link, twin) in links.changed {
+            do throws(HealFailure) {
+                guard try old.meaning(of: link) != new.meaning(of: twin) else { continue }
+                differs(.externalLink, link.part, name: link.target)
+                changedLinks.insert(number + 1)
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
     /// After everything else has been read: only then it is known what uses a link.
     private func compareExternals(
         _ old: HealBook, _ new: HealBook, _ before: HealWorkbook, _ gone: [HealWorkbook.Name]
     ) {
         for link in links.added { differs(.externalLink, link.part, name: link.target) }
-        for (link, twin) in links.changed {
-            do throws(HealFailure) {
-                guard try old.meaning(of: link) != new.meaning(of: twin) else { continue }
-                differs(.externalLink, link.part, name: link.target)
-            } catch {
-                fail(error)
-            }
-        }
         let positions = Set(gone.map(\.position))
         var used = links.old.used
         for name in before.names where !positions.contains(name.position) { used.formUnion(name.links) }
@@ -277,20 +294,21 @@ private final class HealRun {
 
         var hidden = Set<PartName>()
         func note(_ found: RemovedNames.Found, _ place: PartName) {
-            for hash in found.hashes {
-                differs(.nameInUse, place, sheet: before.title(of: place), name: byHash[hash]?.name)
-            }
+            let said = found.hashes.compactMap { byHash[$0] }.sorted { $0.position < $1.position }
+            for name in said { differs(.nameInUse, place, sheet: before.title(of: place), name: name.name) }
             calls.formUnion(found.calls)
             // a computed address may lead to any of them, or to none
             if kinds.areReached(by: found.calls) { hidden.insert(place) }
         }
         if kinds.areReached(by: calls) { hidden.insert(part) }
         let parts = new.package.index.parts
-        for place in parts where new.role(of: place) != .passing {
+        // every one of them: the report says how many
+        let limit = byHash.count + 1
+        for place in parts where ![.passing, .properties].contains(new.role(of: place)) {
             guard !Task.isCancelled else { return }
             do throws(SheetFormError) {
                 switch try mentions.read(
-                    place, names: names, targets: nil, positions: positions, limit: HealReport.listLimit)
+                    place, names: names, targets: nil, positions: positions, limit: limit)
                 {
                 case .read(let found, _): note(found, place)
                 case .unreadable(let sourceReads):
@@ -300,17 +318,54 @@ private final class HealRun {
                 fail(HealFailure(place, .copy, .unclear))
             }
         }
+        for place in parts where new.role(of: place) == .pane || new.role(of: place) == .other {
+            do throws(HealFailure) {
+                var found = RemovedNames.Found(limit: limit)
+                for binding in try new.bindings(of: place) {
+                    var binding = binding
+                    binding.withUTF8 { names.find(calledIn: $0, &found) }
+                }
+                note(found, place)
+            } catch {
+                fail(error)
+            }
+        }
         if calls.contains(.address) {
             for place in parts where mentions.content(of: place) == .formulas {
                 guard !Task.isCancelled else { return }
                 do throws(SheetFormError) {
-                    note(try mentions.readCells(place, names: names, limit: HealReport.listLimit), place)
+                    note(try mentions.readCells(place, names: names, limit: limit), place)
                 } catch {
                     fail(HealFailure(place, .copy, .unclear))
                 }
             }
         }
+        // in the same words the names themselves cannot be seen; most addresses are none
+        let isListed = calls.contains(.list)
+        let addresses = HealAddresses(names: gone.flatMap(\.spellings).map(L2Fold.of))
+        if !hidden.isEmpty, isListed || mayReach(addresses, part, in: new) {
+            hidden.insert(part)
+        } else {
+            hidden = hidden.filter { mayReach(addresses, $0, in: new) }
+        }
         for place in hidden { fail(HealFailure(place, .copy, .unclear)) }
+    }
+
+    /// Whether an address some formula of the part puts together may be one of the names; what is no markup may.
+    private func mayReach(_ addresses: HealAddresses, _ part: PartName, in book: HealBook) -> Bool {
+        do throws(HealFailure) {
+            guard try book.root(of: part) != nil else { return true }
+            var isReached = false
+            try book.read(
+                part,
+                HealTexts { text in
+                    isReached = addresses.mayReach(text)
+                    return !isReached
+                })
+            return isReached
+        } catch {
+            return true
+        }
     }
 
     // MARK: styles
@@ -365,9 +420,30 @@ private final class HealRun {
     /// Tables, macros and whatever else may name a style, in the workbook as it was.
     private func findStyles(_ gone: [HealStyles.Style], in book: HealBook) async {
         guard !gone.isEmpty else { return }
+        // Excel reads no style there. An add-in may, by the name as it is written; a word like it is no name
+        let ofAddIns = book.package.index.parts.filter {
+            $0.asciiLowercased.hasPrefix("/customxml/") && $0.asciiLowercased.hasSuffix(".xml")
+        }
+        let names = Set(gone.flatMap(\.spellings))
+        for part in ofAddIns {
+            var said: String?
+            do throws(HealFailure) {
+                try book.read(
+                    part,
+                    HealTexts { text in
+                        let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if names.contains(word) { said = word }
+                        return said == nil
+                    })
+                if let said { differs(.styleInUse, part, name: said) }
+            } catch {
+                fail(error)
+            }
+        }
         func search(_ styles: [HealStyles.Style]) async -> L2StyleMentions.Answer? {
             let removal = L2StyleRemoval(gone: styles.flatMap(\.spellings))
-            let mentions = L2StyleMentions(book.package, contentTypes: book.graph.contentTypes, limits: book.limits)
+            var mentions = L2StyleMentions(book.package, contentTypes: book.graph.contentTypes, limits: book.limits)
+            mentions.skips = Set(ofAddIns)
             do throws(L2Error) {
                 return try await mentions.search(for: removal)
             } catch {
@@ -388,26 +464,50 @@ private final class HealRun {
 
     // MARK: parts
 
+    /// Parts whose names say nothing: another reader compares what they say.
+    private static let apart: [HealBook.Role?] = [.passing, .pane, .link]
+
+    private func comparePanes(_ old: HealBook, _ new: HealBook) {
+        do throws(HealFailure) {
+            if try old.readPanes(besides: ownAddIns) != new.readPanes(besides: ownAddIns) {
+                let part = [old, new].lazy.compactMap { book in
+                    book.package.index.parts.first { book.role(of: $0) == .pane }
+                }.first
+                differs(.partChanged, part ?? .rootRelationships)
+            }
+        } catch {
+            fail(error)
+        }
+        // the only thing this one can say: Excel will not open the file
+        for part in new.package.index.parts where new.role(of: part) == .passing {
+            do throws(HealFailure) {
+                if try new.root(of: part) != nil { try new.checkMarkup(of: part) }
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
     private func compareParts(_ old: HealBook, _ new: HealBook) {
         let oldParts = old.package.index.parts
         var pairs: [(old: PartName, new: PartName)] = []
         for part in oldParts where part.relationshipsSource == nil && part != .contentTypes {
             if let twin = new.name(of: part) {
                 pairs.append((part, twin))
-            } else if ![.passing, .link].contains(old.role(of: part)) {
+            } else if !Self.apart.contains(old.role(of: part)) {
                 differs(.partRemoved, part, sheet: workbook?.title(of: part))
             }
         }
         for part in new.package.index.parts
         where part.relationshipsSource == nil && part != .contentTypes && old.name(of: part) == nil
-            && ![.passing, .link].contains(new.role(of: part))
+            && !Self.apart.contains(new.role(of: part))
         {
             differs(.partAdded, part)
         }
         for (part, twin) in pairs {
             guard !Task.isCancelled else { return }
             let (role, other) = (old.role(of: part), new.role(of: twin))
-            if role == other, role == .passing || role == .link { continue }
+            if role == other, Self.apart.contains(role) { continue }
             if old.contentType(of: part) != new.contentType(of: twin) {
                 differs(.contentType, part, sheet: workbook?.title(of: part))
             }
@@ -415,7 +515,7 @@ private final class HealRun {
                 differs(.partChanged, part, sheet: workbook?.title(of: part))
                 continue
             }
-            guard role == .other else { continue }
+            guard role == .other || role == .properties else { continue }
             do throws(HealFailure) {
                 let (own, others) = (try old.digest(of: part), try new.digest(of: twin))
                 if links.old.isShifted, own.hasLinks || others.hasLinks {
@@ -436,25 +536,48 @@ private final class HealRun {
         _ part: PartName, _ old: HealBook, _ twin: PartName, _ new: HealBook
     ) throws(HealFailure) {
         let sheet = workbook?.title(of: part)
-        guard let root = try old.root(of: part) else { return differs(.partChanged, part, sheet: sheet) }
-        let isChart = root.local == "chartSpace" && Self.chartNamespaces.contains(root.uri)
+        guard let root = try old.root(of: part) else {
+            if try !isAlike(part, old, twin, new) { differs(.partChanged, part, sheet: sheet) }
+            return
+        }
+        let isDrawing = root.local == "xml" || HealShapes.drawing.contains(root.uri)
+        let isChart = root.local == "chartSpace" && HealCharts.namespaces.contains(root.uri)
+        let isAbout = old.role(of: part) == .properties
         let isSheet = HealBook.mainNamespaces.contains(root.uri) && ["chartsheet", "dialogsheet"].contains(root.local)
-        guard isChart || isSheet else { return differs(.partChanged, part, sheet: sheet) }
-        var canonical =
-            isSheet
-            ? HealSheetReader.view
-            : HealCanonical(skipsElement: { uri, local in
-                Self.chartNamespaces.contains(uri)
-                    && ["numCache", "strCache", "multiLvlStrCache", "lvl"].contains(local)
-            })
-        func said(_ part: PartName, _ book: HealBook) throws(HealFailure) -> [UInt8] {
+        guard isChart || isSheet || isAbout || isDrawing else { return differs(.partChanged, part, sheet: sheet) }
+        func said(_ tree: ElementTree, _ part: PartName, _ book: HealBook) throws(HealFailure) -> [UInt8] {
+            var canonical = isDrawing ? HealCanonical() : HealCharts.canonical
+            if isAbout { canonical = HealProperties.canonical }
+            if isSheet { canonical = HealSheetReader.view(in: tree) }
+            if isDrawing { canonical.shapes = try book.shapeNumbers(for: part) }
+            // a map of its own gives the names other colours
+            if isChart, !tree.nodes.indices.contains(where: { tree.local($0) == "clrMapOvr" }) {
+                canonical.colors = try book.themeColors()
+            }
             canonical.links = book.side == .source ? links.old : links.new
-            let tree = try book.tree(of: part)
             guard let bytes = canonical.bytes(of: 0, in: tree) else { throw book.failure(part, .unclear) }
             return bytes
         }
-        guard try said(part, old) == said(twin, new) else { return differs(.partChanged, part, sheet: sheet) }
-        if isChart { changedCharts.append(part) }
+        let trees = (try old.tree(of: part), try new.tree(of: twin))
+        guard try said(trees.0, part, old) == said(trees.1, twin, new) else {
+            return differs(.partChanged, part, sheet: sheet)
+        }
+        guard isChart else { return }
+        guard let changes = HealCharts.changes(trees.0, trees.1) else { return differs(.partChanged, part) }
+        if !changes.isEmpty { changedCharts.append((part, changes)) }
+    }
+
+    /// No markup, and other bytes: Excel writes macros anew, and draws pictures of cells anew.
+    private func isAlike(
+        _ part: PartName, _ old: HealBook, _ twin: PartName, _ new: HealBook
+    ) throws(HealFailure) -> Bool {
+        guard let own = try old.bytes(of: part), let others = try new.bytes(of: twin) else { return false }
+        if HealShapes.isRedrawn(own, others) {
+            guard try old.isPictureOfCells(part) else { return false }
+            return try new.isPictureOfCells(twin)
+        }
+        guard let project = HealMacros(own, textLimit: old.limits.maxVBATextBytes) else { return false }
+        return project == HealMacros(others, textLimit: new.limits.maxVBATextBytes)
     }
 
     private func compareLinked(
@@ -462,7 +585,9 @@ private final class HealRun {
     ) throws(HealFailure) {
         // not markup: nobody knows what `[1]` is there, and Excel does not write such bytes anew
         guard try old.root(of: part) != nil else {
-            if try old.digest(of: part).sum != new.digest(of: twin).sum { differs(.partChanged, part) }
+            if try old.digest(of: part).sum != new.digest(of: twin).sum {
+                try compareChanged(part, old, twin, new)
+            }
             return
         }
         let trees = (try old.tree(of: part), try new.tree(of: twin))
@@ -472,24 +597,17 @@ private final class HealRun {
         if own != others { try compareChanged(part, old, twin, new) }
     }
 
-    private static let chartNamespaces: Set<String> = [
-        "http://schemas.openxmlformats.org/drawingml/2006/chart", "http://purl.oclc.org/ooxml/drawingml/chart",
-        "http://schemas.microsoft.com/office/drawing/2014/chartex",
-    ]
-
     /// The lists of parts in both workbooks; a list of a part that came or went is one difference with it.
     private func compareLinks(_ parts: [PartName], _ old: HealBook, _ new: HealBook) {
         for owner in [nil] + parts.map(Optional.some) {
-            if let owner, [.passing, .link].contains(old.role(of: owner)) { continue }
+            if let owner, Self.apart.contains(old.role(of: owner)), old.role(of: owner) == new.role(of: owner) {
+                continue
+            }
             let rels = owner?.relationshipsPart ?? .rootRelationships
             func read(_ book: HealBook) throws(HealFailure) -> [HealLink: Int] {
                 guard let own = book.name(of: rels) else { return [:] }
                 var links: [HealLink: Int] = [:]
-                for link in try book.links(in: own, from: owner) {
-                    if let part = link.part {
-                        let roles = [old.role(of: part), new.role(of: part)].compactMap { $0 }
-                        if !roles.isEmpty, roles.allSatisfy({ $0 == .passing || $0 == .link }) { continue }
-                    }
+                for link in try book.links(in: own, from: owner) where !book.isPassing(link, of: owner) {
                     // `workbook.xml` has been read by what its numbers lead to
                     // and nothing names a line of the list of the package
                     let isNamed = owner.map { book.role(of: $0) != .workbook } ?? false
@@ -565,8 +683,10 @@ private final class HealRun {
                 kept.rows += run.count
                 keptItems.rows.append(.init(sheet: title, first: run.lowerBound, last: run.upperBound))
             }
-            unknown.rows += rows.count - found.known
-            if found.known == 0 { unknownItems.rows += ticked.rows.filter { $0.sheet == title } }
+            for run in rows.ranges(without: found.known.ranges) {
+                unknown.rows += run.count
+                unknownItems.rows.append(.init(sheet: title, first: run.lowerBound, last: run.upperBound))
+            }
         }
 
         if let place = Self.differingColumns(oldForm.columns, newForm.columns) {
@@ -659,21 +779,34 @@ private final class HealRun {
                     note(before[next].formula == nil ? .value : .formula, before[next])
                     next += 1
                 }
+                func change(_ kind: HealDifference.Kind) {
+                    guard let source = cell.source, self.changes.count < Self.changeLimit else {
+                        return note(kind, cell)
+                    }
+                    said.insert(cell.row)
+                    self.changes.append(
+                        HealChange(
+                            sheet: Int32(index), row: cell.row, column: cell.column, source: source,
+                            isError: cell.isError, kind: kind))
+                }
                 guard next < before.count, before[next].row == cell.row, before[next].column == cell.column else {
-                    return note(cell.formula == nil ? .value : .formula, cell)
+                    // an array has as many cells as its result; here was none
+                    guard cell.isFilled else { return note(cell.formula == nil ? .value : .formula, cell) }
+                    if !cell.isPlain { note(.format, cell) }
+                    return change(.formula)
                 }
                 let old = before[next]
                 next += 1
                 if old.format != cell.format { note(.format, cell) }
-                if old.formula != cell.formula {
+                if old.formula != cell.formula || !Self.isGrown(old.array, cell.array) {
                     note(.formula, cell)
+                } else if old.hasValue, !cell.hasValue {
+                    // Excel writes an empty text as one: here is no answer at all
+                    note(cell.source == nil ? .value : .result, cell)
+                } else if old.array != cell.array {
+                    change(.formula)
                 } else if old.value != cell.value {
-                    if let source = cell.source, self.changes.count < Self.changeLimit {
-                        self.changes.append(
-                            HealChange(sheet: Int32(index), row: cell.row, column: cell.column, source: source))
-                    } else {
-                        note(cell.source == nil ? .value : .result, cell)
-                    }
+                    if cell.source == nil { note(.value, cell) } else { change(.result) }
                 }
             })
         while next < before.count {
@@ -684,9 +817,16 @@ private final class HealRun {
         for row in detailed where !said.contains(row) {
             differs(.cells, part, sheet: title, place: "\(row):\(row)")
         }
-        for (kind, places) in cells {
+        for (kind, places) in cells.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             for place in Self.places(places) { differs(kind, part, sheet: title, place: place) }
         }
+    }
+
+    /// The same cells, or more of them from the same corner on.
+    private static func isGrown(_ old: CellArea?, _ new: CellArea?) -> Bool {
+        guard let old, let new else { return old == nil && new == nil }
+        return old.firstRow == new.firstRow && old.firstColumn == new.firstColumn && old.lastRow <= new.lastRow
+            && old.lastColumn <= new.lastColumn
     }
 
     private let formulas = HealFormulaTexts()
@@ -725,28 +865,35 @@ private final class HealRun {
 
     private func explainChanges(_ old: HealBook, _ before: HealWorkbook) throws(HealFailure) {
         guard !changes.isEmpty || !changedCharts.isEmpty else { return }
-        var causes = HealCauses(before, tables: tables(old, before))
+        var causes = HealCauses(before, tables: tables(old, before), links: changedLinks)
         let answers = causes.explain(changes, formulas)
         var cells: [Int32: [HealCauses.Answer: [(row: Int32, column: Int32)]]] = [:]
+        var unexplained: [Int32: [HealDifference.Kind: [(row: Int32, column: Int32)]]] = [:]
         for (change, answer) in zip(changes, answers) {
             cells[change.sheet, default: [:]][answer, default: []].append((change.row, change.column))
+            guard answer == .unexplained else { continue }
+            unexplained[change.sheet, default: [:]][change.kind, default: []].append((change.row, change.column))
         }
         for sheet in cells.keys.sorted() {
             let title = sheet < 0 ? nil : before.sheets[Int(sheet)].title
             let part = changesPart[sheet] ?? old.workbook
-            for place in Self.places(cells[sheet]?[.unexplained] ?? []) {
-                differs(.result, part, sheet: title, place: place)
+            for kind in [HealDifference.Kind.formula, .result] {
+                for place in Self.places(unexplained[sheet]?[kind] ?? []) {
+                    differs(kind, part, sheet: title, place: place)
+                }
             }
             if cells[sheet]?[.undecided] != nil { fail(HealFailure(part, nil, .limit)) }
             let explained = cells[sheet]?[.explained] ?? []
             recalculatedCount += explained.count
             recalculated += Self.places(explained).map { HealRecalculated(sheet: title, place: $0) }
         }
-        // a chart shows what its cells have; without a cell that changed for a reason nothing excuses it
-        if recalculatedCount > 0 {
-            recalculatedCharts = changedCharts.count
-        } else {
-            for part in changedCharts { differs(.partChanged, part) }
+        // a chart shows what its cells have
+        for (part, changes) in changedCharts {
+            if changes.allSatisfy({ causes.excuses($0.formula, points: $0.points, of: $0.count) }) {
+                recalculatedCharts += 1
+            } else {
+                differs(.partChanged, part)
+            }
         }
     }
 
@@ -813,6 +960,22 @@ private struct HealTickedRows {
         count = ranges.reduce(0) { $0 + $1.count }
     }
 
+    /// What is left of the list; `known`: rows that are on it, in order.
+    func ranges(without known: [ClosedRange<Int>]) -> [ClosedRange<Int>] {
+        var left: [ClosedRange<Int>] = []
+        var next = 0
+        for range in ranges {
+            var start = range.lowerBound
+            while next < known.count, known[next].lowerBound <= range.upperBound {
+                if start < known[next].lowerBound { left.append(start...(known[next].lowerBound - 1)) }
+                start = known[next].upperBound + 1
+                next += 1
+            }
+            if start <= range.upperBound { left.append(start...range.upperBound) }
+        }
+        return left
+    }
+
     func contains(_ row: Int) -> Bool {
         var (low, high) = (0, ranges.count)
         while low < high {
@@ -836,7 +999,7 @@ private struct HealRowFindings {
     private(set) var kept = HealRuns()
     private(set) var removed = 0
     /// Ticked rows that had empty cells to lose.
-    private(set) var known = 0
+    private(set) var known = HealRuns()
 
     mutating func compare(_ old: HealRow, _ new: HealRow, _ number: Int, _ ticked: HealTickedRows) {
         if old.fixed != new.fixed {
@@ -849,7 +1012,7 @@ private struct HealRowFindings {
         if old.other != new.other { others.add(number) }
 
         let isTicked = old.empty != 0 && ticked.contains(number)
-        if isTicked { known += 1 }
+        if isTicked { known.add(number) }
         guard old.empty != new.empty else {
             if isTicked { kept.add(number) }
             // the same cells show something else: so do the row or the column under them, which is told there

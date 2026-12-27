@@ -137,5 +137,6 @@ import Testing
         }
         let report = try await pair.report()
         #expect(report.outcome == .same, "\(report.lines)")
+        #expect(try await pair.report(ownAddIns: HealCheck.ownAddIns).lines == ["partChanged"])
     }
 }

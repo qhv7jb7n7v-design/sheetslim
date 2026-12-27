@@ -730,6 +730,8 @@ struct L2StyleMentions: Sendable {
     let package: ZipPackage
     let contentTypes: ContentTypes
     let limits: ReadLimits
+    /// `HealCheck` reads the data of add-ins itself.
+    var skips: Set<PartName> = []
 
     init(_ package: ZipPackage, contentTypes: ContentTypes, limits: ReadLimits) {
         self.package = ZipPackage(
@@ -765,7 +767,7 @@ struct L2StyleMentions: Sendable {
         guard !removal.texts.isEmpty else { return Answer() }
         let macros = L2StyleMacros(removal.spellings)
         let answer: Result<Answer, L2Error> = await withTaskGroup(of: Result<PartAnswer, L2Error>.self) { group in
-            var waiting = package.index.parts[...]
+            var waiting = package.index.parts.filter { !skips.contains($0) }[...]
             func startNext() {
                 guard let part = waiting.popFirst() else { return }
                 group.addTask { look(through: part, for: removal, macros) }

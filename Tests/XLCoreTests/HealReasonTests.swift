@@ -28,8 +28,7 @@ import XLPackage
     // MARK: calculated anew
 
     @Test(arguments: [
-        "TODAY()", "now()+1", "[1]Лист1!$A$1", "INDIRECT(\"A1\")", "RANDBETWEEN(1,2)", "_xlfn.RANDARRAY(1)",
-        "SUM(OFFSET(A1,1,1))", "CUBEVALUE(\"x\")",
+        "TODAY()", "now()+1", "RANDBETWEEN(1,2)", "_xlfn.RANDARRAY(1)", "CUBEVALUE(\"x\")",
     ])
     func aMovingFormulaIsExplained(_ formula: String) async throws {
         let report = try await pair(formula.replacing("\"", with: "&quot;")).report()
@@ -40,7 +39,7 @@ import XLPackage
 
     @Test(arguments: [
         "A2*2", "SUM(A2:G2)", "Порог+1", "\"NOW()\"", "NOWHERE()", "Настройки!K2", "K3", "$L$3:$M$9", "'Настройки'!K:K",
-        "3:4",
+        "3:4", "[1]Лист1!$A$1", "[1]Данные!K2", "[1]Лист1!$A$1:K2", "K1#",
     ])
     func anotherValueNeedsAReason(_ formula: String) async throws {
         let report = try await pair("NOW()", formula.replacing("\"", with: "&quot;")).report()
@@ -51,11 +50,11 @@ import XLPackage
 
     @Test(arguments: [
         "K2", "$K$2+1", "SUM(J1:L1,A1:K9)", "K:K", "2:2", "Данные!K2", "'данные'!$K$2", "SUM(Данные:Настройки!K2)",
-        "K1#",
+        "K2#", "INDIRECT(\"K\"&2)", "SUM(OFFSET(A1,1,1))",
         "IF(TRUE,_xlfn.SINGLE(K2),1)",
     ])
     func aReferenceCarriesTheReason(_ formula: String) async throws {
-        let report = try await pair("NOW()", formula).report()
+        let report = try await pair("NOW()", formula.replacing("&", with: "&amp;")).report()
         #expect(report.outcome == .recalculated, "\(report.lines)")
         #expect(report.recalculatedCount == 2)
     }
@@ -83,12 +82,17 @@ import XLPackage
         #expect(report.recalculatedCount == 3)
     }
 
-    @Test func aRelativeNameMayLeadAnywhere() async throws {
-        var pair = try await pair("NOW()", "Слева")
+    /// Written as `A1` says it.
+    @Test func aRelativeNameLeadsFromTheCell() async throws {
+        var pair = try await pair("NOW()", "Слева", "Слева", "1+1")
         pair.both(
             workbook, #"<definedName name="Порог">"#,
             #"<definedName name="Слева">Данные!XFD1</definedName><definedName name="Порог">"#)
-        #expect(try await pair.report().outcome == .recalculated)
+        #expect(try await pair.report().outcome == .different)
+        #expect(try await pair.report().lines == ["result N2"])
+        pair.new(sheet, "<f>1+1</f><v>2</v>", "<f>1+1</f><v>1</v>")
+        pair.both(workbook, "Данные!XFD1", "Данные!XFD2")
+        #expect(try await pair.report().lines == ["result L2:M2"])
     }
 
     @Test func aSharedFormulaCarriesTheReason() async throws {
@@ -143,7 +147,8 @@ import XLPackage
     @Test func aChartFollowsItsCells() async throws {
         func chart(_ value: Int, _ title: String = "a") -> String {
             #"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:title>\#(title)</c:title>"#
-                + #"<c:f>S!A1</c:f><c:numCache><c:v>\#(value)</c:v></c:numCache></c:chartSpace>"#
+                + #"<c:f>Данные!$K$2</c:f><c:numCache><c:ptCount val="1"/><c:pt idx="0"><c:v>\#(value)</c:v></c:pt>"#
+                + "</c:numCache></c:chartSpace>"
         }
         let part = "xl/charts/chart1.xml"
         var pair = try await pair("NOW()")
@@ -286,6 +291,37 @@ import XLPackage
         let report = try await pair.report()
         #expect(report.outcome == .same)
         #expect(report.unknown.names == 2 && report.unknown.styles == 1 && report.unknown.rows == 3)
+        #expect(
+            report.unknownItems.rows.sorted { $0.first < $1.first } == [
+                .init(sheet: "Лист", first: 1, last: 1), .init(sheet: "Данные", first: 600, last: 601),
+            ])
+    }
+
+    /// The pane compares both lists with its own: a short one would say that the rest is gone.
+    @Test func theListsOfWhatIsLeftAreWhole() async throws {
+        var pair = try await HealPair.healthy()
+        let numbers = 1...150
+        let format = #"<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>"#
+        let names = numbers.map { #"<definedName name="Лишнее.имя\#($0)">Данные!$A$1</definedName>"# }.joined()
+        let list = numbers.map { #"<cellStyle name="Лишний \#($0)" xfId="0"/>"# }.joined()
+        let rows = numbers.map { #"<row r="\#(1_000 + 2 * $0)"><c r="A\#(1_000 + 2 * $0)" s="1"/></row>"# }.joined()
+        pair.both(workbook, "</definedNames>", names + "</definedNames>")
+        pair.both(styles, "</cellStyleXfs>", format + "</cellStyleXfs>")
+        pair.both(styles, "</cellStyles>", list + "</cellStyles>")
+        pair.both(sheet, "</sheetData>", rows + "</sheetData>")
+        pair.ticked.names = numbers.map { .init("Лишнее.имя\($0)") } + numbers.map { .init("нет\($0)") }
+        pair.ticked.styles = numbers.map { "Лишний \($0)" } + numbers.map { "нет \($0)" }
+        pair.ticked.rows = [.init(sheet: "Данные", first: 1_001, last: 1_300)]
+        let report = try await pair.report()
+        for (counts, items, first) in [
+            (report.kept, report.keptItems, 1_002), (report.unknown, report.unknownItems, 1_001),
+        ] {
+            #expect(counts.names == 150 && counts.styles == 150 && counts.rows == 150)
+            #expect(items.names.count == 150 && items.styles.count == 150)
+            #expect(
+                items.rows == (0..<150).map { .init(sheet: "Данные", first: first + 2 * $0, last: first + 2 * $0) })
+        }
+        #expect(report.differences.count == HealReport.listLimit)
     }
 
     @Test func theScopeOfANameCounts() async throws {

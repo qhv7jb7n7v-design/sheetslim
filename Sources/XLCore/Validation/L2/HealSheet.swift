@@ -56,6 +56,14 @@ struct HealCell {
     let formula: HealDigest?
     let value: HealDigest
     let source: HealFormulaSource?
+    /// It shows an error; it has a value at all.
+    let isError, hasValue: Bool
+    /// It looks like a place without a cell.
+    let isPlain: Bool
+    /// The cells an array formula of this one fills. How many they are is up to the result, so `formula` leaves it out.
+    let array: CellArea?
+    /// An array formula of another cell has put the value here.
+    let isFilled: Bool
 }
 
 /// Whose formula gave the value.
@@ -154,6 +162,8 @@ final class HealSheetReader: XMLTagHandler {
     }
     private var cell = Cell()
     private var scratch = L2Digest()
+    /// Of the formula of the cell being read.
+    private var array: CellArea?
 
     private struct Master {
         let row, column: Int
@@ -265,8 +275,9 @@ final class HealSheetReader: XMLTagHandler {
             defaultHeight = Double(height)
         }
         guard takesRows else { return true }
-        var canonical = isMain && name == "sheetViews" ? Self.view : HealCanonical()
+        var canonical = isMain && name == "sheetViews" ? Self.view(in: tree) : HealCanonical()
         canonical.links = links
+        canonical.fonts = styles.fonts
         guard let said = canonical.bytes(of: 0, in: tree) else { return false }
         let content = numbers.number(of: said)
         if isMain, name == "conditionalFormatting" {
@@ -277,13 +288,20 @@ final class HealSheetReader: XMLTagHandler {
         return true
     }
 
-    /// Where the person has scrolled to and what is selected.
-    static var view: HealCanonical {
-        HealCanonical(
+    /// Where the person has scrolled to, what is selected and how large it is shown. Above a frozen pane the first cell
+    /// says which rows and columns nobody can scroll to.
+    static func view(in tree: ElementTree) -> HealCanonical {
+        let isFrozen = tree.nodes.indices.contains {
+            tree.local($0) == "pane" && ["frozen", "frozenSplit"].contains(tree.attribute($0, "state") ?? "")
+        }
+        let own: Set<String> = [
+            "tabSelected", "zoomScale", "zoomScaleNormal", "zoomScaleSheetLayoutView", "zoomScalePageLayoutView",
+        ]
+        return HealCanonical(
             skipsElement: { uri, local in local == "selection" && HealBook.mainNamespaces.contains(uri) },
             skipsAttribute: { element, uri, local in
                 uri.isEmpty
-                    && (element == "sheetView" && (local == "tabSelected" || local == "topLeftCell")
+                    && (element == "sheetView" && (own.contains(local) || local == "topLeftCell" && !isFrozen)
                         || element == "pane" && (local == "topLeftCell" || local == "activePane"))
             })
     }
@@ -364,6 +382,7 @@ final class HealSheetReader: XMLTagHandler {
                 row.format = format
                 rowStyle = style
             }
+            if isHeightFixed, height == nil { row.height = numbers.number(of: [1]) }
             if let height {
                 let points = Double(String(decoding: height, as: UTF8.self))
                 if isHeightFixed || points == nil || points != defaultHeight {
@@ -454,6 +473,7 @@ final class HealSheetReader: XMLTagHandler {
 
         var formula: HealDigest?
         var source: HealFormulaSource?
+        array = nil
         if let own = cell.formula {
             guard readFormula(own.tag, own.content, window, &formula, &source) else { return false }
         } else if !arrays.isEmpty,
@@ -468,6 +488,7 @@ final class HealSheetReader: XMLTagHandler {
             source = HealFormulaSource(text: array.text, rows: 0, columns: 0)
         }
         guard isWanted, let value = value(window) else { return !isWanted }
+        let isFilled = cell.formula == nil && formula != nil
 
         switch task {
         case .rows:
@@ -496,7 +517,8 @@ final class HealSheetReader: XMLTagHandler {
             take(
                 HealCell(
                     row: Int32(row.number), column: Int32(cell.column), format: format, formula: own, value: constant,
-                    source: source))
+                    source: source, isError: cell.type.elementsEqual("e".utf8), hasValue: cell.value != nil,
+                    isPlain: fallback == cell.style, array: array, isFilled: isFilled))
         }
         return true
     }
@@ -583,6 +605,10 @@ final class HealSheetReader: XMLTagHandler {
             }
         }
         guard isRead else { return false }
+        if kind.elementsEqual("array".utf8), !takesRows, area?.count == 1 {
+            array = area?.first
+            others.removeAll { $0.starts(with: "ref=".utf8) }
+        }
         let isShared = kind.elementsEqual("shared".utf8)
         let hasText = !content.isEmpty
         if isShared, !hasText {
@@ -602,7 +628,7 @@ final class HealSheetReader: XMLTagHandler {
         for other in others { scratch.append(other) }
         scratch.append([0])
         var isRaw = true
-        if links.isShifted, window.withBytes(content, { HealLinkNumbers.mayHaveNumber($0) }) == true {
+        if links.isShifted, window.withBytes(content, { HealLinkNumbers.mayLead($0) }) == true {
             var text: [UInt8] = []
             guard let raw = window.bytes(content), XMLText.append(raw[...], to: &text) else { return false }
             scratch.append(links.read(text).said)
@@ -639,9 +665,25 @@ final class HealStrings: XMLTagHandler {
     private let ids = names.map(vocabulary.id(of:))
     private(set) var digests: [HealDigest] = []
     private var scratch = L2Digest()
+    private let fonts: [[UInt8]]
+    private var rootTag: [UInt8] = []
+    private static let phonetics = Array("phoneticPr".utf8)
 
-    static func read(_ part: PartName, in book: HealBook) throws(HealFailure) -> [HealDigest] {
-        let handler = HealStrings()
+    private init(_ fonts: [[UInt8]]) { self.fonts = fonts }
+
+    /// The word alone in a text costs a second look, no more.
+    private static func hasPhonetics(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        // `P` is rare in markup, and the word has one
+        for index in bytes.indices.dropFirst(8).dropLast() where bytes[index] == UInt8(ascii: "P") {
+            if bytes[(index - 8)...(index + 1)].elementsEqual(phonetics) { return true }
+        }
+        return false
+    }
+
+    static func read(
+        _ part: PartName, in book: HealBook, fonts: [[UInt8]]
+    ) throws(HealFailure) -> [HealDigest] {
+        let handler = HealStrings(fonts)
         let source = try book.open(part)
         do throws(SpliceError) {
             let summary = try XMLTagWalk.run(
@@ -656,7 +698,9 @@ final class HealStrings: XMLTagHandler {
 
     func start(_ element: borrowing XMLStartElement, _ tag: XMLTagSpan, _ window: XMLTagWindow) -> XMLDirective {
         switch element.depth {
-        case 0: return element.name == ids[0] ? .proceed : .stop
+        case 0:
+            rootTag = window.bytes(tag.range) ?? []
+            return element.name == ids[0] ? .proceed : .stop
         default:
             if element.name == ids[1] { window.hold(from: tag.start) }
             return .skipChildren
@@ -667,7 +711,19 @@ final class HealStrings: XMLTagHandler {
         guard element.depth == 1, name == ids[1] else { return .proceed }
         // apart from every other value of a cell
         scratch.append([6])
-        window.withBytes(element.content) { scratch.append($0) }
+        let hasFont = window.withBytes(element.content) { bytes in
+            scratch.append(bytes)
+            // most texts have no element but `t`
+            return bytes.count >= Self.phonetics.count && Self.hasPhonetics(bytes)
+        }
+        if hasFont == true {
+            _ = scratch.finish()
+            guard let bytes = window.bytes(element.range), let tree = ElementTree(bytes, around: [rootTag]),
+                tree.tops.count == 1, let said = HealCanonical(fonts: fonts).bytes(of: 0, in: tree)
+            else { return .stop }
+            scratch.append([10])
+            scratch.append(said)
+        }
         window.release()
         digests.append(HealDigest(scratch.finish() ?? []))
         return .proceed
