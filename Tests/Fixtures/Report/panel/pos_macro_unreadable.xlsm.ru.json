@@ -1,0 +1,60 @@
+{
+  "health" : {
+    "kind" : "canHeal",
+    "text" : "Нажмите на строку, чтобы узнать подробности.",
+    "title" : "Есть что подлечить"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "fine",
+  "problems" : [
+
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 0
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 2
+    }
+  ],
+  "treatments" : [
+    {
+      "before" : 2,
+      "id" : "STYLE-003",
+      "isTickedByDefault" : false,
+      "isUndoable" : false,
+      "removed" : 1,
+      "tasks" : {
+        "names" : [
+
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+          "Foo"
+        ]
+      },
+      "title" : "Убрать стили ячеек, которыми книга не пользуется: 1",
+      "warnings" : [
+        "Прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+      ]
+    }
+  ],
+  "unchecked" : [
+    "макросы"
+  ]
+}

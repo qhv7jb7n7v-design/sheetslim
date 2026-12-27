@@ -26,8 +26,20 @@ public struct Localizer: Sendable {
         }
     }
 
+    /// The words of the pane are a table of their own: the app and `xlopt` have no use for them.
+    private var paneTable: [String: CatalogEntry] {
+        switch language {
+        case .en: GeneratedPanelStrings.en
+        case .ru: GeneratedPanelStrings.ru
+        }
+    }
+
+    private func entry(for key: String) -> CatalogEntry? {
+        table[key] ?? (key.hasPrefix("panel.") ? paneTable[key] : nil)
+    }
+
     public func hasText(for key: String) -> Bool {
-        table[key] != nil
+        entry(for: key) != nil
     }
 
     /// An unknown key, or a string that asks for an argument that is not there, gives the key and the
@@ -35,7 +47,7 @@ public struct Localizer: Sendable {
     public func text(_ text: LocalizedText, redaction: Redaction) -> String {
         let arguments = worded(text).map { format($0, redaction) }
         let template: String? =
-            switch table[text.key] {
+            switch entry(for: text.key) {
             case .text(let value): value
             case .plural(let forms): forms[pluralForm(of: text.arguments)] ?? forms["other"]
             case nil: nil

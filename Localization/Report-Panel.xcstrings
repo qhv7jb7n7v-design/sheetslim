@@ -1,6 +1,70 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "panel.app.names": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove unneeded names that the panel cannot tell apart: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать лишние имена, которых панель не видит по отдельности: %1$lld"
+          }
+        }
+      }
+    },
+    "panel.app.rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear empty rows that the panel cannot clear without harm: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить пустые строки, которые панель не может очистить без вреда: %1$lld"
+          }
+        }
+      }
+    },
+    "panel.app.styles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove unneeded styles that the panel cannot tell apart: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать лишние стили, которых панель не видит по отдельности: %1$lld"
+          }
+        }
+      }
+    },
+    "panel.differed.unnamed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something has changed that should not have"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось то, что меняться не должно"
+          }
+        }
+      }
+    },
     "panel.difference.cells": {
       "localizations": {
         "en": {
@@ -493,6 +557,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменились настройки книги"
+          }
+        }
+      }
+    },
+    "panel.health.unread": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything was checked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено не всё"
+          }
+        }
+      }
+    },
+    "panel.health.unreadText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to clean up in what we could look at. We know nothing about the rest: save the workbook and check again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В том, что мы смогли посмотреть, лечить нечего. Об остальном ничего не знаем: сохраните книгу и проверьте ещё раз."
+          }
+        }
+      }
+    },
+    "panel.link.unknown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another workbook (its address could not be read)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другая книга (адрес прочитать не удалось)"
+          }
+        }
+      }
+    },
+    "panel.noted.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A remark the panel cannot explain"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замечание, которое панель не умеет объяснить"
+          }
+        }
+      }
+    },
+    "panel.noted.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the file in SheetSlim: it has the details."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте файл в программе SheetSlim: в ней есть подробности."
           }
         }
       }
@@ -5357,6 +5501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+          }
+        }
+      }
+    },
+    "panel.wholeBook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the whole workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вся книга"
           }
         }
       }

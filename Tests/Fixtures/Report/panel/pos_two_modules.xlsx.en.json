@@ -1,0 +1,130 @@
+{
+  "health" : {
+    "kind" : "attention",
+    "text" : "Only you can correct what is below.",
+    "title" : "Nothing to clean up, but something to look at"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "otherReasons",
+  "problems" : [
+    {
+      "advice" : "Correct these formulas: the functions need two arguments, the number and the significance.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A22",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A22",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Formulas where FLOOR or CEILING has a wrong number of arguments",
+      "why" : "Excel may say that the workbook is damaged and offer to repair it. Some content can be lost in the repair."
+    },
+    {
+      "advice" : "Correct the addresses in these formulas.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A21",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A21",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A23",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A23",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Formulas with an address Excel does not understand",
+      "why" : "Excel may say that the workbook is damaged and offer to repair it. Some content can be lost in the repair."
+    },
+    {
+      "advice" : "Replace these formulas with their values or with Excel formulas.",
+      "morePlaces" : 3,
+      "places" : [
+        {
+          "address" : "A1",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A1",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A2",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A2",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A3",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A3",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A4",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A4",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A5",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A5",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Formulas from Google Sheets that Excel does not accept",
+      "why" : "Google Sheets writes these formulas in a way Excel does not accept. In our check Excel did not open workbooks with such formulas."
+    },
+    {
+      "advice" : "Enter a newer function in the cell again, and Excel will spell it correctly. Replace a function only Google Sheets has with another formula.",
+      "morePlaces" : 0,
+      "places" : [
+        {
+          "address" : "A20",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A20",
+          "visibility" : "visible"
+        },
+        {
+          "address" : "A23",
+          "sheet" : "Sheet1",
+          "text" : "Sheet1, A23",
+          "visibility" : "visible"
+        }
+      ],
+      "title" : "Formulas with a function Excel may not recognize",
+      "why" : "After a recalculation Excel shows an error instead of the result, and a rule or a validation with such a function does not work."
+    }
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 0
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 1
+    }
+  ],
+  "treatments" : [
+
+  ],
+  "unchecked" : [
+
+  ]
+}

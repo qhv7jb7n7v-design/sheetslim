@@ -1,0 +1,60 @@
+{
+  "health" : {
+    "kind" : "canHeal",
+    "text" : "Click a line to learn more.",
+    "title" : "There is something to clean up"
+  },
+  "links" : [
+
+  ],
+  "onlyApp" : [
+
+  ],
+  "opening" : "fine",
+  "problems" : [
+
+  ],
+  "protectedSheets" : [
+
+  ],
+  "schema" : 1,
+  "totals" : [
+    {
+      "kind" : "names",
+      "needed" : 0,
+      "total" : 0
+    },
+    {
+      "kind" : "styles",
+      "needed" : 1,
+      "total" : 2
+    }
+  ],
+  "treatments" : [
+    {
+      "before" : 2,
+      "id" : "STYLE-003",
+      "isTickedByDefault" : false,
+      "isUndoable" : false,
+      "removed" : 1,
+      "tasks" : {
+        "names" : [
+
+        ],
+        "rows" : [
+
+        ],
+        "styles" : [
+          "Foo"
+        ]
+      },
+      "title" : "Remove cell styles that the workbook does not use: 1",
+      "warnings" : [
+        "We could not read the macros: we do not know whether they need what we will remove."
+      ]
+    }
+  ],
+  "unchecked" : [
+    "macros"
+  ]
+}
