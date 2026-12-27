@@ -1,0 +1,420 @@
+import Foundation
+import Observation
+import XLCore
+
+/// The batch of one window (design 8.1): looks at the workbooks, keeps the common choice, writes the copies. The steps
+/// follow the work itself and not the window that draws them. Whoever owns it calls `shutDown` when the window closes:
+/// SwiftUI may keep the state of a closed window, so nothing waits for `deinit`.
+@MainActor @Observable
+final class BatchModel {
+    /// Starts the access to what the person gave and returns what ends it. A refusal of the system is no error: the
+    /// reading tells.
+    typealias Access = @Sendable (URL) -> @Sendable () -> Void
+
+    /// The disk around the copies. All of it runs off the main actor.
+    struct Folder: Sendable {
+        /// Whether so many bytes fit where the folder is to be made.
+        let checkSpace: @Sendable (_ parent: URL, _ needed: Int64) async throws(BatchFolderFailure) -> Void
+        let create: @Sendable (_ parent: URL) async throws(BatchFolderFailure) -> URL
+        /// A folder with anything in it stays.
+        let removeIfEmpty: @Sendable (_ folder: URL) async -> Void
+    }
+
+    /// Pure rules over the plans of the workbooks.
+    struct Rules {
+        /// All the workbooks of the list and those of them that are ticked.
+        let questions: ([BatchBook], Set<UUID>) -> [BatchQuestion]
+        /// nil: nothing of this workbook is written with these ticks.
+        let order: (BatchBook, Set<SimpleQuestion.Kind>) -> BatchOrder?
+        /// The names of the copies in one new folder, of the workbooks that are written.
+        let names: ([BatchBook]) -> [UUID: String]
+    }
+
+    /// `ticked` is only of the questions there are; a tick at one that is gone with its workbooks is remembered.
+    private(set) var snapshot = BatchModel.blank
+    /// There is a batch to show. False before `start`, after a cancelled analysis and after `shutDown`.
+    private(set) var isActive = false
+
+    /// "Cancel" ended the analysis: the window is to be an empty one. Not called by `shutDown`.
+    @ObservationIgnored var onEnd: @MainActor () -> Void = {}
+
+    @ObservationIgnored private let worker: any BatchWorker
+    @ObservationIgnored private let look: @Sendable ([URL]) -> BatchIntakeResult
+    @ObservationIgnored private let rules: Rules
+    @ObservationIgnored private let folder: Folder
+    @ObservationIgnored private let access: Access
+    @ObservationIgnored private let keepAwake: SleepBlocker.Hold
+    @ObservationIgnored private let quitGuard: QuitGuard
+    @ObservationIgnored private let atOnce: Int
+    @ObservationIgnored private let refresh: Duration
+
+    /// Ends the access to what was given.
+    @ObservationIgnored private var releases: [@Sendable () -> Void] = []
+    /// Changes with every start and end: what an older task brings is dropped.
+    @ObservationIgnored private var run = 0
+    /// The last one started; the next begins after it. Tests wait for it.
+    @ObservationIgnored private(set) var task: Task<Void, Never>?
+    @ObservationIgnored private var ledger: BatchLedger?
+    /// By the place in the list, while they are analyzed.
+    @ObservationIgnored private var examined: [Int: BatchBook] = [:]
+    /// Every tick there was, also at questions that are not on the screen now.
+    @ObservationIgnored private var remembered: Set<SimpleQuestion.Kind> = []
+    /// What "Save Copies…" of now would write.
+    @ObservationIgnored private var orders: [UUID: BatchOrder] = [:]
+    @ObservationIgnored private var cancelWasAsked = false
+
+    private static let blank = BatchSnapshot(
+        state: .listing, step: .found, intake: BatchIntakeResult(files: [], innerFolders: 0, unreadableFolders: 0))
+
+    /// `refresh`: how often the progress reaches the screen.
+    init(
+        worker: any BatchWorker, look: @escaping @Sendable ([URL]) -> BatchIntakeResult, rules: Rules, folder: Folder,
+        access: @escaping Access = BatchModel.securityScope,
+        keepAwake: @escaping SleepBlocker.Hold = SleepBlocker.system,
+        quitGuard: QuitGuard = .shared, atOnce: Int = 2, refresh: Duration = .milliseconds(100)
+    ) {
+        self.worker = worker
+        self.look = look
+        self.rules = rules
+        self.folder = folder
+        self.access = access
+        self.keepAwake = keepAwake
+        self.quitGuard = quitGuard
+        self.atOnce = atOnce
+        self.refresh = refresh
+        quitGuard.register(self)
+    }
+
+    /// In the sandbox a file or a folder from a drop or a panel may need this.
+    nonisolated static let securityScope: Access = { url in
+        let started = url.startAccessingSecurityScopedResource()
+        return {
+            if started { url.stopAccessingSecurityScopedResource() }
+        }
+    }
+
+    // MARK: What the window asks
+
+    /// Listing, analysis or writing.
+    var isWorking: Bool {
+        guard isActive else { return false }
+        return switch snapshot.state {
+        case .listing, .examining, .writing: true
+        case .choosing, .finished: false
+        }
+    }
+
+    /// From "Save Copies…" until the last temporary file is gone. A closed window writes nothing the person can see.
+    var isWriting: Bool {
+        guard isActive, case .writing = snapshot.state else { return false }
+        return true
+    }
+
+    /// Files and folders of one drop or panel; in place of the batch there was. Not while copies are written.
+    func start(_ urls: [URL]) {
+        guard !urls.isEmpty, !isWriting else { return }
+        end()
+        isActive = true
+        releases = urls.map(access)
+        let run = run
+        let previous = task
+        task = Task {
+            await previous?.value
+            guard self.run == run else { return }
+            let sleepAgain = keepAwake()
+            defer { sleepAgain() }
+            await examine(urls, run: run)
+        }
+    }
+
+    /// `.save`, `.showInFinder` and `.anotherBooks` are for the window, which has the panels.
+    func perform(_ action: BatchAction) {
+        guard isActive else { return }
+        if case .cancel = action { return cancel() }
+        guard case .choosing = snapshot.state else { return }
+        var new = snapshot
+        switch action {
+        case .next:
+            guard new.step == .found, new.needsPermissions else { return }
+            new.step = .permissions
+        case .back:
+            guard new.step == .permissions else { return }
+            new.step = .found
+        case .includeBook(let id, let isOn):
+            guard new.included.contains(id) != isOn,
+                new.books.contains(where: { $0.id == id && $0.verdict.plan != nil })
+            else { return }
+            if isOn { new.included.insert(id) } else { new.included.remove(id) }
+            new.questions = rules.questions(new.books, new.included)
+            count(&new)
+            if !new.needsPermissions { new.step = .found }
+        case .tick(let kind, let isOn):
+            guard new.ticked.contains(kind) != isOn, new.questions.contains(where: { $0.kind == kind }) else { return }
+            if isOn { remembered.insert(kind) } else { remembered.remove(kind) }
+            count(&new)
+        case .save, .cancel, .showInFinder, .anotherBooks: return
+        }
+        new.folderFailure = nil
+        snapshot = new
+    }
+
+    /// Writes the copies into a new folder in `parent`, which the panel gave. Only what the choice of now says.
+    func write(into parent: URL) {
+        guard isActive, case .choosing = snapshot.state, !orders.isEmpty else { return }
+        let chosen = snapshot.books.filter { snapshot.included.contains($0.id) }
+        let list = Writing(
+            books: chosen.filter { orders[$0.id] != nil }, orders: orders,
+            left: chosen.filter { orders[$0.id] == nil }.reduce(into: [:]) { left, book in
+                let isUnsigned = book.verdict.plan?.questions.contains { $0.kind == .signature } == true
+                left[book.id] =
+                    isUnsigned && !snapshot.ticked.contains(.signature) ? .failed(.signatureNotAllowed) : .nothingToGain
+            }, all: chosen, step: snapshot.step)
+        let ledger = BatchLedger(list.books.map { ($0.name, $0.size) })
+        self.ledger = ledger
+        cancelWasAsked = false
+        run += 1
+        let run = run
+        snapshot.folderFailure = nil
+        snapshot.step = .copy
+        snapshot.state = .writing(ledger.progress)
+        let previous = task
+        // the guard holds the task, and the task holds the model: the end of the program waits for its cleanup
+        task = quitGuard.guarded(owner: self, cleans: true) {
+            await previous?.value
+            let sleepAgain = self.keepAwake()
+            defer { sleepAgain() }
+            await self.write(list, ledger, into: parent, run: run)
+        }
+    }
+
+    /// The window is closed, or other workbooks are chosen: nothing goes on. A write is cancelled, its cleanup is waited
+    /// for by the end of the program only. The access to the originals ends with the work.
+    func shutDown() {
+        end()
+    }
+
+    /// For the end of the program: when this returns, the copies in work are gone and the finished ones are whole.
+    func cancelWriteAndWait() async {
+        guard isWriting else { return }
+        cancel()
+        await task?.value
+    }
+
+    // MARK: The end
+
+    private func cancel() {
+        switch snapshot.state {
+        case .listing, .examining:
+            end()
+            onEnd()
+        case .writing:
+            cancelWasAsked = true
+            ledger?.cancel()
+            task?.cancel()
+            publish()
+        case .choosing, .finished: break
+        }
+    }
+
+    private func end() {
+        let isBusy = isWorking
+        run += 1
+        if isActive { isActive = false }
+        let releases = releases
+        self.releases = []
+        if isBusy, let task {
+            task.cancel()
+            // the files are read until the task ends
+            if !releases.isEmpty {
+                Task {
+                    await task.value
+                    releases.forEach { $0() }
+                }
+            }
+        } else {
+            releases.forEach { $0() }
+        }
+        examined = [:]
+        orders = [:]
+        remembered = []
+        ledger = nil
+        if snapshot != Self.blank { snapshot = Self.blank }
+    }
+
+    // MARK: Progress
+
+    /// The callbacks of the work come from any thread and as often as they like: the screen asks by itself.
+    private func watch(_ run: Int) -> Task<Void, Never> {
+        let refresh = refresh
+        return Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.run == run else { return }
+                self.publish()
+                try? await Task.sleep(for: refresh)
+            }
+        }
+    }
+
+    /// What is known now goes to the screen; nothing when it is there already.
+    func publish() {
+        guard isActive, let ledger else { return }
+        var new = snapshot
+        switch new.state {
+        case .examining:
+            new.state = .examining(ledger.progress)
+            if new.books.count != examined.count { take(&new) }
+        case .writing: new.state = .writing(ledger.progress)
+        case .listing, .choosing, .finished: return
+        }
+        if new != snapshot { snapshot = new }
+    }
+
+    /// The analyzed workbooks in the order of the list, ticked but for our own copies.
+    private func take(_ new: inout BatchSnapshot) {
+        new.books = examined.sorted { $0.key < $1.key }.map(\.value)
+        new.included = Set(new.books.filter { $0.verdict.plan != nil && !$0.looksLikeCopy }.map(\.id))
+    }
+
+    // MARK: The analysis
+
+    private func examine(_ urls: [URL], run: Int) async {
+        let look = look
+        guard let intake = await OffMain.run({ look(urls) }), self.run == run else { return }
+        let files = intake.files
+        let ledger = BatchLedger(files.map { ($0.name, $0.size) })
+        self.ledger = ledger
+        snapshot.intake = intake
+        snapshot.state = .examining(ledger.progress)
+        let watching = watch(run)
+        defer { watching.cancel() }
+        let worker = worker
+        await BatchQueue.run(count: files.count, atOnce: atOnce, ledger: ledger) { index, progress in
+            await worker.examine(files[index], progress: progress)
+        } ended: { index, book in
+            guard self.run == run else { return false }
+            examined[index] = book ?? Self.unreadable(files[index])
+            return true
+        }
+        guard self.run == run else { return }
+        var new = snapshot
+        take(&new)
+        new.questions = rules.questions(new.books, new.included)
+        count(&new)
+        new.state = .choosing
+        examined = [:]
+        snapshot = new
+    }
+
+    /// No answer though nobody cancelled: the list has every file all the same.
+    private static func unreadable(_ file: BatchFile) -> BatchBook {
+        BatchBook(
+            id: file.id, url: file.url, size: file.size ?? 0, sha256: "", verdict: .skipped(.unreadable),
+            automaticBytes: 0, hasMacros: false, looksLikeCopy: file.looksLikeCopy)
+    }
+
+    /// What the ticks give, after the questions are known.
+    private func count(_ new: inout BatchSnapshot) {
+        new.ticked = remembered.intersection(new.questions.map(\.kind))
+        orders = [:]
+        for book in new.books where new.included.contains(book.id) {
+            orders[book.id] = rules.order(book, new.ticked)
+        }
+        new.toWrite = orders.count
+    }
+
+    // MARK: The writing
+
+    private struct Writing {
+        let books: [BatchBook]
+        let orders: [UUID: BatchOrder]
+        /// Chosen, but nothing of them is written: what the result says of them.
+        let left: [UUID: BatchOutcome]
+        let all: [BatchBook]
+        /// Where a failure of the folder leads back to.
+        let step: SimpleStep
+    }
+
+    private func write(_ list: Writing, _ ledger: BatchLedger, into parent: URL, run: Int) async {
+        let made: URL
+        do throws(BatchFolderFailure) {
+            guard let new = try await makeFolder(for: list.books, in: parent) else {
+                return backToChoice(list, nil, run: run)
+            }
+            made = new
+        } catch {
+            return backToChoice(list, Task.isCancelled ? nil : error, run: run)
+        }
+        let names = rules.names(list.books)
+        let jobs = list.books.compactMap { book in
+            list.orders[book.id].map { order in
+                (book, order, made.appending(component: names[book.id] ?? book.name, directoryHint: .notDirectory))
+            }
+        }
+        let watching = watch(run)
+        defer { watching.cancel() }
+        let worker = worker
+        var outcomes = list.left
+        var stoppedBy: ExecutionError?
+        await BatchQueue.run(count: jobs.count, atOnce: atOnce, ledger: ledger) { index, progress in
+            let (book, order, target) = jobs[index]
+            return await worker.write(book, order, to: target, progress: progress)
+        } ended: { index, outcome in
+            outcomes[jobs[index].0.id] = outcome == .failed(.execution(.cancelled)) ? .notStarted : outcome
+            guard case .failed(let failure) = outcome, failure.stopsBatch else { return true }
+            if stoppedBy == nil, !Task.isCancelled, case .execution(let error) = failure { stoppedBy = error }
+            return false
+        }
+        let entries = list.all.map {
+            BatchResult.Entry(id: $0.id, name: $0.name, outcome: outcomes[$0.id] ?? .notStarted)
+        }
+        if !entries.contains(where: { if case .written = $0.outcome { true } else { false } }) {
+            await removeIfEmpty(made)
+        }
+        guard self.run == run else { return }
+        self.ledger = nil
+        snapshot.state = .finished(
+            BatchResult(
+                folder: made, entries: entries,
+                // a cancel that came after the last copy changed nothing
+                wasCancelled: cancelWasAsked && stoppedBy == nil && entries.contains { $0.outcome == .notStarted },
+                stoppedBy: stoppedBy,
+                originalsVerified: !entries.contains {
+                    $0.outcome == .failed(.sourceChanged) || $0.outcome == .failed(.execution(.sourceChanged))
+                }))
+    }
+
+    /// nil: cancelled, and no folder is left.
+    private func makeFolder(for books: [BatchBook], in parent: URL) async throws(BatchFolderFailure) -> URL? {
+        guard !Task.isCancelled else { return nil }
+        try await folder.checkSpace(parent, books.reduce(0) { $0 + $1.size })
+        guard !Task.isCancelled else { return nil }
+        let create = folder.create
+        // a task of its own is not cancelled: a folder nobody waited for would stay behind
+        let made = await Task { () -> Result<URL, BatchFolderFailure> in
+            do throws(BatchFolderFailure) { return .success(try await create(parent)) } catch { return .failure(error) }
+        }.value
+        let url = try made.get()
+        guard !Task.isCancelled else {
+            await removeIfEmpty(url)
+            return nil
+        }
+        return url
+    }
+
+    /// Also when the write is cancelled.
+    private func removeIfEmpty(_ url: URL) async {
+        let remove = folder.removeIfEmpty
+        await Task { await remove(url) }.value
+    }
+
+    /// No folder: the choice is as it was.
+    private func backToChoice(_ list: Writing, _ failure: BatchFolderFailure?, run: Int) {
+        guard self.run == run else { return }
+        ledger = nil
+        var new = snapshot
+        new.step = list.step
+        new.folderFailure = failure
+        new.state = .choosing
+        snapshot = new
+    }
+}
