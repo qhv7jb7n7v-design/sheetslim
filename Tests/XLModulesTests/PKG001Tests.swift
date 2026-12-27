@@ -69,7 +69,7 @@ private func process(_ source: URL) async throws -> Outcome {
         plan: plan, granted: Set(WriteConfirmation.allCases), destination: .sibling(target, overwrite: false),
         source: source)
     let report: ExecutionReport
-    do {
+    do throws(any Error) {
         report = try await Executor.execute(request, source: gate, progress: NoExecutionProgress())
     } catch ExecutionError.blocked(let blockers) {
         return Outcome(gate: gate, output: output, plan: plan, report: nil, result: nil, blocked: blockers)

@@ -218,7 +218,7 @@ extension [String: [UInt8]] {
         defer { try? FileManager.default.removeItem(at: target) }
         let plan = try Planner(policy: gate.policy, opportunities: [forged]).plan(selection: [forged.id])
         let sheet = ObjectRef.part(PartName(rawValue: "/xl/worksheets/sheet1.xml"))
-        do {
+        do throws(any Error) {
             _ = try await Executor.execute(
                 ExecutionRequest(
                     plan: plan, granted: Set(WriteConfirmation.allCases),

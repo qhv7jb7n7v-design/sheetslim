@@ -116,7 +116,7 @@ struct ForgedDeletion: Sendable, CustomTestStringConvertible {
         let target = folder.appending(path: "copy.\(source.pathExtension)")
         let plan = try Planner(policy: gate.policy, opportunities: [offered]).plan(selection: [offered.id])
         var failures: [L1Failure] = []
-        do {
+        do throws(any Error) {
             _ = try await Executor.execute(
                 ExecutionRequest(
                     plan: plan, granted: Set(WriteConfirmation.allCases),
@@ -229,7 +229,7 @@ private struct LinkBook {
             selected: [], changes: changes.map { PlannedChange(part: $0.part, action: $0.action, contributions: []) },
             scope: .full, requiredConfirmations: [])
         var failures: [L1Failure] = []
-        do {
+        do throws(any Error) {
             _ = try await Executor.execute(
                 ExecutionRequest(
                     plan: plan, granted: Set(WriteConfirmation.allCases),

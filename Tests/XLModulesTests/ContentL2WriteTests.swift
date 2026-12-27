@@ -25,7 +25,7 @@ private struct NoAudit: ResultAudit {
         defer { try? FileManager.default.removeItem(at: folder) }
         let opened = await preflight(source, limits: ReadLimits(), log: SilentLog())
         guard let package = opened.package, let context = opened.context else { return nil }
-        do {
+        do throws(any Error) {
             let proposal = try await RepairFixer().propose(package, context: context, answers: ContentAnswers())
             let request = ContentWriteRequest(
                 plan: try ContentPlanner(opened).plan(proposal, mode: .repair), proposal: proposal, mode: .repair,
