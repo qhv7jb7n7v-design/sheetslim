@@ -44,8 +44,8 @@ public struct RemovedListRenderer: Sendable {
         "`" + TextSafety.line(text).replacing("`", with: "'") + "`"
     }
 
-    func sheet(_ position: Int, isMarkdown: Bool = false) -> String {
-        guard let name = sheets[position] else {
+    func sheet(_ position: FileInt, isMarkdown: Bool = false) -> String {
+        guard let name = sheets[Int(index: position)] else {
             return localizer.string("removed.tab", [.integer(Int64(position) + 1)])
         }
         return isMarkdown ? localizer.string("removed.sheet", [.literal(exported(name))]) : exported(name)
