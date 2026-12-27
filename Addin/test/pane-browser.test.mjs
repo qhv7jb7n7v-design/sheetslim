@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PANELS, checkReport, panelReport } from './panel-fixtures.js';
 
 const chromium = process.env.SHEETSLIM_CHROMIUM;
 const shots = process.env.SHEETSLIM_SHOTS;
@@ -169,6 +170,10 @@ const WORDS = {
 };
 const checkedAs = (report, more = '') => `return { describe: async () => ({ name: BOOK, extension: 'xlsx' }), services: { check: async () => ({ report: ${report}, size: 1, time: '14:32' }) } ${more} };`;
 const failedAs = (error, extension = 'xlsx') => `return { describe: async () => ({ name: BOOK, extension: '${extension}' }), services: { check: async () => { throw ${error}; } } };`;
+/** What the core itself has written, in both languages. */
+const CORE = JSON.stringify(Object.fromEntries(['ru', 'en'].map((language) => [language, {
+  ...Object.fromEntries(Object.keys(PANELS).map((name) => [name, panelReport(name, language)])), check: checkReport(language),
+}])));
 const TICKED = "document.querySelectorAll('input').forEach((box) => box.click()); document.querySelector('h1').focus()";
 const LONG = "reports.look(LANG, { problems: [{ title: 'Я'.repeat(400), why: 'https://example.com/' + 'x'.repeat(900), places: [{ text: 't', sheet: 'Очень_длинное_имя_листа_без_пробелов'.repeat(9), address: 'XFD1048576:XFD1048576' }], morePlaces: 0 }] })";
 
@@ -204,6 +209,13 @@ const SCREENS = {
   chooseOld: [checkedAs('reports.full(LANG)'), 2, { api: { ExcelApi: '1.14', CompressedFile: '1.1' } }, TICKED],
   readOnly: [checkedAs('reports.full(LANG)'), 2, { facts: { readOnly: true } }],
   oldHeal: [checkedAs('reports.full(LANG)'), 2, { api: { ExcelApi: '1.13', CompressedFile: '1.1' } }],
+  coreHealth: [checkedAs('CORE.four'), 1],
+  coreLook: [checkedAs('{ ...CORE.look, links: CORE.four.links, moreLinks: 12 }'), 1],
+  coreChoose: [checkedAs('CORE.four'), 2, {}, TICKED],
+  coreTogether: [checkedAs('CORE.together'), 2],
+  coreTogetherTicked: [checkedAs('CORE.together'), 2, {}, TICKED],
+  coreLinked: [checkedAs("{ ...CORE.together, treatments: CORE.together.treatments.slice(0, 1) }"), 2],
+  coreMacros: [checkedAs('CORE.macros').replace("extension: 'xlsx'", "extension: 'xlsm'"), 2],
   copyFirst: [askedAs('first', 'text', 'byHandText'), 2, {}, HEAL],
   copyLive: [askedAs('first', 'textLive', 'byHandLive'), 2, {}, HEAL],
   copyAsked: [askedAs('first', 'text', 'byHandText'), 2, {}, HEAL_THEN('.primary')],
@@ -220,6 +232,9 @@ const SCREENS = {
   resultLeft: [endedAs(`{ outcome: 'partly', detail: 'refused', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],
   resultEdited: [endedAs(`{ outcome: 'different', detail: 'late', isEdited: true, ${DIFFERENT} }`), 2, {}, HEAL],
   resultHalf: [endedAs(`{ outcome: 'partly', detail: 'error', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],
+  resultLinks: [endedAs('{ check: { linksGone: 1 } }'), 2, {}, HEAL],
+  resultUnsure: [endedAs(`{ outcome: 'stopped', detail: 'unsure', ${BEFORE_STYLES} }`), 2, {}, HEAL],
+  resultCore: [endedAs(`{ outcome: 'partly', detail: 'refused', canUndo: true, areStylesTouched: false, check: CORE.check, report: { ...CORE.four, treatments: CORE.four.treatments.slice(3) } }`).replaceAll('reports.full(LANG)', 'CORE.four'), 2, {}, HEAL],
   resultStopped: [endedAs(`{ outcome: 'stopped', detail: 'person', ${BEFORE_STYLES} }`), 2, {}, HEAL],
   resultTurnedLive: [endedAs(`{ outcome: 'stopped', detail: 'live', ${LIVE}, ${BEFORE_STYLES} }`), 2, {}, HEAL],
   resultNothing: [endedAs(`{ outcome: 'partly', detail: 'refused', areStylesTouched: false, check: { result: 'partlyDone', removed: { names: 0, styles: 0, rows: 0 }, notRemoved: ${KEPT} } }`), 2, {}, HEAL],
@@ -253,7 +268,7 @@ for (const language of ['ru', 'en']) {
             stub: { platform, language: language === 'ru' ? 'ru-RU' : 'en-US', theme: { isDarkTheme: theme === 'dark' }, ...stub },
             // The system says the opposite: Office decides.
             scheme: theme === 'dark' ? 'light' : 'dark',
-            setup: `const LANG = '${language}', BOOK = '${words.book}'; ${setup}`,
+            setup: `const LANG = '${language}', BOOK = '${words.book}', CORE = ${JSON.stringify(JSON.parse(CORE)[language])}; ${setup}`,
           });
           if (steps > 0) await press(words.check);
           if (steps > 1) await press(words.next);

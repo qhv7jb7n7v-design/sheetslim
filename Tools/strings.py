@@ -57,7 +57,7 @@ PANEL_SHARED = {
     "ui.optimize.progress.cancel": [], "ui.simple.q.faster": [], "ui.simple.more": [], "ui.simple.cleaned.names": [],
     "ui.simple.cleaned.styles": [], "ui.simple.cleaned.rows": [],
     "ui.simple.cleaned.spoken": ["name", "before", "after", "removed"], "ui.simple.q.names.fixes": [],
-    "ui.simple.q.names.macros": [], "ui.simple.q.plainNames.text": [], "ui.simple.q.macros.styles": [],
+    "ui.simple.q.plainNames.text": [], "ui.simple.q.macros.styles": [],
     "ui.optimize.op.pkg001.title": [], "ui.optimize.op.meta001PrinterSettings.title": [],
     "ui.optimize.op.range003.title": [], "ui.optimize.op.style002.title": [],
 }

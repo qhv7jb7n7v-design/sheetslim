@@ -47,7 +47,7 @@ test('every answer of the clean-up has a screen, and none promises too much', as
   const DETAILS = {
     refused: [null, 'protected', 'list', 'reading', 'live', 'otherBook', 'readOnly', 'running', 'undone', 'InvalidOperationInCellEditMode', 'strange'],
     done: [null, 'strange'], partly: ['refused', 'changed', 'error', 'strange'],
-    stopped: ['person', 'editing', 'live', 'protected', 'otherBook', 'readOnly', 'undone', 'editingLate', 'undoneLate', 'strange'],
+    stopped: ['person', 'editing', 'live', 'protected', 'otherBook', 'readOnly', 'unsure', 'undone', 'editingLate', 'undoneLate', 'strange'],
     different: ['early', 'late', 'strange'], unchecked: [null], strange: [null, 'early'],
   };
   const NONE = { names: [], styles: [], rows: [] };
@@ -114,7 +114,7 @@ test('an answer that makes no sense is «we could not compare»', async () => {
   const bad = [
     null, undefined, 'done', {}, { outcome: 'done' }, { ...good, check: null }, withCheck({ result: 'failed' }), withCheck({ result: 'new' }),
     withCheck({ result: 'different', differences: [difference()] }), withCheck({ moreDifferences: 1 }), withCheck({ differences: 'none' }),
-    { ...good, removed: { names: -1, styles: 0, rows: 0 } }, { ...good, kept: null }, { ...good, unknown: { names: [], styles: ['x'], rows: [] } },
+    { ...good, removed: { names: -1, styles: 0, rows: 0 } }, { ...good, kept: null }, { ...good, keptCounts: { names: 5, styles: 0, rows: 0 } }, { ...good, keptCounts: undefined }, { ...good, unknown: { names: [], styles: ['x'], rows: [] } },
     { ...good, outcome: 'refused', reason: 'cancelled' },
   ];
   for (const [index, result] of bad.entries()) {
@@ -159,9 +159,22 @@ test('the lines of a result: left, a link, macros, recalculated, edited, unknown
   assert.equal(left.title(), 'Лечение закончено');
   assert.match(left.text(), /Excel не дал убрать: имена \(1\), стили ячеек \(2\)\. Это осталось в книге\./);
   assert.match(left.text(), /Запустите главные макросы/);
-  const linkless = healed();
-  linkless.report.links = linkless.report.links.slice(1);
-  assert.match((await ended(linkless)).text(), /Ушла и связь с книгой «Курсы 2019\.xlsx»/);
+  const linkless = (linksGone, more = {}) => {
+    const result = healed('ru', { check: { linksGone } });
+    Object.assign(result.report, { links: result.report.links.slice(1), ...more });
+    return ended(result);
+  };
+  assert.match((await linkless(1)).text(), /Ушла и связь с книгой «Курсы 2019\.xlsx»/);
+  // which of them went is a guess: the link of a name was in no list, or the new list is not whole
+  for (const it of [await linkless(2), await linkless(1, { moreLinks: 3 }), await ended(healed('ru', { check: { linksGone: 2 } }))]) {
+    assert.match(it.text(), /Ушли и связи с другими книгами, которыми пользовались только убранные имена: \d\./);
+    assert.ok(!/Ушла и связь/.test(it.text()));
+  }
+  assert.ok(!/Ушл[аи]/.test((await linkless(undefined)).text()));
+  const numbers = healed('ru', { outcome: 'partly', detail: 'refused', check: { result: 'partlyDone', account: 'numbers', notRemovedCounts: { names: 300, styles: 0, rows: 0 } } });
+  delete numbers.check.notRemoved;
+  numbers.keptCounts = numbers.check.notRemovedCounts;
+  assert.match((await ended(numbers)).text(), /Excel не дал убрать: имена \(300\)\./);
   const recalculated = await ended(healed('ru', { check: { result: 'recalculated', recalculated: 3 } }));
   assert.match(recalculated.text(), /Excel пересчитал формулы/);
   assert.ok(!recalculated.text().includes(SAME));

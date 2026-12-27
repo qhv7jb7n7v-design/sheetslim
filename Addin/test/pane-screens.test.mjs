@@ -173,8 +173,8 @@ test('warnings above the ticks, each on its own', async () => {
   assert.equal(warnings.length, 5);
   assert.match(warnings[0], /^Книгу сейчас правит кто-то ещё/);
   assert.match(warnings[1], /^Включено автосохранение.*Лучше лечить, когда с книгой никто не работает\.$/);
-  assert.match(warnings[2], /^В книге есть макросы/);
-  assert.equal(warnings[3], signed);
+  assert.equal(warnings[2], signed);
+  assert.match(warnings[3], /^Уберём стили.*макрос.*остановится с ошибкой\.$/);
   assert.match(warnings[4], /^Лист «Итоги» закрыт/);
   assert.equal(it.button('Вылечить'), undefined, 'the copy comes first');
   assert.ok(!it.text().includes('Файл на диске останется прежним'));

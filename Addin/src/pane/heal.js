@@ -81,7 +81,7 @@ class Refusal extends Error {
  *   - `partly`: nothing else is different, but some of it is left (`kept`). `detail`: `refused`, Excel did not give it
  *     away; `changed`, the pane left it alone because it is not what it was; `error`, Excel or the core broke off;
  *   - `stopped`: nothing else is different, the rest was not done. `detail`: `person`, `editing`, `live`, `protected`,
- *     `otherBook`, `readOnly`: the styles were not begun. `editingLate`: a part of the styles is gone. `undone`: something
+ *     `otherBook`, `readOnly`, `unsure`: the styles were not begun. `editingLate`: a part of the styles is gone. `undone`: something
  *     that went is back, most likely by an undo, and the styles were not begun; `undoneLate`: the same, styles are gone;
  *   - `different`: something else is different, nothing was touched after that was seen. `detail`: `early`, no style was
  *     touched; `late`, some are gone;
@@ -91,8 +91,9 @@ class Refusal extends Error {
  *   `error`; `busy`: Excel takes no request, or a clean-up is running (`detail` `running`)
  * @property {string | null} detail one of the words above; with other reasons a code for a log
  * @property {{names: number, styles: number, rows: number}} removed counted by the core, without its answer by the pane
- * @property {Tasks} kept ticked and still there
- * @property {Tasks} unknown touched, and nobody can tell; empty unless `unchecked`
+ * @property {Tasks} kept ticked and still there. Where the core gives numbers only, the ledger of the pane
+ * @property {{names: number, styles: number, rows: number}} keptCounts how many of them, by the core if it knows
+ * @property {Tasks} unknown touched, and nobody can tell; empty where the core has counted
  * @property {boolean} canUndo one step of undo may be promised for all that is gone: Excel took the whole group without an
  *   error, and nobody was heard editing since
  * @property {boolean} hasOtherEdits somebody was heard editing after the first change: an undo takes that back too
@@ -135,7 +136,7 @@ const isClean = ({ result }) => ['asPlanned', 'recalculated', 'partlyDone'].incl
 
 function resultOf(more, tasks) {
   return {
-    outcome: 'refused', reason: null, detail: null, removed: { names: 0, styles: 0, rows: 0 }, kept: tasks, unknown: noTasks(),
+    outcome: 'refused', reason: null, detail: null, removed: { names: 0, styles: 0, rows: 0 }, kept: tasks, keptCounts: countOf(tasks), unknown: noTasks(),
     canUndo: false, hasOtherEdits: false, areStylesTouched: false, isEdited: false, check: null, report: null, before: null,
     size: { before: null, after: null }, gate: null, error: null, ...more,
   };
@@ -501,8 +502,11 @@ class Healing {
       if (!isClean(this.#check)) return this.#different();
       if (this.#isBack) return this.#result('stopped', 'undone');
       if (this.#error) return this.#finished();
-      if (stopped === 'person' || (this.#tasks.styles.length > 0 && this.#isStopped)) return this.#result('stopped', 'person');
-      if (this.#tasks.styles.length === 0) {
+      const hasStyles = this.#tasks.styles.length > 0;
+      if (stopped === 'person' || (hasStyles && this.#isStopped)) return this.#result('stopped', 'person');
+      // an undo of a part cannot be told from its numbers, and what cannot be undone waits for a whole account
+      if (hasStyles && this.#check.account !== 'exact') return this.#result('stopped', 'unsure');
+      if (!hasStyles) {
         // undone while the export was read: the comparison speaks of a workbook that is no more
         if (state.change === 'changed' && misses < REREADS) continue;
         return this.#finished();
@@ -579,28 +583,28 @@ class Healing {
   /**
    * The core does not confirm that everything the pane removed is gone. Excel took the request, so somebody has put it
    * back: the person has changed their mind, and nothing that cannot be undone may follow. An undo may also take back only
-   * a part, or not be in the short list of the core: then its counts tell.
+   * a part, or the core may know the numbers only (`account`): then they tell what they can.
    */
   get #isBack() {
     const { removed, notRemoved } = this.#check;
     const gone = (kind) => [...this.#ledger[kind]].filter(([, status]) => status === 'gone').map(([task]) => task);
     const [names, styles, rows] = ['names', 'styles', 'rows'].map(gone);
-    const isThere = (kind) => (task) => notRemoved[kind].some((other) => keyOf(other) === keyOf(task));
+    const isThere = (kind) => (task) => notRemoved?.[kind].some((other) => keyOf(other) === keyOf(task));
     return names.length > removed.names || names.some(isThere('names')) || (rows.length > 0 && removed.rows === 0)
-      || rows.some((task) => notRemoved.rows.some((other) => overlap(task, other)))
+      || rows.some((task) => notRemoved?.rows.some((other) => overlap(task, other)))
       || (this.#areStylesTouched && (styles.length > removed.styles || styles.some(isThere('styles'))));
   }
 
   #finished() {
-    const { names, styles, rows } = this.#kept();
+    const { names, styles, rows } = this.#keptCounts();
     if (this.#error?.code === 'edited') return this.#result('stopped', this.#areStylesTouched ? 'editingLate' : 'editing');
     if (this.#error) return this.#result('partly', 'error');
-    return names.length + styles.length + rows.length > 0 ? this.#result('partly', this.#isRefused ? 'refused' : 'changed') : this.#result('done');
+    return names + styles + rows > 0 ? this.#result('partly', this.#isRefused ? 'refused' : 'changed') : this.#result('done');
   }
 
   #different() {
-    const { differences, moreDifferences } = this.#check;
-    const isEdited = moreDifferences === 0 && this.#edits.explain(differences, this.#now.lists.sheets, this.#before.mark);
+    const { account, differences, moreDifferences } = this.#check;
+    const isEdited = account !== 'unknown' && moreDifferences === 0 && this.#edits.explain(differences, this.#now.lists.sheets, this.#before.mark);
     return { ...this.#result('different', this.#areStylesTouched ? 'late' : 'early'), isEdited };
   }
 
@@ -611,19 +615,28 @@ class Healing {
       const gone = touched(kind);
       return this.#tasks[kind].filter((task) => !gone.has(keyOf(task)));
     };
-    if (!this.#check) return { names: left('names'), styles: left('styles'), rows: left('rows') };
+    if (!this.#check?.notRemoved) return { names: left('names'), styles: left('styles'), rows: left('rows') };
     return { ...this.#check.notRemoved, styles: this.#areStylesTouched ? this.#check.notRemoved.styles : left('styles') };
+  }
+
+  /** Before the styles the core was not asked about them. */
+  #keptCounts() {
+    const kept = countOf(this.#kept());
+    const said = this.#check?.notRemovedCounts;
+    return said ? { ...said, styles: this.#areStylesTouched ? said.styles : kept.styles } : kept;
   }
 
   #result(outcome, detail = null) {
     const of = (kind, status) => [...this.#ledger[kind]].filter(([, is]) => is === status).map(([task]) => task);
     const all = (status) => ({ names: of('names', status), styles: of('styles', status), rows: of('rows', status) });
-    const removed = this.#check ? { ...this.#check.removed } : countOf(all('gone'));
+    const known = this.#check?.removed;
+    const removed = known ? { ...known } : countOf(all('gone'));
     const hasGone = of('names', 'gone').length + of('rows', 'gone').length > 0;
     const hasOtherEdits = this.#edits.since(this.#before.mark, true);
     return resultOf({
       outcome, detail, removed,
-      unknown: this.#check ? noTasks() : all('unknown'),
+      keptCounts: this.#keptCounts(),
+      unknown: known ? noTasks() : all('unknown'),
       canUndo: hasGone && detail !== 'undone' && this.#support.hasOneUndo && this.#isUndoWhole && !this.#areStylesTouched && !hasOtherEdits,
       hasOtherEdits,
       areStylesTouched: this.#areStylesTouched,

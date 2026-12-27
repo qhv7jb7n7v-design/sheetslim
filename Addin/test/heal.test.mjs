@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
+import { checkCheckReport } from '../src/pane/core-client.js';
 import { checkUndone, heal } from '../src/pane/heal.js';
 import { waysBack } from '../src/pane/backup.js';
 import { areasOf, inBoth, inExcel, sameLines } from '../src/pane/heal-guard.js';
@@ -268,7 +269,7 @@ test('the core or the reading fails, or answers "failed"', async () => {
   }
   const last = (await run({ model: saved(), core: fault(5) })).result;
   assert.deepEqual([last.outcome, last.areStylesTouched, last.canUndo, last.kept], ['unchecked', true, false, EMPTY]);
-  const failed = { result: 'failed', removed: { names: 0, styles: 0, rows: 0 }, notRemoved: EMPTY, recalculated: 0, differences: [], moreDifferences: 0 };
+  const failed = { schema: 1, result: 'failed', account: 'unknown', recalculated: 0, differences: [], moreDifferences: 0 };
   const word = await run({ model: saved(), core: { core: (_, want) => (want === 'check' ? failed : null) } });
   assert.equal(word.result.outcome, 'unchecked');
   assert.ok(!word.at.log.changes.some(({ kind }) => kind === 'Style'));
@@ -590,6 +591,7 @@ test('undo right after the names, during the export, and between the comparison 
 test('the core does not confirm what the ledger says, in its list or in its counts alone', async () => {
   const none = { names: 0, styles: 0, rows: 0 };
   for (const more of [(tasks) => ({ removed: none, notRemoved: tasks, result: 'partlyDone' }), () => ({ removed: none }), () => ({ removed: { ...none, names: 6, rows: 8 } }),
+    () => ({ removed: { ...none, names: 6, rows: 8 }, account: 'numbers', notRemoved: null }),
     () => ({ removed: { ...none, names: 7 } }),
     ({ rows }) => ({ removed: { ...none, names: 7, rows: 7 }, notRemoved: { ...EMPTY, rows: [{ ...rows[0], last: rows[0].first }] }, result: 'partlyDone' })]) {
     const model = newBook();
@@ -609,12 +611,42 @@ test('the core does not confirm what the ledger says, in its list or in its coun
 });
 
 test('the core answers "failed": the word of the pane, not zeros', async () => {
-  const failed = { result: 'failed', removed: { names: 0, styles: 0, rows: 0 }, notRemoved: EMPTY, recalculated: 0, differences: [], moreDifferences: 0 };
+  const failed = { schema: 1, result: 'failed', account: 'unknown', recalculated: 0, differences: [], moreDifferences: 0 };
   const first = await run({ core: { core: (_, want) => (want === 'check' ? failed : null) } });
   assert.deepEqual([first.result.outcome, first.result.removed, first.result.canUndo, first.result.error], ['unchecked', { names: 7, styles: 0, rows: 8 }, true, { step: 'check', code: 'notCompared' }]);
   let number = 0;
   const last = await run({ core: { core: (_, want) => (want === 'check' && (number += 1) === 2 ? failed : null) } });
   assert.deepEqual([last.result.outcome, last.result.removed, last.result.canUndo], ['unchecked', { names: 7, styles: 5, rows: 8 }, false]);
+});
+
+test('no whole account: the styles are not begun, and the numbers are of whoever knows them', async () => {
+  const answer = async (more, model = newBook(), kinds = ['names', 'plain', 'rows', 'styles']) => {
+    const at = healExcel(model);
+    const brain = healCore(at);
+    const client = {
+      examine: brain.client.examine,
+      compare: async (question) => {
+        const { report, read } = await brain.client.compare(question);
+        return { report: checkCheckReport({ ...report, ...more(report) }), read };
+      },
+    };
+    const lines = treatmentsOf(model);
+    const tasks = lines.filter(({ id }) => kinds.includes(id));
+    return { at, result: await heal({ client, read: brain.read, excel: at.excel, office: at.office, extension: null, language: 'en', tasks, offered: lines, onCopy: async () => 'without' }) };
+  };
+  const numbers = () => ({ account: 'numbers', notRemoved: undefined });
+  const cautious = await answer(numbers);
+  assert.deepEqual([cautious.result.outcome, cautious.result.detail, stylesGone(cautious.at), cautious.result.canUndo], ['stopped', 'unsure', 0, true]);
+  assert.deepEqual([cautious.result.removed, cautious.result.keptCounts], [{ names: 7, styles: 0, rows: 8 }, { names: 0, styles: 5, rows: 0 }]);
+  const plain = await answer(numbers, newBook(), ['names', 'rows']);
+  assert.deepEqual([plain.result.outcome, plain.result.keptCounts], ['done', { names: 0, styles: 0, rows: 0 }]);
+  const less = await answer(() => ({ ...numbers(), result: 'partlyDone', notRemovedCounts: { names: 0, styles: 0, rows: 4 } }), newBook(), ['rows']);
+  assert.deepEqual([less.result.outcome, less.result.keptCounts], ['partly', { names: 0, styles: 0, rows: 4 }]);
+  const unknown = await answer(() => ({
+    account: 'unknown', result: 'different', removed: undefined, notRemoved: undefined, notRemovedCounts: undefined, differences: [{ text: 'x', sheet: 'Данные', address: 'A1' }],
+  }));
+  assert.deepEqual([unknown.result.outcome, unknown.result.detail, unknown.result.isEdited, stylesGone(unknown.at)], ['different', 'early', false, 0]);
+  assert.deepEqual([unknown.result.removed, unknown.result.keptCounts.styles], [{ names: 7, styles: 0, rows: 8 }, 5], 'the word of the pane');
 });
 
 test('a style given to a cell of the rows just cleared is kept, as in any other row', async () => {

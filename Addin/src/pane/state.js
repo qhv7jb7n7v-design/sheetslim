@@ -26,21 +26,13 @@ const FAILED = { tooLarge: 'memory', outOfMemory: 'memory', load: 'network', exc
 /** The words for every reason to stop before the styles. */
 const STOPPED = {
   person: 'panel.stopped.text', editing: 'panel.stopped.textEditing', live: 'panel.stopped.textLive', protected: 'panel.stopped.textProtected',
-  readOnly: 'panel.stopped.textReadOnly', otherBook: 'panel.stopped.textOther', undone: 'panel.stopped.textUndone',
+  readOnly: 'panel.stopped.textReadOnly', unsure: 'panel.stopped.textUnsure', otherBook: 'panel.stopped.textOther', undone: 'panel.stopped.textUndone',
 };
 /** The same after some of the styles. */
 const STOPPED_LATE = { editingLate: 'panel.stopped.textStyles', undoneLate: 'panel.stopped.textUndoneLate' };
 
 /** The line of step 2 an operation of the core belongs to. An id that is not here is not offered. */
-const LINE_OF = new Map([
-  ['NAME-001.broken', 'names'],
-  ['NAME-001.external', 'names'],
-  ['NAME-001.ordinary', 'plain'],
-  ['NAME-001.hidden', 'plain'],
-  ['RANGE-001', 'rows'],
-  ['RANGE-001.tail', 'rows'],
-  ['STYLE-003', 'styles'],
-]);
+const LINE_OF = new Map([['NAME-001.broken', 'names'], ['NAME-001.ordinary', 'plain'], ['RANGE-001', 'rows'], ['STYLE-003', 'styles']]);
 
 /** What is counted in the result, in this order. */
 const KINDS = ['names', 'rows', 'styles'];
@@ -51,7 +43,9 @@ export const LINES = Object.freeze(['names', 'plain', 'rows', 'styles']);
 /**
  * @typedef {{id: string, text: string, sheet: string | null, address: string | null, visibility: string | null}} Place
  * @typedef {{names: object[], styles: string[], rows: object[]}} Tasks
- * @typedef {{count: number, warnings: string[], tasks: Tasks}} Line
+ * @typedef {{count: number, tasks: Tasks}} Line `count` 0: the line has nothing of its own, only its part in `Together`
+ * @typedef {{needs: string[], count: number, tasks: Tasks}} Together names that hold each other over two lines: they go
+ *   when both are ticked, and stay otherwise
  * @typedef {object} Report what is left of `PanelReport` after `readReport`
  */
 
@@ -119,6 +113,7 @@ function read(raw) {
       formulas: count(item.formulas, 'link.formulas'),
       ...spots(item),
     })),
+    moreLinks: raw.moreLinks === undefined || raw.moreLinks === null ? 0 : count(raw.moreLinks, 'moreLinks'),
     protectedSheets: list(raw.protectedSheets, 'protectedSheets', (item) => optional(item, 'protectedSheets')),
     onlyApp: list(raw.onlyApp, 'onlyApp', (item) => string(item, 'onlyApp')),
     problems: list(raw.problems, 'problems', (item) => ({
@@ -131,6 +126,7 @@ function read(raw) {
     opening: string(raw.opening, 'opening'),
     warnings: [],
     lines: {},
+    together: null,
     doubt: !['healthy', 'canHeal', 'attention', 'onlyApp', 'refused'].includes(kind),
   };
   if (!['fine', 'namesToBlame', 'otherReasons'].includes(report.opening)) report.opening = 'otherReasons';
@@ -152,12 +148,11 @@ function read(raw) {
       tasks,
     };
   });
-  const offered = [];
   for (const item of treatments) {
     const id = LINE_OF.get(item.id);
     if (id !== undefined && item.count > 0 && fits(id, item.tasks)) {
-      offered.push(item);
-      const line = (report.lines[id] ??= { count: 0, warnings: [], tasks: noTasks() });
+      const line = (report.lines[id] ??= { count: 0, tasks: noTasks() });
+      report.warnings.push(...item.warnings);
       line.count += item.count;
       add(line.tasks, item.tasks);
     } else if (id === undefined) {
@@ -168,16 +163,21 @@ function read(raw) {
       report.doubt = true;
     }
   }
-  // What is true of every line (a signature, macros that could not be read) is said once, above them.
-  report.warnings = unique(offered[0]?.warnings ?? []).filter((text) => offered.every((item) => item.warnings.includes(text)));
-  for (const item of offered) {
-    const line = report.lines[LINE_OF.get(item.id)];
-    line.warnings = unique([...line.warnings, ...item.warnings]).filter((text) => !report.warnings.includes(text));
+  // The core repeats a warning in every line it is true of, and each of them can be understood without its line.
+  report.warnings = unique(report.warnings);
+  for (const item of raw.together === undefined || raw.together === null ? [] : list(raw.together, 'together', readTogether)) {
+    // One pair of lines there is. Another one, or a pair of which neither line is offered, this page has no words for.
+    if (item === null || report.together !== null || !item.needs.some((id) => report.lines[id])) report.doubt = true;
+    else if (item.count > 0) {
+      report.together = item;
+      for (const id of item.needs) report.lines[id] ??= { count: 0, tasks: noTasks() };
+    }
   }
   // Whatever the list says, nothing is offered in a workbook the core refuses.
   if (kind === 'refused') {
     need(report.title !== null && report.text !== null, 'refused without a reason');
     report.lines = {};
+    report.together = null;
     report.warnings = [];
   }
   need(verdict(report) !== null, 'an answer without content');
@@ -199,6 +199,14 @@ function add(to, from) {
 function fits(line, tasks) {
   const kind = line === 'plain' ? 'names' : line;
   return ['names', 'styles', 'rows'].every((other) => other === kind || tasks[other].length === 0);
+}
+
+/** null: not a pair of lines about names. */
+function readTogether(raw) {
+  const needs = unique(list(object(raw, 'together').needs, 'together.needs', (id) => LINE_OF.get(string(id, 'together.needs'))));
+  const tasks = readTasks(raw.tasks);
+  if (needs.length !== 2 || !needs.every((id) => id === 'names' || id === 'plain') || !fits('names', tasks)) return null;
+  return { needs: LINES.filter((id) => needs.includes(id)), count: tasks.names.length, tasks };
 }
 
 function readTasks(raw) {
@@ -254,7 +262,8 @@ export function verdict(report) {
  * @property {{names: number, rows: number, styles: number}} kept
  * @property {{names: number, rows: number, styles: number}} unknown touched, and nobody can tell
  * @property {{before: number, after: number} | null} size
- * @property {string[]} links workbooks that are not linked to any more
+ * @property {string[]} links workbooks that are not linked to any more, if both reports prove which
+ * @property {number} linksGone how many the core has counted
  * @property {Place[]} places what is different, and `morePlaces`
  * @property {boolean} hasMoved what is left was left alone by the pane, because it is not what it was
  * @property {boolean} hasOtherEdits somebody edited after the first change: every way back takes that along
@@ -267,7 +276,7 @@ export function verdict(report) {
 const NOTHING = { names: 0, rows: 0, styles: 0 };
 /** The worst honest answer: something was touched, and that is all we know. */
 const UNKNOWN = {
-  kind: 'unchecked', text: 'panel.result.textPart', things: [], kept: NOTHING, unknown: NOTHING, size: null, links: [], places: [], morePlaces: 0,
+  kind: 'unchecked', text: 'panel.result.textPart', things: [], kept: NOTHING, unknown: NOTHING, size: null, links: [], linksGone: 0, places: [], morePlaces: 0,
   hasMoved: false, hasOtherEdits: false, isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
 };
 
@@ -289,7 +298,10 @@ function readResult(raw, { hasCopy }, state, report) {
 function result(raw, hasCopy, state, report) {
   const removed = object(raw.removed, 'removed');
   for (const kind of KINDS) count(removed[kind], `removed.${kind}`);
-  const kept = countOf(readTasks(raw.kept));
+  const listed = countOf(readTasks(raw.kept));
+  // The core may know how many are left and not which: then the list is the word of the pane, and the numbers are not.
+  const kept = Object.fromEntries(KINDS.map((kind) => [kind, count(object(raw.keptCounts, 'keptCounts')[kind], `keptCounts.${kind}`)]));
+  need(raw.check?.account === 'numbers' || KINDS.every((kind) => kept[kind] === listed[kind]), 'kept');
   const unknown = countOf(readTasks(raw.unknown));
   const areStylesTouched = raw.areStylesTouched !== false;
   const common = {
@@ -313,7 +325,7 @@ function result(raw, hasCopy, state, report) {
   if (!['asPlanned', 'recalculated', 'partlyDone'].includes(raw.check.result) || places.length + morePlaces + sumOf(unknown) > 0) return unchecked;
   const checked = {
     ...common, text: null, isRecalculated: raw.check.result === 'recalculated' || raw.check.recalculated > 0,
-    links: removed.names > 0 && report !== null ? unique(state.report.links.map(({ book }) => book)).filter((book) => !report.links.some((link) => link.book === book)) : [],
+    ...goneLinks(raw.check, state.report, report),
   };
   if (common.things.length === 0 && !(raw.outcome === 'stopped' && ['undone', 'undoneLate'].includes(raw.detail))) return { ...checked, kind: 'nothing', canUndo: false };
   if (raw.outcome === 'stopped') {
@@ -324,6 +336,17 @@ function result(raw, hasCopy, state, report) {
   }
   if (raw.outcome === 'partly' && !['refused', 'changed'].includes(raw.detail) && !isWhole) return { ...checked, kind: 'half', text: 'panel.half.text' };
   return { ...checked, kind: 'done', size, hasMoved: raw.detail === 'changed' };
+}
+
+/**
+ * The core counts the workbooks nothing leads to any more. Which they are is known only if the two reports show exactly as
+ * many missing: the first one lists the links of the formulas and not those of the names.
+ */
+function goneLinks({ linksGone }, old, now) {
+  const all = linksGone === undefined || linksGone === null ? 0 : count(linksGone, 'linksGone');
+  if (all === 0 || now === null || now.kind === 'refused' || now.moreLinks > 0) return { links: [], linksGone: all };
+  const links = unique(old.links.map(({ book }) => book)).filter((book) => !now.links.some((link) => link.book === book));
+  return { links: links.length === all ? links : [], linksGone: all };
 }
 
 /** Both numbers from one report, the later one if there is any, so that the line adds up. */
@@ -483,8 +506,11 @@ const ON = {
 
   tick(state, { line, on }) {
     if (state.screen.name !== 'choose' || state.job?.kind === 'heal' || !Object.hasOwn(state.report.lines, line)) return state;
-    if (state.ticks[line] === (on === true)) return state;
-    return { ...state, said: null, ticks: { ...state.ticks, [line]: on === true } };
+    if (state.ticks[line] === (on === true) || (on === true && !canTick(state, line))) return state;
+    const ticks = { ...state.ticks, [line]: on === true };
+    // A line that has nothing without the other one does not stay ticked without it.
+    for (const id of LINES) if (ticks[id] && !canTick({ ...state, ticks }, id)) ticks[id] = false;
+    return { ...state, said: null, ticks };
   },
   /** The button of step 2. The workbook is read first; until then nobody knows whether the screen of the copy comes. */
   heal(state) {
@@ -671,13 +697,22 @@ export const isFaster = (line) => line.count >= FASTER;
 
 /** @typedef {{id: string, tasks: Tasks}[]} Lines what `heal` takes: a line of step 2 is consented to as a whole */
 
-/** All that step 2 offers in a report, ticked or not. @returns {Lines} */
+/** All that step 2 offers in a report, ticked or not; what takes two ticks is a line of its own. @returns {Lines} */
 export function offeredTasks(report) {
-  return LINES.filter((id) => report?.lines[id]).map((id) => ({ id, tasks: report.lines[id].tasks }));
+  const lines = LINES.filter((id) => report?.lines[id]?.count > 0).map((id) => ({ id, tasks: report.lines[id].tasks }));
+  return report?.together ? [...lines, { id: report.together.needs.join('+'), tasks: report.together.tasks }] : lines;
 }
 
 /** The lines that are ticked, as the core wrote them. @returns {Lines} */
-export const tickedTasks = (state) => offeredTasks(state.report).filter(({ id }) => state.ticks[id]);
+export const tickedTasks = (state) => offeredTasks(state.report).filter(({ id }) => id.split('+').every((line) => state.ticks[line]));
+
+/** A line without anything of its own can be ticked only after the one it goes with. */
+export function canTick({ report, ticks }, line) {
+  const { lines, together } = report;
+  return lines[line].count > 0 || together.needs.every((id) => id === line || ticks[id]);
+}
+/** Whether what takes both lines goes too. */
+export const goesTogether = ({ report, ticks }) => report.together !== null && report.together.needs.every((id) => ticks[id]);
 
 /** The sentence above «Clean up»: a key, and whether it speaks of the keys that undo. */
 export function choiceNote(state) {

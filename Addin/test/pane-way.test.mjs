@@ -9,6 +9,7 @@ import { makeServices } from '../src/pane/screens/services.js';
 import { Page } from './dom-stub.js';
 import { compareModels, healExcel, listOfModel, newBook } from './heal-excel-fake.mjs';
 import { officeStub } from './office-stub.js';
+import { panelReport } from './panel-fixtures.js';
 import { report } from './panel-reports.js';
 
 const settle = (ms = 0) => new Promise((done) => { setTimeout(done, ms); });
@@ -28,7 +29,44 @@ function panelOf(model) {
   return checkPanelReport(report({ health: { kind: treatments.length ? 'canHeal' : 'healthy', title: 'x', text: '' }, treatments, totals }));
 }
 
-async function whole(model = fresh(), { storage = new Map(), excel = {} } = {}) {
+/** A workbook that has all a report of the core speaks of, and nothing else but what it says is needed. */
+function bookOf(raw) {
+  const all = [...raw.treatments, ...(raw.together ?? [])].map(({ tasks }) => tasks);
+  const of = (kind) => all.flatMap((tasks) => tasks[kind]);
+  const named = [...new Set([...of('rows'), ...of('names')].map(({ sheet }) => sheet).filter(Boolean))];
+  const needed = (kind) => Array.from({ length: raw.totals.find((total) => total.kind === kind).needed }, (_, at) => `нужное ${at}`);
+  return {
+    ...fresh(),
+    sheets: (named.length > 0 ? named : ['Лист']).map((name, at) => ({
+      id: `S${at}`, name, isLocked: false, visibility: 'Visible', data: [1], cells: { A1: '1' },
+      format: of('rows').filter(({ sheet }) => sheet === name).flatMap(({ first, last }) => Array.from({ length: last - first + 1 }, (_, row) => first + row)),
+    })),
+    names: [
+      ...of('names').map(({ name, sheet = null, isHidden }) => ({ sheet, name, formula: '=#REF!', visible: !isHidden, unused: true })),
+      ...needed('names').map((name) => ({ sheet: null, name, formula: '=1', visible: true, unused: false })),
+    ],
+    styles: [...of('styles').map((name) => ({ name, builtIn: false, unused: true })), ...needed('styles').map((name) => ({ name, builtIn: false, unused: false }))],
+  };
+}
+
+/** The same report of the core while the workbook loses what it lists. */
+function lessOf(raw, model) {
+  const left = listOfModel(model);
+  const has = { names: new Set(left.names.map(({ name, sheet }) => `${sheet ?? ''}!${name}`)), styles: new Set(left.styles) };
+  const tasksOf = ({ names, styles, rows }) => ({
+    names: names.filter(({ name, sheet }) => has.names.has(`${sheet ?? ''}!${name}`)), styles: styles.filter((name) => has.styles.has(name)),
+    rows: rows.filter((row) => left.rows.some((other) => other.sheet === row.sheet && other.first <= row.last && other.last >= row.first)),
+  });
+  const isSome = ({ tasks }) => tasks.names.length + tasks.styles.length + tasks.rows.length > 0;
+  const treatments = raw.treatments.map((item) => ({ ...item, tasks: tasksOf(item.tasks) })).filter(isSome);
+  const together = raw.together?.map((item) => ({ ...item, tasks: tasksOf(item.tasks) })).filter(isSome);
+  return checkPanelReport({
+    ...raw, treatments, together, totals: raw.totals.map((total) => ({ ...total, total: model[total.kind].length })),
+    health: treatments.length > 0 ? raw.health : { kind: 'attention', title: 'x', text: '' },
+  });
+}
+
+async function whole(model = fresh(), { storage = new Map(), excel = {}, panel = panelOf, extra = {} } = {}) {
   const fake = healExcel(model, excel);
   const { Office } = officeStub({ url: '/Users/me/Бюджет.xlsx' });
   Office.context.document.getFileAsync = (...rest) => officeStub({ bytes: new TextEncoder().encode(JSON.stringify(model)) }).Office.context.document.getFileAsync(...rest);
@@ -43,12 +81,12 @@ async function whole(model = fresh(), { storage = new Map(), excel = {} } = {}) 
     async examine({ book, extension, signal }) {
       asked.push(['panel', extension]);
       const got = await take(book, signal);
-      return { report: panelOf(got.book), read: got.read };
+      return { report: panel(got.book), read: got.read };
     },
     async compare({ before, book, tasks = NONE, signal }) {
       asked.push(['check']);
       const [a, b] = [await take(before), await take(book, signal)];
-      return { report: checkCheckReport(compareModels(a.book, b.book, tasks)), read: b.read };
+      return { report: checkCheckReport({ ...compareModels(a.book, b.book, tasks), ...extra }), read: b.read };
     },
   };
   const document = new Page();
@@ -97,6 +135,29 @@ test('from «Check» to the result: everything, with a file on the disk', async 
   await it.press('Проверить заново', 'Книга здорова');
   assert.equal(resolveObjectURL(it.document.saved[1].url), undefined, 'the workbook before is let go');
   assert.deepEqual(it.fake.log.forbidden, []);
+});
+
+test('the whole way over the reports of the core: the numbers of step 2 are what is gone', async () => {
+  const cases = [
+    ['four', ['names', 'plain', 'rows', 'styles'], { names: 61, rows: 300, styles: 50 }, 1], ['four', ['plain', 'rows'], { names: 11, rows: 300, styles: 0 }],
+    ['together', ['names'], { names: 1, rows: 0, styles: 0 }], ['together', ['plain'], { names: 2, rows: 0, styles: 0 }], ['together', ['names', 'plain'], { names: 6, rows: 0, styles: 0 }],
+    ['macros', ['styles'], { names: 0, rows: 0, styles: 1 }], ['rows', ['rows'], { names: 0, rows: 4, styles: 0 }],
+  ];
+  for (const [name, lines, gone, linksGone] of cases) {
+    const raw = panelReport(name);
+    const model = bookOf(raw);
+    const before = structuredClone(model);
+    const it = await whole(model, { panel: (book) => lessOf(raw, book), extra: linksGone ? { linksGone } : {} });
+    await it.toChoice(...lines);
+    if (name === 'together') assert.match(it.text(), lines.length === 2 ? /Уйдут и имена, которые держатся друг за друга: 3\./ : /Ещё есть имена, которые держатся друг за друга: 3\. Они уйдут, только если/);
+    if (name === 'macros') assert.equal(it.text().split('Прочитать макросы не удалось').length, 2, 'once');
+    await it.press('Вылечить', 'Лечение закончено');
+    const rows = (book) => book.sheets.reduce((sum, sheet) => sum + sheet.format.length, 0);
+    assert.deepEqual({ names: before.names.length - model.names.length, rows: rows(before) - rows(model), styles: before.styles.length - model.styles.length }, gone, `${name} ${lines}`);
+    for (const kind of ['names', 'rows', 'styles']) if (gone[kind] > 0) assert.ok(it.text().includes(`(−${gone[kind]})`), `${name} ${lines}: ${kind}`);
+    assert.equal(/Ушли и связи с другими книгами, которыми пользовались только убранные имена: 1\./.test(it.text()), linksGone === 1);
+    assert.deepEqual(it.fake.log.forbidden, []);
+  }
 });
 
 test('names and rows, and back by one undo in Excel', async () => {

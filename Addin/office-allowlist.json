@@ -63,8 +63,8 @@
         "rowHeight", "rowHidden", "size", "style", "underline"
       ],
       "own": [
-        "areas", "book", "bottom", "gate", "isDoubtful", "isHidden", "isHopeless", "isLocked", "isShared", "left", "oneUndo",
-        "read", "right", "rows", "sheet", "sheets", "silenceMs", "tasks", "top", "treatments", "values"
+        "areas", "book", "bottom", "gate", "isDoubtful", "isHidden", "isHopeless", "isLocked", "isShared", "left", "needs",
+        "oneUndo", "read", "right", "rows", "sheet", "sheets", "silenceMs", "tasks", "together", "top", "treatments", "values"
       ],
       "changes": {
         "add(async(event)=>{this.#hear(event);})": 1
@@ -78,10 +78,10 @@
       ],
       "loads": ["builtIn", "formula", "name", "scope", "visible"],
       "own": [
-        "ask", "batch", "before", "beforeChange", "blob", "book", "canHeal", "change", "client", "compare", "detail",
+        "account", "ask", "batch", "before", "beforeChange", "blob", "book", "canHeal", "change", "client", "compare", "detail",
         "differences", "end", "examine", "excel", "expectNothing", "expectOwn", "explain", "extension", "gate", "hasOneUndo",
         "heal", "id", "isEmpty", "isHidden", "isHopeless", "isLocked", "isReadOnly", "isSteady", "items", "language", "ledger",
-        "limit", "listOf", "lists", "look", "mark", "mayGoOn", "moreDifferences", "needsScreen", "notRemoved", "offered",
+        "limit", "listOf", "lists", "look", "mark", "mayGoOn", "moreDifferences", "needsScreen", "notRemoved", "notRemovedCounts", "offered",
         "office", "onCopy", "onStage", "range", "read", "reason", "removed", "report", "result", "rows", "run", "sheet",
         "sheets", "silenceMs", "since", "step", "stop", "sync", "tasks", "values"
       ],
@@ -127,7 +127,7 @@
       "except": ["[]=", "fetch", "Worker"]
     },
     "src/pane/state.js": {
-      "writes": ["count", "doubt", "extension", "lines", "opening", "over", "warnings"],
+      "writes": ["count", "doubt", "extension", "lines", "opening", "over", "together", "warnings"],
       "except": ["[]="]
     },
     "src/pane/screens/health.js": {
