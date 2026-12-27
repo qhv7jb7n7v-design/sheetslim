@@ -10,12 +10,16 @@
 До версии 0.5 программа называлась Excel Optimizer. Excel – товарный знак Microsoft; SheetSlim не связан с Microsoft и
 не одобрен ею.
 
-## Что умеет версия 1.3 «Google Таблицы»
+## Что умеет версия 1.4 «Пакет»
 
 Приложение ведёт по шагам: книга, что нашли, разрешения, копия. Все операции и отчёты по отдельности — в расширенном
 виде.
 
-**Новое в 1.3.** Книгу, скачанную из Google Таблиц, программа адаптирует под Excel в копии: записывает формулы так, как их
+**Новое в 1.4.** Можно дать сразу несколько книг или папку: программа посмотрит все, один раз задаст вопросы и сложит копии в
+новую папку. Перетащите их в окно и посмотрите, что найдётся. Подробно — в
+[справке](docs/help/ru.md#несколько-книг-сразу).
+
+**С версии 1.3.** Книгу, скачанную из Google Таблиц, программа адаптирует под Excel в копии: записывает формулы так, как их
 читает Excel, а вместо «застывших» формул Google оставляет их значения. Каждый вид замен вы отмечаете сами. Ответы формул
 программа не считает и с Google не сравнивает. Формулы `ТЕКСТ` с кодами дат и функции, которых в Excel нет, она только
 показывает. Подробно — в [справке](docs/help/ru.md#книга-из-google-таблиц).
@@ -67,7 +71,7 @@
 командная строка `xlopt`; ещё она чинит книги (`xlopt repair`), адаптирует
 книги из Google Таблиц (`xlopt adapt`) и сравнивает две книги (`xlopt validate`).
 
-| Формат | Что доступно в 1.3 |
+| Формат | Что доступно в 1.4 |
 | --- | --- |
 | .xlsx, .xlsm, .xltx, .xltm | полный анализ, в том числе Strict Open XML; оптимизация; починка и адаптация, кроме Strict |
 | .xlsb | анализ на уровне пакета: части, вес, листы, картинки; содержимое листов глубже структуры не разбирается; оптимизация упаковки. Диапазоны, правила, имена, связи, стили и формулы не проверяются и не меняются, `xlopt validate` такие книги не сравнивает. Починки и адаптации нет |
@@ -179,7 +183,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 Подробная справка: что делает каждая операция, чем рискуете и что значат отказы — [docs/help/ru.md](docs/help/ru.md).
 
-**Приложение.** Перетащите файл Excel в окно или нажмите «Выбрать файл…» (⌘O). Можно также открыть книгу в Finder через
+**Приложение.** Перетащите в окно книгу, несколько книг или папку – или нажмите «Выбрать…» (⌘O). Одну книгу можно также открыть книгу в Finder через
 «Открыть в программе → SheetSlim». Дальше нажимайте «Далее» и в конце «Сохранить копию…». Анализ можно отменить клавишей Esc. Каждое окно
 показывает свой файл, новое окно — ⌘N.
 
@@ -584,12 +588,16 @@ workbooks from Google Sheets. The source file is only read and never modified, a
 Up to version 0.5 the app was called Excel Optimizer. Excel is a trademark of Microsoft; SheetSlim is not affiliated with
 or endorsed by Microsoft.
 
-### What version 1.3 "Google Sheets" does
+### What version 1.4 "Batch" does
 
 The app leads you through steps: workbook, findings, permissions, copy. All the operations and reports one by one are in the
 advanced view.
 
-**New in 1.3.** The app adapts, in a copy, a workbook downloaded from Google Sheets for Excel: it writes formulas the way
+**New in 1.4.** You can give several workbooks or a folder at once: the app looks at all of them, asks its questions once
+and puts the copies into a new folder. Drop them on the window and see what it finds. Details are in the
+[help](docs/help/en.md#several-workbooks-at-once).
+
+**Since version 1.3.** The app adapts, in a copy, a workbook downloaded from Google Sheets for Excel: it writes formulas the way
 Excel reads them and keeps the values in place of “frozen” Google formulas. You tick each kind of change yourself. The app
 does not calculate the answers of formulas or compare them with Google. Formulas with `TEXT` and date codes, and functions
 that Excel does not have, are only shown. Details are in the [help](docs/help/en.md#a-workbook-from-google-sheets).
@@ -642,7 +650,7 @@ The analysis report and the optimization report can be saved as Markdown (in the
 command line does the same; it also repairs workbooks (`xlopt repair`), adapts workbooks from Google
 Sheets (`xlopt adapt`) and compares two workbooks (`xlopt validate`).
 
-| Format | In 1.3 |
+| Format | In 1.4 |
 | --- | --- |
 | .xlsx, .xlsm, .xltx, .xltm | full analysis, Strict Open XML included; optimization; repair and adaptation, except Strict |
 | .xlsb | package-level analysis: parts, weight, sheets, images; sheet content is not read beyond its structure; packaging optimization. Ranges, rules, names, links, styles and formulas are neither checked nor changed, and `xlopt validate` does not compare such workbooks. No repair or adaptation |
@@ -751,7 +759,8 @@ example with `curl -LO <file address from the Releases page>`.
 
 Full help — what each operation does, what you risk and what a refusal means: [docs/help/en.md](docs/help/en.md).
 
-**The app.** Drag an Excel file into the window or click “Choose File…” (⌘O). You can also use Open With → SheetSlim in
+**The app.** Drag a workbook, several workbooks or a folder into the window, or click “Choose…” (⌘O). For one workbook
+you can also use Open With → SheetSlim in
 Finder. Then click
 “Next” and, at the end, “Save the Copy…”. Esc cancels the analysis. Each window shows its own file; ⌘N opens a new one.
 

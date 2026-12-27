@@ -2,11 +2,12 @@
 
 [RU](ru.md) · **EN**
 
-This help describes version 1.3. What changed from version to version is in the [changelog](../../CHANGELOG.md).
+This help describes version 1.4. What changed from version to version is in the [changelog](../../CHANGELOG.md).
 
 - [What the app does](#what-the-app-does)
 - [Installation and first launch](#installation-and-first-launch)
 - [Simple view](#simple-view)
+- [Several workbooks at once](#several-workbooks-at-once)
 - [Analyzing a workbook](#analyzing-a-workbook)
 - [Problems](#problems)
 - [Repairing a workbook](#repairing-a-workbook)
@@ -93,8 +94,9 @@ bottom of the screen says that the original file is not changed.
 
 ### Four steps
 
-1. **Workbook.** Drag a workbook onto the window or click “Choose File…”. The app looks at what takes up space. This usually
-   takes a few seconds. “Cancel” returns to this step.
+1. **Workbook.** Drag a workbook onto the window or click “Choose…”. The app looks at what takes up space. This usually
+   takes a few seconds. “Cancel” returns to this step. You can also give
+   [several workbooks or a folder](#several-workbooks-at-once).
 2. **Findings.** How much the workbook weighs now and how much the copy will weigh, what the app removes and what stays
    the same. The details are under “What exactly we remove” and “What is wrong with the workbook”. While it says “≈ …,
    refining…”, the size is still being calculated; you can click “Next” already. If something could not be worked out, a
@@ -120,14 +122,18 @@ forms and templates](#blank-forms-and-templates).
 ### What it asks about
 
 A checkbox with the consequence in the same line is your consent: there is no second confirmation window. The consent is
-not remembered, the question is asked again next time. There are four questions at most. The app asks a question if the
-gain is 100 KB or more, or 1% of the file or more (but not less than 10 KB). A question that helps to open the workbook,
-or removes 1,000 unneeded styles or more, is asked even for a smaller gain.
+not remembered, the question is asked again next time. Usually the app asks a question if the
+gain is 100 KB or more, or 1% of the file or more (but not less than 10 KB). About names and links, and when a question
+helps to open the workbook or removes 1,000 unneeded styles or more, it asks even for a smaller gain. The question about
+rules is asked only if at least 100 of them would go.
 
 | Question | When to leave it off |
 | --- | --- |
 | “Reset the format of empty rows and columns past the data.” The sheet will look the same | If you will add data below or to the right: you will have to set the format there again, and 00123 may turn into 123 |
 | “Remove unused names” (and links to other workbooks). These are cell names that the workbook itself does not use | If another workbook, a Word document or a query refers to them: it will show an error |
+| “Remove unused names that still work”. They often come with sheets copied from old workbooks | If you use these names yourself, or if another workbook, a Word document or a query refers to them. Hidden names may keep the settings of add-ins |
+| The question about sheets without data: empty cells that show nothing are removed | If there are blank forms to fill in among them: the format of the empty cells will be lost, and 00123 may turn into 123 |
+| The question about merging identical cell styles. Cells will look the same | If you plan to change these styles separately: an edit will change all their cells at once |
 | “Merge identical conditional formatting rules.” Cells will look the same | If you plan to change colors in separate areas: they will share one rule |
 | “Reset printer settings on sheets”. Paper, orientation and margins stay | If you print from a special tray or on both sides: you will have to set that again. We have not tested printing |
 | “Clean sheets and styles.” (in workbooks with macros). Unneeded empty cells are removed: a macro that looks for the last row, or reads the format of empty cells, may work differently. Styles that the workbook does not use are removed: a macro that refers to one of them by name will stop with an error | If you cannot check the macros on the copy |
@@ -142,10 +148,9 @@ Everything else is not turned into a question. A signed workbook also needs your
 
 ### What it does not do
 
-In the simple view the app does not offer to clean sheets without data, to remove ordinary and hidden names, to merge
-identical styles, or to remove the calculation chain in a workbook with iterative calculation. You can do this in the
-advanced view. If there is something to gain there, the “Permissions” step says under “Details”: “Up to … more can be
-removed in the advanced view.”
+In the simple view the app does not offer to remove the calculation chain in a workbook with iterative calculation. You
+can do this in the advanced view. If there is something to gain there, the “Permissions” step says under “Details”: “Up
+to … more can be removed in the advanced view.”
 
 ### Simple and advanced view
 
@@ -160,11 +165,80 @@ remembers which view you chose.
 - Consents given in the simple view are not carried over to the advanced view: there the
   [confirmation window](#confirmations) opens before saving.
 
+## Several workbooks at once
+
+You can make many workbooks smaller in one go: the app first looks at all of them, then asks common questions and writes
+the copies. The original workbooks are not changed.
+
+### How to give the workbooks
+
+- Drop several files, a folder, or both onto the window.
+- Or click “Choose…” (⌘O) and select them there.
+
+From a folder the app takes the Excel workbooks that lie directly in it. It does not look into folders inside, it only
+says how many there are: open their workbooks separately. It skips hidden and service files. A single file opens in the
+usual [simple view](#simple-view).
+
+### Four steps
+
+1. **Workbooks.** “Checking workbooks: …”, two at a time. “Cancel” returns to the empty window.
+2. **Findings.** How many workbooks can be made smaller or optimized and how much they weigh. Below are the workbooks
+   with checkboxes, the heaviest first. Clear the tick of the workbooks that should be left alone. Workbooks with
+   “(optimized)”, “(оптимизировано)” or “(fixed)” in the name look like finished copies and are not ticked. Under the
+   list are “We will skip: …” and “Already compact: …”; click the line to see the names and the reasons.
+3. **Permissions.** One answer for all the ticked workbooks. The questions are the same as
+   [for one workbook](#what-it-asks-about). Under a question you see how many workbooks have it, and “Show the workbooks”
+   lists them. Each workbook gets only what was asked about it. Nothing is ticked in advance. If there is nothing to
+   ask, there is no such step.
+4. **Copies.** Click “Save Copies…” and choose a place. The app creates a new folder there, for example “Optimized
+   2026-12-27 10.45”, and saves the copies into it. The copies are named as for one workbook. If two names are the same,
+   the second gets a number. Existing files are not replaced.
+
+Sizes with “≈” are an estimate. For workbooks that are already packed well it may be too high. The exact sizes are shown
+at the end.
+
+Before writing, each workbook is opened again. If it has changed since the check, no copy is saved. A copy is the same as
+the one you would get if you opened that workbook by itself in the simple view and ticked the same.
+
+### What is skipped
+
+- Files that cannot be optimized: for example, the old .xls format, a workbook with a password, a damaged workbook, an
+  add-in.
+- **Workbooks that Excel may not open and that the app can repair.** Open such a workbook by itself: the app will offer a
+  [repair](#repairing-a-workbook).
+- Files that could not be read, and workbooks for which no plan could be made.
+
+The reason is shown next to each. `.xlsb` workbooks are only compressed.
+
+Signed workbooks are written only if you tick “Save copies of signed workbooks without a valid signature”. Without the
+tick the other copies are saved as usual.
+
+### Cancel and the result
+
+During the writing, “Cancel” stops the work. Finished copies stay in the folder, unfinished ones are removed, the other
+workbooks remain not started. If the disk runs out of space or the folder disappears, the writing stops too, and the
+screen says what to do. An error in one workbook does not stop the others.
+
+At the end you see how many copies of how many were saved, the name of the folder, the sizes before and after, and what
+was removed from the workbooks. Below are the lists: “Not saved” with reasons, “Not started”, “Already compact”,
+“Skipped”, “Not ticked”, “Saved copies”. A workbook goes to “Already compact” and gets no copy if the copy would not be
+smaller. “Show in Finder” opens the folder, “Other Workbooks” starts over. If some copies have macros, run their main
+macros and compare the results.
+
+### Limits
+
+- Folders inside folders are not looked into.
+- The app does not check whether the workbooks refer to each other. When you remove names, remember that another workbook
+  may rely on them.
+- Workbooks are only made smaller. There is no repair and no adaptation of workbooks from Google Sheets here: open such a
+  workbook by itself.
+- There is no advanced view and no saving of reports: to get a report, open the workbook by itself.
+
 ## Analyzing a workbook
 
 This section and the following ones about the report and the operations describe the advanced view (⌘2).
 
-Drop a workbook on the window or click “Choose File…” (⌘O). The analysis writes nothing. Esc cancels it.
+Drop a workbook on the window or click “Choose…” (⌘O). The analysis writes nothing. Esc cancels it.
 The sections of the report are listed in the sidebar.
 
 **Overview** — whether the file can be worked with and roughly how much smaller it can be. The button “Optimize the
