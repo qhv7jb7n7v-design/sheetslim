@@ -1,0 +1,1782 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "ui.batch.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие книги"
+          }
+        }
+      }
+    },
+    "ui.batch.cancelling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливаем…"
+          }
+        }
+      }
+    },
+    "ui.batch.cleaned.nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We removed nothing from the workbooks: the files are only packed more densely."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из книг мы ничего не убирали: файлы только сжаты плотнее."
+          }
+        }
+      }
+    },
+    "ui.batch.cleaned.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was removed from the workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что убрано из книг"
+          }
+        }
+      }
+    },
+    "ui.batch.compact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already compact: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже компактные: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.compact.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They can hardly be made any smaller, so they need no copies."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уменьшить их почти нечем, копии им не нужны."
+          }
+        }
+      }
+    },
+    "ui.batch.done.checkDisk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the disk is connected and the folder is still there, and start again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте, что диск подключён и папка на месте, и начните заново."
+          }
+        }
+      }
+    },
+    "ui.batch.done.checked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We checked each copy before saving it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждую копию мы проверили перед сохранением."
+          }
+        }
+      }
+    },
+    "ui.batch.done.compactText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copies would not be smaller than the original workbooks, so we did not save them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копии не стали бы меньше исходных книг, поэтому мы их не сохранили."
+          }
+        }
+      }
+    },
+    "ui.batch.done.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохранены: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder “%1$@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка «%1$@»"
+          }
+        }
+      }
+    },
+    "ui.batch.done.freeSpace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free some space or choose a folder on another disk, and start again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Освободите место или выберите папку на другом диске и начните заново."
+          }
+        }
+      }
+    },
+    "ui.batch.done.kept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The finished copies are in the folder, and they are checked."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовые копии остались в папке, они проверены."
+          }
+        }
+      }
+    },
+    "ui.batch.done.macros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies with macros: %1$lld. Run their main macros and compare the results."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копий с макросами: %1$lld. Запустите в них главные макросы и сравните результат."
+          }
+        }
+      }
+    },
+    "ui.batch.done.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copies were saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни одна копия не сохранена"
+          }
+        }
+      }
+    },
+    "ui.batch.done.noneCancelled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You stopped the saving before the first copy was ready."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы остановили сохранение раньше, чем была готова первая копия."
+          }
+        }
+      }
+    },
+    "ui.batch.done.notStarted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not started: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не начаты: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.originals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original workbooks are unchanged."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исходные книги не изменились."
+          }
+        }
+      }
+    },
+    "ui.batch.done.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved copies: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые копии: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.skipped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропущены: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.stopped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving was stopped. Copies ready: %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранение остановлено. Готово копий: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies saved: %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранено копий: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.done.unticked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not ticked: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не были отмечены: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.examining": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking workbooks: %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смотрим книги: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.fail.planChanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When we checked again, the changes for this workbook were different, so we did not save a copy. Open the workbook by itself."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При повторной проверке правки для этой книги оказались другими, поэтому копию мы не сохранили. Откройте книгу отдельно."
+          }
+        }
+      }
+    },
+    "ui.batch.fail.signature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is signed, and you did not agree to a copy without a valid signature."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга подписана, а согласия на копию без действующей подписи вы не дали."
+          }
+        }
+      }
+    },
+    "ui.batch.fail.targetExists": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with the same name appeared in the folder. We did not replace it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В папке появился файл с таким же именем. Мы его не заменили."
+          }
+        }
+      }
+    },
+    "ui.batch.folder.noSpace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough space on this disk: up to %1$@ needed, %2$@ free. Choose a folder on another disk or tick fewer workbooks."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом диске не хватает места: нужно до %1$@, свободно %2$@. Выберите папку на другом диске или отметьте меньше книг."
+          }
+        }
+      }
+    },
+    "ui.batch.folder.notWritable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder cannot be written to. Choose another one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В эту папку записывать нельзя. Выберите другую."
+          }
+        }
+      }
+    },
+    "ui.batch.folder.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder for the copies could not be created. Choose another place."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось создать папку для копий. Выберите другое место."
+          }
+        }
+      }
+    },
+    "ui.batch.found.ask": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some changes need your permission. We will ask at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На некоторые правки нужно ваше разрешение. Спросим на следующем шаге."
+          }
+        }
+      }
+    },
+    "ui.batch.found.askMore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your permission ≈ %1$@ more can be removed. We will ask at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С вашего разрешения можно убрать ещё ≈ %1$@. Спросим на следующем шаге."
+          }
+        }
+      }
+    },
+    "ui.batch.found.askSigned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of the workbooks are signed. We will ask what to do with them at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Среди книг есть подписанные. Что с ними делать, спросим на следующем шаге."
+          }
+        }
+      }
+    },
+    "ui.batch.found.copyLike": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By its name, this is a finished copy already. We do not tick such workbooks ourselves."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Судя по имени, это уже готовая копия. Такие книги мы сами не отмечаем."
+          }
+        }
+      }
+    },
+    "ui.batch.found.innerFolders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders inside were not looked into: %1$lld. Open their workbooks separately."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вложенные папки мы не смотрели: %1$lld. Их книги откройте отдельно."
+          }
+        }
+      }
+    },
+    "ui.batch.found.leftOut": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We leave out %1$lld more workbook. The reason is below the list."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We leave out %1$lld more workbooks. The reasons are below the list."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld книгу не возьмём. Причины – под списком."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld книги не возьмём. Причины – под списком."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld книг не возьмём. Причины – под списком."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld книги не возьмём. Причины – под списком."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.found.list": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the tick of the workbooks that should be left alone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимите отметку с книг, которые трогать не нужно."
+          }
+        }
+      }
+    },
+    "ui.batch.found.noQuestionsLittle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to ask you about: the changes that need your permission would hardly make these workbooks smaller or faster."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спрашивать вас не о чем: правки, на которые нужно ваше разрешение, почти не уменьшат и не ускорят эти книги."
+          }
+        }
+      }
+    },
+    "ui.batch.found.noneTicked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick at least one workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметьте хотя бы одну книгу."
+          }
+        }
+      }
+    },
+    "ui.batch.found.packOnly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We pack the files more tightly."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сожмём файлы плотнее."
+          }
+        }
+      }
+    },
+    "ui.batch.found.ticked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "for the ticked workbooks: %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "по отмеченным книгам: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.found.title": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbook can be made smaller"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbooks can be made smaller"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книгу можно уменьшить"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книги можно уменьшить"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книг можно уменьшить"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книги можно уменьшить"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.found.titleOptimize": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbook can be optimized"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbooks can be optimized"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книгу можно оптимизировать"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книги можно оптимизировать"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книг можно оптимизировать"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld книги можно оптимизировать"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.found.unreadableFolders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders that could not be opened: %1$lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть папки: %1$lld."
+          }
+        }
+      }
+    },
+    "ui.batch.listing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for workbooks…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем книги…"
+          }
+        }
+      }
+    },
+    "ui.batch.none.compact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These workbooks are already compact"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти книги уже компактные"
+          }
+        }
+      }
+    },
+    "ui.batch.none.compactText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They can hardly be made any smaller. There is no reason to save copies."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уменьшить их почти нечем. Сохранять копии незачем."
+          }
+        }
+      }
+    },
+    "ui.batch.none.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Excel workbooks here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книг Excel здесь не нашлось"
+          }
+        }
+      }
+    },
+    "ui.batch.none.emptyText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We need .xlsx, .xlsm or .xlsb files."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужны файлы .xlsx, .xlsm или .xlsb."
+          }
+        }
+      }
+    },
+    "ui.batch.none.mixed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to optimize here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оптимизировать здесь нечего"
+          }
+        }
+      }
+    },
+    "ui.batch.none.mixedText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of the workbooks are already compact, and we cannot change the others. The reasons are below."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часть книг уже компактная, остальные мы изменить не можем. Причины – ниже."
+          }
+        }
+      }
+    },
+    "ui.batch.none.refused": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These workbooks cannot be optimized"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти книги оптимизировать нельзя"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.books": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %1$lld workbook"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %1$lld workbooks"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.perm.booksSaving": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %1$lld workbook, smaller by ≈ %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %1$lld workbooks, smaller by ≈ %2$@"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге, меньше на ≈ %2$@"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах, меньше на ≈ %2$@"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах, меньше на ≈ %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги, меньше на ≈ %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.perm.hasMacros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "has macros"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "есть макросы"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer applies to all the ticked workbooks. You may tick nothing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ – для всех отмеченных книг. Можно не отмечать ничего."
+          }
+        }
+      }
+    },
+    "ui.batch.perm.hintSigned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer applies to all the signed workbooks."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ – для всех подписанных книг."
+          }
+        }
+      }
+    },
+    "ui.batch.perm.links": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "links to other workbooks: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "связей с другими книгами: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.names": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "names: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "имён: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.otherBook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other workbook may be one of these: we do not check whether they refer to each other."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другая книга может быть и среди ваших: ссылаются ли они друг на друга, мы не проверяем."
+          }
+        }
+      }
+    },
+    "ui.batch.perm.saving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "smaller by ≈ %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "меньше на ≈ %1$@"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.sheets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheets: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "листов: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать книги"
+          }
+        }
+      }
+    },
+    "ui.batch.perm.signedOnly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to save yet: all the ticked workbooks are signed. We need the consent in the first line."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранять пока нечего: все отмеченные книги подписаны. Нужно согласие в первой строке."
+          }
+        }
+      }
+    },
+    "ui.batch.q.faster": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel will save %1$lld workbook faster."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel will save %1$lld workbooks faster."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel будет быстрее сохранять %1$lld книгу."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel будет быстрее сохранять %1$lld книги."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel будет быстрее сохранять %1$lld книг."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Excel будет быстрее сохранять %1$lld книги."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.q.fixes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This removes the reason why Excel may not open %1$lld workbook."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This removes the reason why Excel may not open %1$lld workbooks."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Это уберёт причину, по которой Excel может не открыть %1$lld книгу."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Это уберёт причину, по которой Excel может не открыть %1$lld книги."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Это уберёт причину, по которой Excel может не открыть %1$lld книг."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Это уберёт причину, по которой Excel может не открыть %1$lld книги."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.q.signed.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In any changed copy the signature stops being valid. The original files and their signatures stay as they are. Without the tick we save no copies of these workbooks and save the rest."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В любой изменённой копии подпись перестаёт действовать. Исходные файлы и их подписи останутся как были. Без отметки копии этих книг мы не сохраним, остальные сохраним."
+          }
+        }
+      }
+    },
+    "ui.batch.q.signed.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save copies of signed workbooks without a valid signature"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить копии подписанных книг без действующей подписи"
+          }
+        }
+      }
+    },
+    "ui.batch.readOnly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We open the original workbooks for reading only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исходные книги мы открываем только для чтения."
+          }
+        }
+      }
+    },
+    "ui.batch.safe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original workbooks are not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исходные книги не изменяются."
+          }
+        }
+      }
+    },
+    "ui.batch.safe.willSave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies to save: %1$lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраним копий: %1$lld."
+          }
+        }
+      }
+    },
+    "ui.batch.save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Copies…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить копии…"
+          }
+        }
+      }
+    },
+    "ui.batch.skip.needsRepair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel may not open this workbook. Open it here by itself, and we will offer to repair it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel может не открыть эту книгу. Откройте её здесь отдельно: мы предложим её починить."
+          }
+        }
+      }
+    },
+    "ui.batch.skip.noPlan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not work out what is not needed in this workbook. Try opening it by itself."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось понять, что в этой книге лишнее. Попробуйте открыть её отдельно."
+          }
+        }
+      }
+    },
+    "ui.batch.skip.unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be read: it may have been deleted or moved, or there is no access to it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не удалось прочитать: возможно, его удалили, переместили или к нему нет доступа."
+          }
+        }
+      }
+    },
+    "ui.batch.skipped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We will skip: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустим: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.batch.step.books": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbooks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книги"
+          }
+        }
+      }
+    },
+    "ui.batch.step.copies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копии"
+          }
+        }
+      }
+    },
+    "ui.batch.w.controls": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We could not look through the ActiveX buttons and fields of %1$lld workbook completely: check them on the copy."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We could not look through the ActiveX buttons and fields of %1$lld workbooks completely: check them on the copies."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге кнопки и поля ActiveX мы просмотрели не полностью: проверьте их на копии."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах кнопки и поля ActiveX мы просмотрели не полностью: проверьте их на копии."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах кнопки и поля ActiveX мы просмотрели не полностью: проверьте их на копии."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги кнопки и поля ActiveX мы просмотрели не полностью: проверьте их на копии."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.w.formulas": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbook has formulas that put names together from pieces: they may show an error."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbooks have formulas that put names together from pieces: they may show an error."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге есть формулы, которые собирают имена из частей: они могут показать ошибку."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть формулы, которые собирают имена из частей: они могут показать ошибку."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть формулы, которые собирают имена из частей: они могут показать ошибку."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги есть формулы, которые собирают имена из частей: они могут показать ошибку."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.w.macros": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbook has macros."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbooks have macros."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге есть макросы."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть макросы."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть макросы."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги есть макросы."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.w.queries": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbook has Power Query queries: check them on the copy."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld workbooks have Power Query queries: check them on the copies."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге есть запросы Power Query: проверьте их на копии."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть запросы Power Query: проверьте их на копии."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах есть запросы Power Query: проверьте их на копии."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги есть запросы Power Query: проверьте их на копии."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.w.unread": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We could not read the macros of %1$lld workbook: we do not know whether they need what we will remove."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "We could not read the macros of %1$lld workbooks: we do not know whether they need what we will remove."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книге прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книгах прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В %1$lld книги прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.batch.writing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving and checking: %1$lld of %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняем и проверяем: %1$lld из %2$lld"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -134,13 +134,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose File…"
+            "value": "Choose…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выбрать файл…"
+            "value": "Выбрать…"
           }
         }
       }
@@ -150,13 +150,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag an Excel workbook here"
+            "value": "Drop a workbook, several workbooks, or a folder"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перетащите книгу Excel"
+            "value": "Перетащите книгу, несколько книг или папку"
           }
         }
       }
@@ -250,13 +250,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We show what is not needed in it and save an optimized copy. The original file will not change. Your data stays on this Mac."
+            "value": "We show what is not needed in Excel workbooks and save optimized copies. The original files will not change. Your data stays on this Mac."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Покажем, что в ней лишнего, и сохраним оптимизированную копию. Исходный файл не изменится. Данные не покидают этот Mac."
+            "value": "Покажем, что в книгах Excel лишнего, и сохраним оптимизированные копии. Исходные файлы не изменятся. Данные не покидают этот Mac."
           }
         }
       }
@@ -266,13 +266,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drop area for an Excel file"
+            "value": "Drop area for Excel workbooks and folders"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Область для перетаскивания файла Excel"
+            "value": "Область для перетаскивания книг Excel и папок"
           }
         }
       }

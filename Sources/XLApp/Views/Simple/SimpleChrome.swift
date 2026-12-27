@@ -6,12 +6,14 @@ import XLReport
 struct SimpleChrome<Content: View>: View {
     let model: SimpleChromeModel
     let localizer: Localizer
+    /// Other names of the steps: "Workbooks" and "Copies" of the batch.
+    var titles: [SimpleStep: UIKey] = [:]
     let perform: (SimpleAction) -> Void
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(spacing: 0) {
-            SimpleStepsBar(model: model, localizer: localizer)
+            SimpleStepsBar(model: model, localizer: localizer, titles: titles)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
@@ -81,6 +83,7 @@ private struct QuietIcon: LabelStyle {
 struct SimpleStepsBar: View {
     let model: SimpleChromeModel
     let localizer: Localizer
+    var titles: [SimpleStep: UIKey] = [:]
 
     private enum Place { case done, now, ahead }
 
@@ -92,7 +95,7 @@ struct SimpleStepsBar: View {
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
             ForEach(model.steps, id: \.self) { step in
-                item(localizer.t(step.title(model.mode)), place(step))
+                item(localizer.t(titles[step] ?? step.title(model.mode)), place(step))
             }
         }
         .accessibilityElement(children: .ignore)

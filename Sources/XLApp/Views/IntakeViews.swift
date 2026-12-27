@@ -21,6 +21,7 @@ struct IntakeEmptyView: View {
                 .accessibilityHidden(true)
             Text(localizer.t(.intakeDropPrompt))
                 .font(.title2)
+                .multilineTextAlignment(.center)
             Text(localizer.t(.intakePromise))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

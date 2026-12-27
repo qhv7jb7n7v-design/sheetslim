@@ -1,0 +1,76 @@
+import SwiftUI
+import XLReport
+
+/// Many workbooks at once (design 8.1), in the frame of the simple view. It keeps no state of the batch: the snapshot
+/// comes in, what was pressed goes out.
+struct BatchRootView: View {
+    let snapshot: BatchSnapshot
+    let language: ReportLanguage
+    /// The figures of the questions with the ticks of the moment.
+    var count: BatchCounter = BatchFigures.sums
+    let perform: (BatchAction) -> Void
+
+    var body: some View {
+        let screen = BatchPresenter(language: language, count: count).screen(snapshot)
+        Group {
+            if let chrome = screen.chrome {
+                SimpleChrome(
+                    model: chrome, localizer: Localizer(language: language), titles: BatchPresenter.titles,
+                    perform: { press($0) }
+                ) {
+                    content(screen.content)
+                }
+            } else {
+                content(screen.content)
+            }
+        }
+        .disclosureGroupStyle(WholeLineDisclosureStyle())
+    }
+
+    @ViewBuilder private func content(_ content: BatchScreen.Content) -> some View {
+        switch content {
+        case .examining(let progress), .writing(let progress):
+            BatchProgressView(screen: progress) { perform(.cancel) }
+        case .found(let found):
+            BatchFoundView(screen: found) { perform(.includeBook($0, $1)) }
+        case .permissions(let permissions):
+            BatchPermissionsView(screen: permissions) { perform(.tick($0, $1)) }
+        case .finished(let finished):
+            BatchFinishedView(screen: finished)
+        }
+    }
+
+    /// The frame speaks the actions of the simple view; the batch uses only some of them.
+    private func press(_ action: SimpleAction) {
+        switch action {
+        case .next: perform(.next)
+        case .back: perform(.back)
+        case .save: perform(.save)
+        case .cancelWrite: perform(.cancel)
+        case .showInFinder: perform(.showInFinder)
+        case .anotherBook: perform(.anotherBooks)
+        case .retry, .chooseTargetAgain, .reopen, .openInExcel, .adapt: break
+        }
+    }
+}
+
+#Preview("Findings") {
+    BatchRootView(snapshot: .preview, language: .ru) { _ in }
+        .frame(width: WindowMetrics.minimumWidth, height: WindowMetrics.minimumHeight)
+}
+
+extension BatchSnapshot {
+    /// Made-up workbooks for the preview.
+    fileprivate static var preview: BatchSnapshot {
+        let books = (1...12).map { number in
+            BatchBook(
+                id: UUID(), url: URL(filePath: "/Книга \(number).xlsx"), size: Int64(number) * 1_300_000, sha256: "",
+                verdict: .ready(SimplePlan(automatic: [], questions: [], advancedOnly: [], advancedOnlyBytes: 0)),
+                automaticBytes: Int64(number) * 400_000, hasMacros: false, looksLikeCopy: number == 3)
+        }
+        return BatchSnapshot(
+            state: .choosing, step: .found,
+            intake: BatchIntakeResult(files: [], innerFolders: 1, unreadableFolders: 0), books: books,
+            included: Set(books.filter { !$0.looksLikeCopy }.map(\.id)), toWrite: 11)
+    }
+}

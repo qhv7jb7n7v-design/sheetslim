@@ -297,7 +297,7 @@ struct SimplePresenter: Sendable {
         return String(text[..<end.lowerBound]) + "."
     }
 
-    private static func key(_ refusal: SimpleRefusal) -> UIKey {
+    static func key(_ refusal: SimpleRefusal) -> UIKey {
         switch refusal {
         case .legacyXls: .simpleRefusedLegacyXls
         case .encrypted: .simpleRefusedEncrypted
@@ -363,7 +363,7 @@ struct SimplePresenter: Sendable {
             isRequired: question.isRequired, spoken: spoken)
     }
 
-    private func title(_ question: SimpleQuestion) -> String {
+    func title(_ question: SimpleQuestion) -> String {
         let count = TextArgument.integer(Int64(question.count))
         switch question.kind {
         case .signature: return string(.simpleQSignedTitle)
@@ -612,6 +612,11 @@ struct SimplePresenter: Sendable {
                     items: details.enumerated().map { SimpleItem(id: $0.offset, title: $0.element) }))
     }
 
+    /// Why there is no copy, for a list of many workbooks.
+    func reason(_ error: ExecutionError) -> String {
+        reason(.execution(error), failures.presentation(error: error), retry: nil, plan: nil)
+    }
+
     private func reason(
         _ failure: OptimizeFailure, _ shown: ExecutionFailurePresentation, retry: SimpleRetry?, plan: SimplePlan?
     ) -> String {
@@ -811,7 +816,7 @@ struct SimplePresenter: Sendable {
     }
 
     /// As on the screens of the advanced view: whole percent, "< 1 %", and never 100 % of a file that stays.
-    private func percent(_ saved: Int64, of whole: Int64) -> String {
+    func percent(_ saved: Int64, of whole: Int64) -> String {
         let space = localizer.language == .ru ? "\u{A0}%" : "%"
         guard whole > 0 else { return "0" + space }
         let rounded = min((saved * 100 + whole / 2) / whole, saved < whole ? 99 : 100)
