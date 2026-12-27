@@ -16,9 +16,36 @@ var products: [Product] = [
     let macOSOnlyTests = ["RangeMutationTests.swift", "RepairBytesTests.swift"]
 #endif
 
+// ADR-0017: libxml2 and zlib of the system on macOS and Linux, our own copies where it has none. `#if os` is the system
+// that builds, so a build for WebAssembly sets the variable; on macOS and Linux it is for the tests of these copies.
+#if os(Windows)
+    let vendoredLibs = true
+#else
+    let vendoredLibs = Context.environment["XLOPT_VENDORED_LIBS"] == "1"
+#endif
+
+let xml: Target =
+    vendoredLibs
+    ? .target(
+        name: "CXML", path: "Sources/CXMLVendored", exclude: ["Copyright", "VERSION", "src/codegen"], sources: ["src"],
+        publicHeadersPath: "include",
+        cSettings: [
+            .define("LIBXML_STATIC"), .headerSearchPath("config"), .headerSearchPath("src"),
+            .headerSearchPath("src/include"),
+        ],
+        linkerSettings: [.linkedLibrary("bcrypt", .when(platforms: [.windows]))])
+    : .systemLibrary(name: "CXML", pkgConfig: "libxml-2.0", providers: [.apt(["libxml2-dev"])])
+
+let zlib: Target =
+    vendoredLibs
+    ? .target(
+        name: "CZlib", path: "Sources/CZlibVendored", exclude: ["LICENSE", "VERSION"], sources: ["src"],
+        publicHeadersPath: "include")
+    : .systemLibrary(name: "CZlib", pkgConfig: "zlib", providers: [.apt(["zlib1g-dev"])])
+
 var targets: [Target] = [
-    .systemLibrary(name: "CXML", pkgConfig: "libxml-2.0", providers: [.apt(["libxml2-dev"])]),
-    .systemLibrary(name: "CZlib", pkgConfig: "zlib", providers: [.apt(["zlib1g-dev"])]),
+    xml,
+    zlib,
     // vendored libdeflate (ADR-0002, design 2.2 §3.2): compressor only, no unsafeFlags
     .target(
         name: "CLibdeflate", exclude: ["COPYING", "VERSION"], sources: ["lib"],

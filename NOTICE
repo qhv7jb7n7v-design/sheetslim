@@ -9,6 +9,15 @@ Third-party software (details: docs/licensing.md):
 - libdeflate 1.27 (https://github.com/ebiggers/libdeflate), MIT License, Copyright 2016 Eric Biggers;
   vendored in Sources/CLibdeflate (compressor only), full text in Sources/CLibdeflate/COPYING
 
+Part of the builds for WebAssembly and Windows only; on macOS the libraries of the system are used:
+
+- libxml2 2.15.4 (https://gitlab.gnome.org/GNOME/libxml2), MIT License, Copyright (C) 1998-2012 Daniel Veillard,
+  Copyright (C) The Libxml2 Contributors; vendored in Sources/CXMLVendored (push parser only), full text in
+  Sources/CXMLVendored/Copyright; dict.c, Copyright (C) 2003-2012 Daniel Veillard, and list.c, Copyright (C) 2000
+  Gary Pennington and Daniel Veillard, have notices of their own
+- zlib 1.4 (https://zlib.net), zlib License, (C) 1995-2026 Jean-loup Gailly and Mark Adler; vendored in
+  Sources/CZlibVendored, full text in Sources/CZlibVendored/LICENSE
+
 Test data, not part of any release (Tests/Corpus/public/, details: docs/licensing.md and
 Tests/Corpus/public/SOURCES.md). The files are unmodified and stay under the licenses of their projects:
 

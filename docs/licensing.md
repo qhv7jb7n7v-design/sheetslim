@@ -13,6 +13,8 @@
 | swift-asn1 1.7.6 (транзитивно) | Apache-2.0 | 0.1 | только если слинкован | то же | да |
 | BoringSSL и XKCP внутри swift-crypto | свои разрешительные (см. пакет) | 0.1 | BoringSSL на Apple не нужен: `Crypto` там — обёртка над CryptoKit | приложить, если окажется в бинарнике | да |
 | libxml2, zlib (системные) | MIT, zlib | 0.1 | нет, из macOS | — | да |
+| libxml2 2.15.4 (своя копия, `Sources/CXMLVendored`) | MIT | 1.5 | в программе для Mac и в `xlopt` – нет; в панели для Excel (WebAssembly) и под Windows – да | уведомление и текст: `Sources/CXMLVendored/Copyright`, уведомления в самих `dict.c` и `list.c` | да |
+| zlib 1.4 (своя копия, `Sources/CZlibVendored`) | zlib License | 1.5 | то же | не выдавать за своё, изменения помечать, текст из исходников не убирать (`Sources/CZlibVendored/LICENSE`); упоминание желательно | да |
 | libdeflate 1.27 | MIT | 0.2 | да (вендорен, `Sources/CLibdeflate`) | уведомление об авторских правах и текст (`NOTICE`, `Sources/CLibdeflate/COPYING`) | да |
 | Sparkle | MIT-подобная, внутри компоненты BSD и zlib | 0.5 | да | весь его файл `LICENSE` целиком | да |
 | SwiftLint | MIT | инструменты | нет | — | не распространяется |
@@ -27,6 +29,14 @@ https://github.com/ebiggers/libdeflate; SHA-256 `git archive --format=tar.gz v1.
 `utils.c` и определение возможностей CPU (arm, x86, riscv — заголовок matchfinder); распаковщик, обёртки gzip/zlib,
 adler32 и crc32 не берутся. Те же данные — в `Sources/CLibdeflate/VERSION`. Обновление — только через PR с прогоном
 корпуса (ADR-0002, п. 7).
+
+**libxml2 и zlib** (ADR-0017, 27.12.2026): официальные архивы, адреса и SHA-256 – в `VERSION` рядом с исходниками. Файлы
+взяты без изменений, заплаток нет; `include/libxml/xmlversion.h` сделан из шаблона архива, как это делает его `configure`.
+Наши там только `config/config.h`, `include/shim.h` и `include/module.modulemap`. `Tools/check-vendored.py` сверяет каждый
+файл с суммой в `VERSION`, с `--archives ПАПКА` – ещё и с самими архивами. Тексты лицензий сверены в архивах: libxml2 – MIT
+(Daniel Veillard, The Libxml2 Contributors); `dict.c` (Daniel Veillard) и `list.c` (Gary Pennington и Daniel Veillard) –
+свои короткие разрешения того же рода; zlib – zlib License (Jean-loup Gailly, Mark Adler). К панели и к выпуску для Windows приложить
+`Copyright`, `LICENSE` и оба уведомления из `dict.c` и `list.c`.
 
 Обязательства к выпуску 0.1: положить тексты сторонних лицензий и `NOTICE` рядом с бинарниками релиза
 (и в «О программе», когда появится приложение). При добавлении зависимости — ADR и новая строка в таблице.
