@@ -4,6 +4,9 @@ import PackageDescription
 var products: [Product] = [
     .library(name: "XLPackage", targets: ["XLPackage"]),
     .library(name: "XLCore", targets: ["XLCore"]),
+    .library(name: "XLModules", targets: ["XLModules"]),
+    .library(name: "XLReport", targets: ["XLReport"]),
+    .executable(name: "xlopt", targets: ["xlopt"]),
 ]
 
 var targets: [Target] = [
@@ -27,34 +30,29 @@ var targets: [Target] = [
         name: "XLCoreTests",
         dependencies: ["XLCore", "CXML", .product(name: "Crypto", package: "swift-crypto")]
     ),
+    .target(
+        name: "XLModules",
+        dependencies: ["XLCore", "XLPackage", .product(name: "Crypto", package: "swift-crypto")]
+    ),
+    // texts and Markdown, shared by the CLI and the app (design 1.5 §1)
+    .target(name: "XLReport", dependencies: ["XLCore", "XLModules"]),
+    .executableTarget(
+        name: "xlopt",
+        dependencies: ["XLCore", "XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
+    .testTarget(
+        name: "XLModulesTests",
+        dependencies: ["XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
+    // design 1.6, 6: public API only, run in release with XLOPT_BENCH_FILE
+    .testTarget(name: "XLModulesBenchmarks", dependencies: ["XLModules"]),
+    .testTarget(
+        name: "XLReportTests", dependencies: ["XLReport", .product(name: "Crypto", package: "swift-crypto")]),
+    .testTarget(name: "XLoptTests", dependencies: ["xlopt", "XLReport"]),
 ]
 
-// ADR-0004: XLPackage and XLCore build on macOS and Linux, everything else is macOS only.
+// ADR-0004: everything but the app builds on macOS and Linux.
 #if os(macOS)
-    products += [
-        .library(name: "XLModules", targets: ["XLModules"]),
-        .library(name: "XLReport", targets: ["XLReport"]),
-        .library(name: "XLApp", targets: ["XLApp"]),
-        .executable(name: "xlopt", targets: ["xlopt"]),
-    ]
+    products += [.library(name: "XLApp", targets: ["XLApp"])]
     targets += [
-        .target(
-            name: "XLModules",
-            dependencies: ["XLCore", "XLPackage", .product(name: "Crypto", package: "swift-crypto")]
-        ),
-        // texts and Markdown, shared by the CLI and the app (design 1.5 §1)
-        .target(name: "XLReport", dependencies: ["XLCore", "XLModules"]),
-        .executableTarget(
-            name: "xlopt",
-            dependencies: ["XLCore", "XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
-        .testTarget(
-            name: "XLModulesTests",
-            dependencies: ["XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
-        // design 1.6, 6: public API only, run in release with XLOPT_BENCH_FILE
-        .testTarget(name: "XLModulesBenchmarks", dependencies: ["XLModules"]),
-        .testTarget(
-            name: "XLReportTests", dependencies: ["XLReport", .product(name: "Crypto", package: "swift-crypto")]),
-        .testTarget(name: "XLoptTests", dependencies: ["xlopt", "XLReport"]),
         // screens and view models of the app; the bundle itself is App/ (design 1.7 §1)
         .target(name: "XLApp", dependencies: ["XLCore", "XLModules", "XLReport"]),
         .testTarget(
