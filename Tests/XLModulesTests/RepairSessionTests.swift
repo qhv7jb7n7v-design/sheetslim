@@ -658,7 +658,8 @@ private func givingUpWork(byDiscard: Bool) async throws -> Duration {
         // a new file beside the open one never has its number
         let other = desk.folder.appending(path: "other")
         try desk.data().write(to: other)
-        _ = try FileManager.default.replaceItemAt(desk.source, withItemAt: other)
+        try FileManager.default.removeItem(at: desk.source)
+        try FileManager.default.moveItem(at: other, to: desk.source)
         await #expect(throws: ContentError.execution(.sourceChanged)) { try await session.repairAll() }
         #expect(desk.writer.writes == 0)
         #expect(desk.leftovers.isEmpty)

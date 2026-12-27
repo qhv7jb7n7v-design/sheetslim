@@ -185,7 +185,7 @@ jobs:
     runs-on: ubuntu-latest
     # Same minor version as the default Xcode of the macOS runner (Xcode 26.x ships Swift 6.3).
     container: swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
-    timeout-minutes: 45  # the aim is 30
+    timeout-minutes: 45  # took 19 min on 27.12.2026
     env:
       # Release: in debug the tests of the modules alone take 116 min of processor time on a fast Mac, in release
       # all five suites take 15 (27.12.2026). Everything is built once, tests
