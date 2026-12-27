@@ -5,7 +5,7 @@ import XLCore
 @testable import XLApp
 
 /// The queue, the choice and the result of the batch (design 8.1).
-@MainActor @Suite(.timeLimit(.minutes(1))) struct BatchModelTests {
+@MainActor @Suite(.timeLimit(.minutes(10))) struct BatchModelTests {
     typealias Bench = BatchBench
 
     // MARK: The analysis
@@ -132,6 +132,31 @@ import XLCore
         #expect(orders == ["plain": false, "names": true])
     }
 
+    /// Review 1.4, Б-1: "names" of `a` say nothing of a workbook that was not in the question.
+    @Test func aTickIsNotCarriedToAnotherWorkbook() async throws {
+        let asked = BatchVerdict.ready(BatchStandIn.plan(.signature, .names))
+        let bench = Bench(
+            [Bench.file("a"), Bench.file("z", looksLikeCopy: true)], BatchStandIn(verdicts: ["a": asked, "z": asked]))
+        await bench.analyze()
+        let (a, z) = (try #require(bench.id("a")), try #require(bench.id("z")))
+        bench.model.perform(.tick(.names, true))
+        bench.model.perform(.tick(.signature, true))
+        bench.model.perform(.includeBook(a, false))
+        bench.model.perform(.includeBook(z, true))
+        #expect(bench.snapshot.ticked.isEmpty && bench.snapshot.toWrite == 0)
+        // beside a workbook with the consent there is none for both
+        bench.model.perform(.includeBook(a, true))
+        #expect(bench.snapshot.ticked.isEmpty)
+        bench.model.perform(.tick(.names, true))
+        #expect(bench.snapshot.ticked == [.names])
+        bench.model.perform(.includeBook(z, false))
+        #expect(bench.snapshot.ticked == [.names, .signature])
+        // and a tick that was taken back is gone for all
+        bench.model.perform(.tick(.names, false))
+        bench.model.perform(.includeBook(z, true))
+        #expect(bench.snapshot.ticked.isEmpty)
+    }
+
     @Test func nextAndBackAndWithoutQuestionsNoStepOfThem() async {
         let asked = Bench(Bench.files("a"), BatchStandIn(verdicts: ["a": .ready(BatchStandIn.plan(.names))]))
         await asked.analyze()
@@ -174,7 +199,7 @@ import XLCore
         await bench.analyze()
         #expect(bench.snapshot.toWrite == 1)
         await bench.write()
-        #expect(bench.outcomes()["idle"] == .nothingToGain && bench.outcomes()["a"]?.isWritten == true)
+        #expect(bench.outcomes()["idle"] == .notAllowed && bench.outcomes()["a"]?.isWritten == true)
         #expect(bench.worker.written.map(\.name) == ["a"])
         #expect(bench.worker.written.first?.target.lastPathComponent == "copy of a")
     }

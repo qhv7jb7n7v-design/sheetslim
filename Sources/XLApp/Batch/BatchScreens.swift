@@ -52,7 +52,7 @@ struct BatchListRow: Sendable, Equatable, Identifiable {
 
 /// "We will skip: 6", opened by a click on the words.
 struct BatchList: Sendable, Equatable, Identifiable {
-    enum Kind: Sendable, Equatable { case failed, signed, notStarted, compact, skipped, unticked, saved }
+    enum Kind: Sendable, Equatable { case failed, signed, declined, notStarted, compact, skipped, unticked, saved }
 
     let kind: Kind
     var id: Kind { kind }

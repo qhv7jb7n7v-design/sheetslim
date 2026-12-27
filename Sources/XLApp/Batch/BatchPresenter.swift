@@ -39,7 +39,9 @@ struct BatchPresenter: Sendable {
             let cancel = SimpleButton(
                 title: string(.optimizeProgressCancel), action: .cancelWrite, isEnabled: !progress.isCancelling)
             return BatchScreen(
-                chrome: chrome(snapshot, at: .copy, safeLine: string(.batchSafe), back: cancel),
+                chrome: chrome(
+                    snapshot, at: .copy, safeLine: string(.batchSafe),
+                    notice: snapshot.fileCameWhileWriting ? string(.batchWaitForWrite) : nil, back: cancel),
                 content: .writing(self.progress(progress, title: .batchWriting)))
         case .finished(let result):
             return finished(result, snapshot)
@@ -92,7 +94,11 @@ struct BatchPresenter: Sendable {
         let name = TextSafety.line(book.name)
         let before = localizer.byteCount(book.size)
         let sizes = book.automaticBytes > 0 ? before + " \u{2192} " + rough(book.size - book.automaticBytes) : before
-        let note = book.looksLikeCopy ? string(.batchFoundCopyLike) : nil
+        let notes = [
+            book.looksLikeCopy ? string(.batchFoundCopyLike) : nil,
+            book.isPartlyExamined ? string(.batchFoundPartly) : nil,
+        ].compactMap(\.self)
+        let note = notes.isEmpty ? nil : notes.joined(separator: " ")
         return BatchBookRow(
             id: book.id, name: name, sizes: sizes, note: note, isOn: included.contains(book.id),
             spoken: [name, sizes, note].compactMap(\.self).joined(separator: ", "))
@@ -328,7 +334,7 @@ struct BatchPresenter: Sendable {
             primary: written.isEmpty ? another : finder, extra: written.isEmpty ? [] : [another])
 
         // those left out by the user's own choice are not among "of 74"
-        let asked = result.entries.count { $0.outcome != .failed(.signatureNotAllowed) }
+        let asked = result.entries.count { $0.outcome != .failed(.signatureNotAllowed) && $0.outcome != .notAllowed }
         let stopped = result.wasCancelled || result.stoppedBy != nil
         let lists = finalLists(result, snapshot)
         let reasons = reasons(result, hasCopies: !written.isEmpty)
@@ -388,7 +394,7 @@ struct BatchPresenter: Sendable {
     private func finalLists(_ result: BatchResult, _ snapshot: BatchSnapshot) -> [BatchList] {
         let sizes = Dictionary(snapshot.books.map { ($0.id, $0.size) }, uniquingKeysWith: { first, _ in first })
         var (failed, signed, waiting): ([BatchListRow], [BatchListRow], [BatchListRow]) = ([], [], [])
-        var (gainless, saved): ([BatchListRow], [BatchListRow]) = ([], [])
+        var (gainless, saved, declined): ([BatchListRow], [BatchListRow], [BatchListRow]) = ([], [], [])
         for entry in result.entries {
             let name = TextSafety.line(entry.name)
             switch entry.outcome {
@@ -402,6 +408,7 @@ struct BatchPresenter: Sendable {
                     BatchListRow(id: entry.id, name: name, figure: sizes[entry.id].map(localizer.byteCount)))
             case .failed(.signatureNotAllowed): signed.append(BatchListRow(id: entry.id, name: name))
             case .failed(let failure): failed.append(BatchListRow(id: entry.id, name: name, text: words(failure)))
+            case .notAllowed: declined.append(BatchListRow(id: entry.id, name: name))
             case .notStarted: waiting.append(BatchListRow(id: entry.id, name: name))
             }
         }
@@ -418,6 +425,7 @@ struct BatchPresenter: Sendable {
         let compact = gainless + compactRows(snapshot.books)
         return list(.failed, .batchDoneFailed, failed, isOpen: true)
             + list(.signed, .batchDoneSigned, signed)
+            + list(.declined, .batchDoneDeclined, declined)
             + list(.notStarted, .batchDoneNotStarted, waiting)
             + (compact.isEmpty ? [] : [compactList(compact)])
             + list(.skipped, .batchDoneSkipped, skippedRows(snapshot.books))

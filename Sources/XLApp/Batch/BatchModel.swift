@@ -31,7 +31,8 @@ final class BatchModel {
         let names: @Sendable ([BatchBook]) async -> [UUID: String]
     }
 
-    /// `ticked` is only of the questions there are; a tick at one that is gone with its workbooks is remembered.
+    /// `ticked` is only of the questions there are; a tick is remembered for the workbooks it was given for, and for no
+    /// others.
     private(set) var snapshot = BatchModel.blank
     /// There is a batch to show. False before `start`, after a cancelled analysis and after `shutDown`.
     private(set) var isActive = false
@@ -58,8 +59,9 @@ final class BatchModel {
     @ObservationIgnored private var ledger: BatchLedger?
     /// By the place in the list, while they are analyzed.
     @ObservationIgnored private var examined: [Int: BatchBook] = [:]
-    /// Every tick there was, also at questions that are not on the screen now.
-    @ObservationIgnored private var remembered: Set<SimpleQuestion.Kind> = []
+    /// The workbooks that were in the question when it was ticked, also those that are left out now. A consent is not
+    /// carried to a workbook the person did not see there (НФТ-5).
+    @ObservationIgnored private var agreed: [SimpleQuestion.Kind: Set<UUID>] = [:]
     /// What "Save Copies…" of now would write.
     @ObservationIgnored private var orders: [UUID: BatchOrder] = [:]
     @ObservationIgnored private var cancelWasAsked = false
@@ -150,8 +152,9 @@ final class BatchModel {
             count(&new)
             if !new.needsPermissions { new.step = .found }
         case .tick(let kind, let isOn):
-            guard new.ticked.contains(kind) != isOn, new.questions.contains(where: { $0.kind == kind }) else { return }
-            if isOn { remembered.insert(kind) } else { remembered.remove(kind) }
+            guard new.ticked.contains(kind) != isOn, let question = new.questions.first(where: { $0.kind == kind })
+            else { return }
+            agreed[kind] = isOn ? agreed[kind, default: []].union(question.entries.map(\.id)) : nil
             count(&new)
         case .save, .cancel, .showInFinder, .anotherBooks: return
         }
@@ -167,8 +170,9 @@ final class BatchModel {
             books: chosen.filter { orders[$0.id] != nil }, orders: orders,
             left: chosen.filter { orders[$0.id] == nil }.reduce(into: [:]) { left, book in
                 let isUnsigned = book.verdict.plan?.questions.contains { $0.kind == .signature } == true
+                // `order` is nil without a consent only: a workbook with nothing to remove is "compact" from the start
                 left[book.id] =
-                    isUnsigned && !snapshot.ticked.contains(.signature) ? .failed(.signatureNotAllowed) : .nothingToGain
+                    isUnsigned && !snapshot.ticked.contains(.signature) ? .failed(.signatureNotAllowed) : .notAllowed
             }, all: chosen, step: snapshot.step)
         let ledger = BatchLedger(list.books.map { ($0.name, $0.size) })
         self.ledger = ledger
@@ -176,6 +180,7 @@ final class BatchModel {
         run += 1
         let run = run
         snapshot.folderFailure = nil
+        snapshot.fileCameWhileWriting = false
         snapshot.step = .copy
         snapshot.state = .writing(ledger.progress)
         let previous = task
@@ -186,6 +191,12 @@ final class BatchModel {
             defer { sleepAgain() }
             await self.write(list, ledger, into: parent, run: run)
         }
+    }
+
+    /// A file came into the window during the write: it is not taken, and the screen says so.
+    func noteFileWhileWriting() {
+        guard isWriting else { return }
+        snapshot.fileCameWhileWriting = true
     }
 
     /// The window is closed, or other workbooks are chosen: nothing goes on. A write is cancelled, its cleanup is waited
@@ -237,7 +248,7 @@ final class BatchModel {
         }
         examined = [:]
         orders = [:]
-        remembered = []
+        agreed = [:]
         ledger = nil
         if snapshot != Self.blank { snapshot = Self.blank }
     }
@@ -315,7 +326,10 @@ final class BatchModel {
 
     /// What the ticks give, after the questions are known.
     private func count(_ new: inout BatchSnapshot) {
-        new.ticked = remembered.intersection(new.questions.map(\.kind))
+        new.ticked = Set(
+            new.questions.filter { question in
+                agreed[question.kind].map { $0.isSuperset(of: question.entries.map(\.id)) } ?? false
+            }.map(\.kind))
         orders = [:]
         for book in new.books where new.included.contains(book.id) {
             orders[book.id] = rules.order(book, new.ticked)

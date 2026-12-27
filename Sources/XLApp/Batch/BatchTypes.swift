@@ -73,6 +73,8 @@ struct BatchBook: Sendable, Equatable, Identifiable {
     let automaticBytes: Int64
     let hasMacros: Bool
     let looksLikeCopy: Bool
+    /// A module failed: something may have been missed, the rest is offered all the same.
+    var isPartlyExamined = false
 
     var name: String { url.lastPathComponent }
 }
@@ -124,9 +126,10 @@ enum BatchFailure: Sendable, Equatable {
     /// Somebody else wrote to the original while the batch was at it.
     var sawSourceChange: Bool {
         switch self {
-        case .sourceChanged, .execution(.sourceChanged): true
+        // one that cannot be read any more: nobody knows
+        case .sourceChanged, .unreadable, .execution(.sourceChanged): true
         case .execution(.validationFailed(let report)): report.failures.contains { $0.check == .sourceUnchanged }
-        case .planChanged, .unreadable, .signatureNotAllowed, .execution: false
+        case .planChanged, .signatureNotAllowed, .execution: false
         }
     }
 }
@@ -135,6 +138,8 @@ enum BatchOutcome: Sendable, Equatable {
     case written(BatchCopy)
     /// The dry run or the write showed no gain: no copy, and it is not an error.
     case nothingToGain
+    /// All that could be removed was asked about, and no tick was given: no copy, by the person's own choice.
+    case notAllowed
     case failed(BatchFailure)
     /// Cancelled, or the batch had stopped before its turn.
     case notStarted
@@ -238,6 +243,8 @@ struct BatchSnapshot: Sendable, Equatable {
     var ticked: Set<SimpleQuestion.Kind> = []
     /// Over the buttons of the step the batch came back to.
     var folderFailure: BatchFolderFailure?
+    /// During the write: said over the buttons.
+    var fileCameWhileWriting = false
     /// How many workbooks the "Save Copies…" of now would write: without the signed ones when their tick is off.
     var toWrite = 0
 

@@ -67,8 +67,9 @@ public final class AnalysisSession {
 
     /// A folder was given: its workbooks are for the batch. nil: there is no batch, and the folder is refused.
     @ObservationIgnored var onFolder: (@MainActor (URL) -> Void)?
-    /// The analysis of a file begins: the window belongs to it.
-    @ObservationIgnored var onStart: @MainActor () -> Void = {}
+    /// The analysis of a file is to begin, and the window is to belong to it. False: the batch is not to be disturbed,
+    /// and the file is not taken.
+    @ObservationIgnored var onStart: @MainActor () -> Bool = { true }
 
     @ObservationIgnored private let service: any AnalysisService
     @ObservationIgnored private let access: Access
@@ -216,10 +217,13 @@ public final class AnalysisSession {
             if let onFolder { onFolder(file) } else { refuse(.folder) }
             return nil
         }
+        guard onStart() else {
+            release()
+            return nil
+        }
         supersede()
         // a file that cannot be looked at goes on: Preflight says why as a finding
         openedFirstOf = count > 1 ? count : nil
-        onStart()
         start(file, size: facts.size, mark: facts.mark, release: release)
         return analysisTask
     }

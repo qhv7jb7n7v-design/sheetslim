@@ -40,14 +40,14 @@ struct BatchBookWorker: BatchWorker {
         return BatchBook(
             id: file.id, url: file.url, size: result.file.size ?? file.size ?? 0, sha256: result.file.sha256 ?? "",
             verdict: found.verdict, automaticBytes: found.automaticBytes, hasMacros: hasMacros,
-            looksLikeCopy: file.looksLikeCopy)
+            looksLikeCopy: file.looksLikeCopy, isPartlyExamined: found.isPartly)
     }
 
-    private typealias Found = (verdict: BatchVerdict, automaticBytes: Int64)
+    private typealias Found = (verdict: BatchVerdict, automaticBytes: Int64, isPartly: Bool)
 
     /// The rules of `AnalysisSession.finish` and `SimplePresenter.finding`, in their order. nil: cancelled.
     private func verdict(of result: AnalysisResult, at url: URL) async -> Found? {
-        func skipped(_ reason: BatchSkip) -> Found { (.skipped(reason), 0) }
+        func skipped(_ reason: BatchSkip) -> Found { (.skipped(reason), 0, false) }
         guard Self.isRead(result), let preflight = result.preflight else { return skipped(.unreadable) }
         let policy = result.snapshot.policy
         let opening = result.snapshot.modules.flatMap(\.findings).filter { ProblemCatalog.topic(of: $0) == .opening }
@@ -67,7 +67,7 @@ struct BatchBookWorker: BatchWorker {
         }
         guard proposal.problem == nil else { return skipped(.noPlan) }
         // a module that failed might have found something: not "already compact"
-        let nothing: Found = proposal.failedModules.isEmpty ? (.compact, 0) : skipped(.noPlan)
+        let nothing: Found = proposal.failedModules.isEmpty ? (.compact, 0, false) : skipped(.noPlan)
         guard proposal.canWrite else { return nothing }
         let plan = SimpleQuestions.plan(
             proposal: proposal, selection: [], separate: [:], sourceSize: result.file.size, opening: opening,
@@ -88,9 +88,9 @@ struct BatchBookWorker: BatchWorker {
         if asksForNothing, !plan.savesFaster, proposal.failedModules.isEmpty,
             !threshold.isWorthCopying(saved: bytes, sourceSize: result.file.size ?? 0)
         {
-            return (.compact, 0)
+            return (.compact, 0, false)
         }
-        return (.ready(plan), bytes)
+        return (.ready(plan), bytes, !proposal.failedModules.isEmpty)
     }
 
     /// False: the file did not open, or the disk failed on the way. That says nothing about its format.
@@ -145,11 +145,19 @@ struct BatchBookWorker: BatchWorker {
                 BatchCopy(
                     url: target, before: report.sourceSize, after: report.resultSize,
                     cleanup: Cleanup(
-                        report, of: proposal.opportunities, sheets: counted.sheets(of: book.id),
+                        report, of: proposal.opportunities, sheets: counted.take(book.id),
                         findings: proposal.findings)))
         } catch {
+            // of the original or of the folder? Only the second one ends the batch
+            if case .io = error, !Task.isCancelled, await !Self.canRead(book.url) { return .failed(.unreadable) }
             return Self.outcome(error)
         }
+    }
+
+    /// The whole file once more.
+    private static func canRead(_ url: URL) async -> Bool {
+        guard let again = try? await RunnerService(analyzers: []).run(url, progress: { _ in }) else { return true }
+        return isRead(again)
     }
 
     private struct Refusal: Error {
@@ -194,7 +202,8 @@ private final class CountedSheets: Sendable {
     private let books = Mutex<[UUID: [RangeSheet]]>([:])
 
     func keep(_ sheets: [RangeSheet], of book: UUID) { books.withLock { $0[book] = sheets } }
-    func sheets(of book: UUID) -> [RangeSheet] { books.withLock { $0[book] ?? [] } }
+    /// Once: a workbook is written once.
+    func take(_ book: UUID) -> [RangeSheet] { books.withLock { $0.removeValue(forKey: book) ?? [] } }
 }
 
 /// 0...1, and never back: the events of the analysis come from several tasks at once.

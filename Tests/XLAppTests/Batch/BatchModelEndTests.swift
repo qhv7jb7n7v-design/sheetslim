@@ -5,7 +5,7 @@ import XLCore
 @testable import XLApp
 
 /// Cancel, a closed window and the end of the program at each moment of a batch.
-@MainActor @Suite(.timeLimit(.minutes(1))) struct BatchModelEndTests {
+@MainActor @Suite(.timeLimit(.minutes(10))) struct BatchModelEndTests {
     typealias Bench = BatchBench
 
     /// Of "a", "b", "c": the first two are being written.

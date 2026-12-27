@@ -4,7 +4,7 @@ import XLCore
 enum BatchStop {
     static func isFatal(_ error: ExecutionError) -> Bool {
         switch error {
-        // of the folder and its disk: `io` is of the write, `fsync` and the rename, never of the source
+        // of the folder and its disk; an `io` of the source is `.unreadable` by then (see `BatchBookWorker.write`)
         case .diskFull, .io, .replacementDirectoryUnavailable: true
         case .blocked, .confirmationMissing, .plan, .targetIsSource, .targetExists, .targetNotRegularFile,
             .sourceChanged, .validationFailed, .semanticsChanged, .cancelled, .sourceNotWritable, .partNotInSource,

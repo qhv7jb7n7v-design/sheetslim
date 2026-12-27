@@ -220,7 +220,8 @@ workbooks remain not started. If the disk runs out of space or the folder disapp
 screen says what to do. An error in one workbook does not stop the others.
 
 At the end you see how many copies of how many were saved, the name of the folder, the sizes before and after, and what
-was removed from the workbooks. Below are the lists: “Not saved” with reasons, “Not started”, “Already compact”,
+was removed from the workbooks. Below are the lists: “Not saved” with reasons, “Signed, not saved without your consent”,
+“Nothing to remove without your permission”, “Not started”, “Already compact”,
 “Skipped”, “Not ticked”, “Saved copies”. A workbook goes to “Already compact” and gets no copy if the copy would not be
 smaller. “Show in Finder” opens the folder, “Other Workbooks” starts over. If some copies have macros, run their main
 macros and compare the results.

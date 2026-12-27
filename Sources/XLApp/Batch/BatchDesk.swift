@@ -24,7 +24,12 @@ final class BatchDesk {
         self.reveal = reveal
         // one URL: the session asks the disk what it is
         session.onFolder = { [weak self] in self?.take([$0]) }
-        session.onStart = { [weak self] in self?.batch.shutDown() }
+        session.onStart = { [weak self] in
+            guard let self else { return true }
+            guard isFree else { return false }
+            self.batch.shutDown()
+            return true
+        }
     }
 
     /// The desk of the program.
@@ -41,7 +46,7 @@ final class BatchDesk {
 
     /// From a drop, the open panel or the system.
     func open(_ urls: [URL]) {
-        guard !batch.isWriting, choosing == nil else { return }
+        guard isFree else { return }
         if urls.count > 1, urls.allSatisfy(\.isFileURL), session.optimization?.isWriting != true {
             take(urls)
         } else {
@@ -49,9 +54,15 @@ final class BatchDesk {
         }
     }
 
+    /// No copies are being written and no panel is open: the batch may go. A file that comes during a write is told of.
+    private var isFree: Bool {
+        batch.noteFileWhileWriting()
+        return !batch.isWriting && choosing == nil
+    }
+
     private func take(_ urls: [URL]) {
         // a sheet or a panel of the copy is not taken away from the person
-        guard !batch.isWriting, choosing == nil, session.optimization?.isChoosing != true else { return }
+        guard isFree, session.optimization?.isChoosing != true else { return }
         session.close()
         batch.start(urls)
     }

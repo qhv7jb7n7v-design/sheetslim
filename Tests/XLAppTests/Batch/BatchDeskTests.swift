@@ -83,6 +83,33 @@ import XLCore
         #expect(desk.batch.isActive && session.optimization == nil)
     }
 
+    /// Review 1.4, В-1: the disk answers about one file when the copies are being written already.
+    @Test func aLateFileDoesNotEndTheWrite() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        let stand = BatchStandIn()
+        let bench = BatchBench(BatchBench.files("a", "b", "c"), stand)
+        let session = AnalysisSession(
+            service: RunnerService(analyzers: []), language: .en, access: { _ in {} },
+            look: { url in
+                gate.wait()
+                return AnalysisSession.FileFacts(isDirectory: false, size: 1, mark: SourceMark(url))
+            })
+        let desk = BatchDesk(session: session, batch: bench.model, choose: { _ in BatchBench.parent })
+        await bench.analyze()
+        desk.open([URL(filePath: "/slow/one.xlsx")])
+        stand.hold("a", "b")
+        desk.perform(.save)
+        await desk.choosing?.value
+        #expect(try await until { stand.inWork.count == 2 })
+        gate.signal()
+        await session.task?.value
+        #expect(bench.model.isWriting && bench.snapshot.fileCameWhileWriting)
+        stand.release("a", "b")
+        await bench.model.task?.value
+        #expect(bench.result?.entries.allSatisfy(\.outcome.isWritten) == true)
+        if case .empty = session.state {} else { Issue.record("the file took the window") }
+    }
+
     @Test func thePanelIsCancelledAndTheChoiceStays() async throws {
         let folder = try Workfolder()
         defer { folder.remove() }

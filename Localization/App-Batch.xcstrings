@@ -305,6 +305,22 @@
         }
       }
     },
+    "ui.batch.done.declined": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to remove without your permission: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без вашего разрешения убирать нечего: %1$lld"
+          }
+        }
+      }
+    },
     "ui.batch.done.signed": {
       "localizations": {
         "en": {
@@ -1437,18 +1453,50 @@
         }
       }
     },
-    "ui.batch.skip.needsRepair": {
+    "ui.batch.found.partly": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel may not open this workbook. Open it here by itself, and we will offer to repair it."
+            "value": "Not everything was checked: something unneeded may remain."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel может не открыть эту книгу. Откройте её здесь отдельно: мы предложим её починить."
+            "value": "Проверили не всё: часть лишнего могла остаться."
+          }
+        }
+      }
+    },
+    "ui.batch.skip.needsRepair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel may not open this workbook. Open it here by itself: we will show why and what can be repaired."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel может не открыть эту книгу. Откройте её здесь отдельно: покажем причину и что можно починить."
+          }
+        }
+      }
+    },
+    "ui.batch.waitForWrite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copies are still being saved. Wait for the end or cancel, then open other workbooks."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копии ещё сохраняются. Дождитесь конца или отмените запись, потом откройте другие книги."
           }
         }
       }
