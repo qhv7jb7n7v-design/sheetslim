@@ -6,8 +6,10 @@ struct HealDigest: Hashable, Sendable {
     private let high, low: UInt64
 
     init(_ digest: [UInt8]) {
-        high = digest.prefix(8).reduce(0) { $0 << 8 | UInt64($1) }
-        low = digest.dropFirst(8).prefix(8).reduce(0) { $0 << 8 | UInt64($1) }
+        var halves: (UInt64, UInt64) = (0, 0)
+        for byte in digest.prefix(8) { halves.0 = halves.0 << 8 | UInt64(byte) }
+        for byte in digest.dropFirst(8).prefix(8) { halves.1 = halves.1 << 8 | UInt64(byte) }
+        (high, low) = halves
     }
 
     func append(to other: inout L2Digest) {
@@ -112,6 +114,7 @@ final class HealSheetReader: XMLTagHandler {
     private let styles: HealStyles
     private let strings: [HealDigest]
     private let numbers: HealNumbers
+    private let links: HealLinkNumbers
     private let task: Job
 
     private(set) var form = HealSheetForm()
@@ -162,7 +165,8 @@ final class HealSheetReader: XMLTagHandler {
     private var arrays: [(area: CellArea, text: Int32)] = []
     private static let arrayLimit = 20_000
 
-    init(_ task: Job, styles: HealStyles, strings: [HealDigest], numbers: HealNumbers) {
+    init(_ task: Job, styles: HealStyles, strings: [HealDigest], numbers: HealNumbers, links: HealLinkNumbers) {
+        self.links = links
         self.task = task
         self.styles = styles
         self.strings = strings
@@ -261,9 +265,9 @@ final class HealSheetReader: XMLTagHandler {
             defaultHeight = Double(height)
         }
         guard takesRows else { return true }
-        guard let said = (isMain && name == "sheetViews" ? Self.view : HealCanonical()).bytes(of: 0, in: tree) else {
-            return false
-        }
+        var canonical = isMain && name == "sheetViews" ? Self.view : HealCanonical()
+        canonical.links = links
+        guard let said = canonical.bytes(of: 0, in: tree) else { return false }
         let content = numbers.number(of: said)
         if isMain, name == "conditionalFormatting" {
             form.formatting.append((content, tree.attribute(0, "sqref") ?? ""))
@@ -274,13 +278,15 @@ final class HealSheetReader: XMLTagHandler {
     }
 
     /// Where the person has scrolled to and what is selected.
-    static let view = HealCanonical(
-        skipsElement: { uri, local in local == "selection" && HealBook.mainNamespaces.contains(uri) },
-        skipsAttribute: { element, uri, local in
-            uri.isEmpty
-                && (element == "sheetView" && (local == "tabSelected" || local == "topLeftCell")
-                    || element == "pane" && (local == "topLeftCell" || local == "activePane"))
-        })
+    static var view: HealCanonical {
+        HealCanonical(
+            skipsElement: { uri, local in local == "selection" && HealBook.mainNamespaces.contains(uri) },
+            skipsAttribute: { element, uri, local in
+                uri.isEmpty
+                    && (element == "sheetView" && (local == "tabSelected" || local == "topLeftCell")
+                        || element == "pane" && (local == "topLeftCell" || local == "activePane"))
+            })
+    }
 
     private func takeColumns(_ tree: ElementTree) -> Bool {
         guard columnStyles.isEmpty, form.columns.isEmpty else { return false }
@@ -595,7 +601,14 @@ final class HealSheetReader: XMLTagHandler {
         scratch.append([8])
         for other in others { scratch.append(other) }
         scratch.append([0])
-        window.withBytes(content) { scratch.append($0) }
+        var isRaw = true
+        if links.isShifted, window.withBytes(content, { HealLinkNumbers.mayHaveNumber($0) }) == true {
+            var text: [UInt8] = []
+            guard let raw = window.bytes(content), XMLText.append(raw[...], to: &text) else { return false }
+            scratch.append(links.read(text).said)
+            isRaw = false
+        }
+        if isRaw { window.withBytes(content) { scratch.append($0) } }
         let own = HealDigest(scratch.finish() ?? [])
         digest = own
         var text: Int32 = -1

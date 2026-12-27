@@ -30,6 +30,8 @@ struct HealFailure: Error {
 final class HealBook {
     enum Role: Equatable {
         case workbook, styles, strings, sheet
+        /// Another workbook, one of `externalReferences`.
+        case link
         /// Excel writes it anew with every export, or it is about the pane itself.
         case passing
         case other
@@ -83,6 +85,8 @@ final class HealBook {
 
     func name(of part: PartName) -> PartName? { package.index.entry(for: part)?.part }
     func role(of part: PartName) -> Role? { roles[part.asciiLowercased] }
+
+    func setRole(_ role: Role, of part: PartName) { roles[part.asciiLowercased] = role }
 
     func failure(_ part: PartName, _ reason: BookUnreadablePart.Reason) -> HealFailure {
         HealFailure(part, side, reason)
@@ -258,13 +262,24 @@ final class HealBook {
         return (bytes, isWhole)
     }
 
-    func digest(of part: PartName) throws(HealFailure) -> SHA256Digest {
+    /// `hasLinks`: somewhere in it stands `[12]`, in any encoding of XML.
+    func digest(of part: PartName) throws(HealFailure) -> (sum: SHA256Digest, hasLinks: Bool) {
         var hasher = SHA256()
+        // 1: after `[`, 2: after a digit behind it
+        var (state, hasLinks) = (0, false)
         try forEachPiece(part) { piece in
             hasher.update(bufferPointer: piece)
+            for byte in piece where !hasLinks && byte != 0 {
+                switch byte {
+                case HealLinkNumbers.open: state = 1
+                case 48...57 where state > 0: state = 2
+                case UInt8(ascii: "]") where state == 2: hasLinks = true
+                default: state = 0
+                }
+            }
             return true
         }
-        return hasher.finalize()
+        return (hasher.finalize(), hasLinks)
     }
 
     /// A whole part in elements. libxml2 has to take it first: it knows what is well formed, and refuses a DTD.
@@ -314,6 +329,8 @@ struct HealLink: Hashable {
     /// The part it leads to, there or not.
     let part: PartName?
 
+    var withoutID: HealLink { HealLink(id: nil, type: type, target: target, isOutside: isOutside, part: part) }
+
     var isSheet: Bool {
         ["/worksheet", "/xlMacrosheet", "/xlIntlMacrosheet"].contains(where: type.hasSuffix)
     }
@@ -345,11 +362,58 @@ struct HealContentTypes {
 
 /// An element by what it says: names with their namespaces, attributes in one order, texts with references replaced.
 /// Two elements that say the same give the same bytes, and only those.
-struct HealCanonical: Sendable {
+struct HealCanonical {
     /// Elements that are left out, by namespace and name.
-    var skipsElement: @Sendable (_ uri: String, _ local: String) -> Bool = { _, _ in false }
+    var skipsElement: (_ uri: String, _ local: String) -> Bool = { _, _ in false }
     /// Attributes, by the element they are of.
-    var skipsAttribute: @Sendable (_ element: String, _ uri: String, _ local: String) -> Bool = { _, _, _ in false }
+    var skipsAttribute: (_ element: String, _ uri: String, _ local: String) -> Bool = { _, _, _ in false }
+
+    /// The list of the part: `r:id` stands for what it leads to.
+    var relations: [HealLink]?
+    /// `[2]` in a formula stands for another workbook.
+    var links: HealLinkNumbers?
+    /// False for a name: it is in use only if it stays.
+    var marksLinks = true
+
+    /// Texts that are formulas (ECMA-376 Part 1, 18.3, 18.5.1, 21.2; MS-XLSX 2.4 and 2.6; MS-ODRAWXML 2.24), and texts
+    /// people read. In any other one a number of a link counts both as it is written and by what it stands for.
+    private static let formulas: Set<String> = [
+        "f", "formula", "formula1", "formula2", "definedName", "calculatedColumnFormula", "totalsRowFormula", "fmla",
+        "FmlaMacro", "FmlaLink", "FmlaRange", "FmlaPict", "FmlaGroup", "FmlaTxbx",
+    ]
+    private static let words: Set<String> = ["t", "v", "text", "author", "oddHeader", "oddFooter"]
+    private static let formulaAttributes: Set<String> = [
+        "link", "macro", "textlink", "fmlaLink", "fmlaRange", "fmlaMacro", "fmlaPict", "fmlaGroup", "fmlaTxbx",
+    ]
+
+    /// A line of a `.rels` without its `Id`.
+    static func said(_ link: HealLink) -> [UInt8] {
+        var out: [UInt8] = []
+        append(link.type, to: &out)
+        append(link.part?.asciiLowercased ?? link.target ?? "", to: &out)
+        out.append(link.isOutside ? 1 : 0)
+        return out
+    }
+
+    private func said(_ attribute: ElementTree.Attribute) -> [UInt8]? {
+        let value = Array(attribute.value.utf8)
+        if let relations, attribute.uri.hasSuffix("/relationships") {
+            let own = relations.filter { $0.id == attribute.value }
+            // two lines with one `Id` can be read two ways; none at all is a fact
+            return own.count > 1 ? nil : own.first.map(Self.said) ?? [2] + value
+        }
+        guard let links, links.isShifted, HealLinkNumbers.mayHaveNumber(value) else { return value }
+        return Self.formulaAttributes.contains(attribute.local)
+            ? links.readAll(value) : value + [0] + links.readAll(value)
+    }
+
+    private func said(_ text: [UInt8], in element: String) -> [UInt8] {
+        guard let links, links.isShifted, !Self.words.contains(element), HealLinkNumbers.mayHaveNumber(text) else {
+            return text
+        }
+        return Self.formulas.contains(element)
+            ? links.read(text, marks: marksLinks).said : text + [0] + links.readAll(text)
+    }
 
     /// Never a part of what a sheet says: a number Excel gives to the object, the list of prefixes, and the depth of
     /// letters below the line.
@@ -379,7 +443,8 @@ struct HealCanonical: Sendable {
             out.append(2)
             Self.append(attribute.uri, to: &out)
             Self.append(attribute.local, to: &out)
-            Self.append(attribute.value, to: &out)
+            guard let value = said(attribute) else { return false }
+            Self.append(value, to: &out)
         }
         let children = tree.children(node)
         let pieces = tree.pieces(node)
@@ -389,7 +454,7 @@ struct HealCanonical: Sendable {
             // blanks around children say nothing
             if !text.isEmpty, children.isEmpty || !text.allSatisfy(XMLText.isBlank) {
                 out.append(3)
-                Self.append(text, to: &out)
+                Self.append(said(text, in: local), to: &out)
             }
             guard children.indices.contains(index) else { continue }
             let child = children[index]

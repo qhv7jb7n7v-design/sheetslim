@@ -84,7 +84,10 @@ public struct HealDifference: Codable, Sendable, Hashable {
         /// Another list of `xl/styles.xml`; `name` is the element.
         case styleSheet
         // the workbook and the package
-        case sheetList, externalLink
+        case sheetList
+        /// The link to another workbook: it went though something uses it, another one came, or other values are saved
+        /// of it. `name` is the target.
+        case externalLink
         /// `name` is the element.
         case workbookOther
         case partRemoved, partAdded, partChanged, contentType, relationship
@@ -143,6 +146,8 @@ public struct HealReport: Codable, Sendable, Hashable {
     public let recalculatedCharts: Int
     /// Built-in styles Excel itself put on the list or took off it; nothing is on them.
     public let builtInStyles: Int
+    /// Links to other workbooks Excel dropped with the last names that led there. The numbers in the formulas moved.
+    public let emptyLinks: Int
     public let unreadable: [BookUnreadablePart]
     public let unreadableCount: Int
 }

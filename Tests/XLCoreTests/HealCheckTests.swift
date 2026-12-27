@@ -166,7 +166,8 @@ import XLPackage
         Damage("sheet renamed", "sheetList", in: workbook, #"<sheet name="Настройки""#, #"<sheet name="Настройка""#),
         Damage("calculation", "workbookOther calcPr", in: workbook, "<calcPr ", #"<calcPr calcMode="manual" "#),
         Damage(
-            "reference to another workbook", "externalLink", in: workbook,
+            "reference to another workbook", "externalLink heal-source.xlsx", "formula I2:I200", "partChanged",
+            in: workbook,
             #"<externalReferences><externalReference r:id="rId3"/></externalReferences>"#, ""),
         // styles
         Damage(
@@ -181,11 +182,15 @@ import XLPackage
         Damage("part lost", "partRemoved") { $0.after["xl/theme/theme1.xml"] = nil },
         Damage("part added", "partAdded") { $0.after["xl/media/image1.bin"] = "?" },
         Damage(
-            "link target", "relationship", in: "xl/externalLinks/_rels/externalLink1.xml.rels", "heal-source.xlsx",
+            "link target", "externalLink heal-source.xlsx", "externalLink other.xlsx", "formula I2:I200",
+            in: "xl/externalLinks/_rels/externalLink1.xml.rels", "heal-source.xlsx",
             "other.xlsx"),
-        Damage("links lost", "relationship") { $0.after["xl/externalLinks/_rels/externalLink1.xml.rels"] = nil },
+        Damage("links lost", "externalLink heal-source.xlsx", "externalLink", "formula I2:I200") {
+            $0.after["xl/externalLinks/_rels/externalLink1.xml.rels"] = nil
+        },
         Damage(
-            "saved values of another workbook", "partChanged", in: "xl/externalLinks/externalLink1.xml", "<v>", "<v>1"),
+            "saved values of another workbook", "externalLink heal-source.xlsx",
+            in: "xl/externalLinks/externalLink1.xml", "<v>", "<v>1"),
         Damage("content type", "contentType", in: "[Content_Types].xml", "theme+xml", "themes+xml"),
     ]
 

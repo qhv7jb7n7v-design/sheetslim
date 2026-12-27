@@ -62,6 +62,8 @@ private final class HealRun {
     private var changedCharts: [PartName] = []
     private var recalculatedCharts = 0
     private var builtInStyles = 0
+    private var emptyLinks = 0
+    private var links = HealLinkChanges([], [])
     private var workbook: HealWorkbook?
 
     /// Sorted for the report; only so many are worth the memory.
@@ -109,7 +111,7 @@ private final class HealRun {
             outcome: outcome, removed: removed, kept: kept, keptItems: cut(keptItems), unknown: unknown,
             unknownItems: cut(unknownItems), differences: shown, differenceCount: differenceCount,
             recalculated: Array(recalculated.prefix(HealReport.listLimit)), recalculatedCount: recalculatedCount,
-            recalculatedCharts: recalculatedCharts, builtInStyles: builtInStyles,
+            recalculatedCharts: recalculatedCharts, builtInStyles: builtInStyles, emptyLinks: emptyLinks,
             unreadable: Array(unreadable.sorted().prefix(HealReport.listLimit)), unreadableCount: unreadable.count)
     }
 
@@ -123,7 +125,9 @@ private final class HealRun {
             return
         }
         let numbers = HealNumbers()
-        let (before, after) = (try HealWorkbook(old, numbers), try HealWorkbook(new, numbers))
+        links = HealLinkChanges(try old.readExternals(numbers), try new.readExternals(numbers))
+        let before = try HealWorkbook(old, numbers, links.old)
+        let after = try HealWorkbook(new, numbers, links.new)
         workbook = before
         let gone = compareWorkbooks(old, before, after)
         compareParts(old, new)
@@ -136,7 +140,8 @@ private final class HealRun {
             guard !Task.isCancelled else { return }
             guard let twin = new.name(of: part), new.role(of: twin) == .sheet else { continue }
             let pair = HealSheetPair(
-                old: (old, part, oldStyles, oldStrings), new: (new, twin, newStyles, newStrings), numbers: numbers)
+                old: (old, part, oldStyles, oldStrings, links.old),
+                new: (new, twin, newStyles, newStrings, links.new), numbers: numbers)
             do throws(HealFailure) {
                 used.formUnion(try compareSheets(pair))
             } catch {
@@ -151,6 +156,7 @@ private final class HealRun {
         }
         try explainChanges(old, before)
         let goneStyles = compareStyles(old, oldStyles, newStyles, used)
+        compareExternals(before, gone)
         guard !Task.isCancelled else { return }
         await findStyles(goneStyles, in: old)
         guard !Task.isCancelled else { return }
@@ -174,7 +180,6 @@ private final class HealRun {
     ) -> [HealWorkbook.Name] {
         let part = old.workbook
         if before.sheetList != after.sheetList { differs(.sheetList, part) }
-        if before.links != after.links { differs(.externalLink, part) }
         for name in Self.differing(before.others, after.others) { differs(.workbookOther, part, name: name) }
 
         let found = HealNameChanges(before, after)
@@ -204,6 +209,22 @@ private final class HealRun {
         unknown.names = wanted.count
         unknownItems.names = wanted.values.sorted { ($0.name, $0.sheet ?? "") < ($1.name, $1.sheet ?? "") }
         return found.removed
+    }
+
+    /// After everything else has been read: only then it is known what uses a link.
+    private func compareExternals(_ before: HealWorkbook, _ gone: [HealWorkbook.Name]) {
+        for link in links.added + links.changed { differs(.externalLink, link.part, name: link.target) }
+        let positions = Set(gone.map(\.position))
+        var used = links.old.used
+        for name in before.names where !positions.contains(name.position) { used.formUnion(name.links) }
+        let emptied = gone.reduce(into: Set<Int>()) { $0.formUnion($1.links) }
+        for (number, link) in links.gone.sorted(by: { $0.key < $1.key }) {
+            if emptied.contains(number), !used.contains(number) {
+                emptyLinks += 1
+            } else {
+                differs(.externalLink, link.part, name: link.target)
+            }
+        }
     }
 
     private static func differing(
@@ -363,20 +384,20 @@ private final class HealRun {
         for part in oldParts where part.relationshipsSource == nil && part != .contentTypes {
             if let twin = new.name(of: part) {
                 pairs.append((part, twin))
-            } else if old.role(of: part) != .passing {
+            } else if ![.passing, .link].contains(old.role(of: part)) {
                 differs(.partRemoved, part, sheet: workbook?.title(of: part))
             }
         }
         for part in new.package.index.parts
         where part.relationshipsSource == nil && part != .contentTypes && old.name(of: part) == nil
-            && new.role(of: part) != .passing
+            && ![.passing, .link].contains(new.role(of: part))
         {
             differs(.partAdded, part)
         }
         for (part, twin) in pairs {
             guard !Task.isCancelled else { return }
             let (role, other) = (old.role(of: part), new.role(of: twin))
-            if role == .passing, other == .passing { continue }
+            if role == other, role == .passing || role == .link { continue }
             if old.contentType(of: part) != new.contentType(of: twin) {
                 differs(.contentType, part, sheet: workbook?.title(of: part))
             }
@@ -386,7 +407,13 @@ private final class HealRun {
             }
             guard role == .other else { continue }
             do throws(HealFailure) {
-                if try old.digest(of: part) != new.digest(of: twin) { try compareChanged(part, old, twin, new) }
+                let (own, others) = (try old.digest(of: part), try new.digest(of: twin))
+                if links.old.isShifted, own.hasLinks || others.hasLinks {
+                    // the same letters may lead to another workbook, and others to the same one
+                    try compareLinked(part, old, twin, new)
+                } else if own.sum != others.sum {
+                    try compareChanged(part, old, twin, new)
+                }
             } catch {
                 fail(error)
             }
@@ -403,7 +430,7 @@ private final class HealRun {
         let isChart = root.local == "chartSpace" && Self.chartNamespaces.contains(root.uri)
         let isSheet = HealBook.mainNamespaces.contains(root.uri) && ["chartsheet", "dialogsheet"].contains(root.local)
         guard isChart || isSheet else { return differs(.partChanged, part, sheet: sheet) }
-        let canonical =
+        var canonical =
             isSheet
             ? HealSheetReader.view
             : HealCanonical(skipsElement: { uri, local in
@@ -411,12 +438,28 @@ private final class HealRun {
                     && ["numCache", "strCache", "multiLvlStrCache", "lvl"].contains(local)
             })
         func said(_ part: PartName, _ book: HealBook) throws(HealFailure) -> [UInt8] {
+            canonical.links = book.side == .source ? links.old : links.new
             let tree = try book.tree(of: part)
             guard let bytes = canonical.bytes(of: 0, in: tree) else { throw book.failure(part, .unclear) }
             return bytes
         }
         guard try said(part, old) == said(twin, new) else { return differs(.partChanged, part, sheet: sheet) }
         if isChart { changedCharts.append(part) }
+    }
+
+    private func compareLinked(
+        _ part: PartName, _ old: HealBook, _ twin: PartName, _ new: HealBook
+    ) throws(HealFailure) {
+        // not markup: nobody knows what `[1]` is there, and Excel does not write such bytes anew
+        guard try old.root(of: part) != nil else {
+            if try old.digest(of: part).sum != new.digest(of: twin).sum { differs(.partChanged, part) }
+            return
+        }
+        let trees = (try old.tree(of: part), try new.tree(of: twin))
+        guard let own = HealCanonical(links: links.old).bytes(of: 0, in: trees.0),
+            let others = HealCanonical(links: links.new).bytes(of: 0, in: trees.1)
+        else { throw old.failure(part, .unclear) }
+        if own != others { try compareChanged(part, old, twin, new) }
     }
 
     private static let chartNamespaces: Set<String> = [
@@ -427,7 +470,7 @@ private final class HealRun {
     /// The lists of parts in both workbooks; a list of a part that came or went is one difference with it.
     private func compareLinks(_ parts: [PartName], _ old: HealBook, _ new: HealBook) {
         for owner in [nil] + parts.map(Optional.some) {
-            if let owner, old.role(of: owner) == .passing { continue }
+            if let owner, [.passing, .link].contains(old.role(of: owner)) { continue }
             let rels = owner?.relationshipsPart ?? .rootRelationships
             func read(_ book: HealBook) throws(HealFailure) -> [HealLink: Int] {
                 guard let own = book.name(of: rels) else { return [:] }
@@ -435,9 +478,12 @@ private final class HealRun {
                 for link in try book.links(in: own, from: owner) {
                     if let part = link.part {
                         let roles = [old.role(of: part), new.role(of: part)].compactMap { $0 }
-                        if !roles.isEmpty, roles.allSatisfy({ $0 == .passing }) { continue }
+                        if !roles.isEmpty, roles.allSatisfy({ $0 == .passing || $0 == .link }) { continue }
                     }
-                    links[link, default: 0] += 1
+                    // `workbook.xml` has been read by what its numbers lead to
+                    // and nothing names a line of the list of the package
+                    let isNamed = owner.map { book.role(of: $0) != .workbook } ?? false
+                    links[isNamed ? link : link.withoutID, default: 0] += 1
                 }
                 return links
             }
@@ -715,7 +761,10 @@ private final class HealRun {
 
 /// One sheet in both exports.
 private struct HealSheetPair {
-    typealias Side = (book: HealBook, part: PartName, styles: HealStyles, strings: [HealDigest])
+    typealias Side = (
+        book: HealBook, part: PartName, styles: HealStyles, strings: [HealDigest],
+        links: HealLinkNumbers
+    )
     enum Which { case old, new }
 
     let old, new: Side
@@ -723,7 +772,8 @@ private struct HealSheetPair {
 
     func read(_ which: Which, _ job: HealSheetReader.Job) throws(HealFailure) -> HealSheetForm {
         let side = which == .old ? old : new
-        let reader = HealSheetReader(job, styles: side.styles, strings: side.strings, numbers: numbers)
+        let reader = HealSheetReader(
+            job, styles: side.styles, strings: side.strings, numbers: numbers, links: side.links)
         let source = try side.book.open(side.part)
         do throws(PartReadError) {
             try reader.read(source, limits: side.book.limits)

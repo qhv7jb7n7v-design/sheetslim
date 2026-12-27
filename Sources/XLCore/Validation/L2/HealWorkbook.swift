@@ -18,6 +18,8 @@ struct HealWorkbook {
         let key: String
         let content: UInt32
         let body: String
+        /// The other workbooks it leads to, as `HealLinkNumbers` counts them.
+        let links: Set<Int>
         /// Among all names, as `RemovedNameKinds` counts them.
         let position: Int
         /// The way Excel keeps the areas for the printer and the like.
@@ -27,13 +29,12 @@ struct HealWorkbook {
     private(set) var sheets: [Sheet] = []
     private(set) var names: [Name] = []
     private(set) var sheetList: UInt32 = 0
-    private(set) var links: UInt32 = 0
     private(set) var others: [(name: String, content: UInt32)] = []
 
-    init(_ book: HealBook, _ numbers: HealNumbers) throws(HealFailure) {
+    init(_ book: HealBook, _ numbers: HealNumbers, _ links: HealLinkNumbers) throws(HealFailure) {
         let tree = try book.tree(of: book.workbook)
         guard let root = tree.tops.first, HealBook.mainNamespaces.contains(tree.uri(root) ?? ""),
-            tree.local(root) == "workbook", read(tree, root, book.workbookLinks, numbers)
+            tree.local(root) == "workbook", read(tree, root, book.workbookLinks, numbers, links)
         else { throw book.failure(book.workbook, .unclear) }
     }
 
@@ -43,7 +44,8 @@ struct HealWorkbook {
     ]
 
     private mutating func read(
-        _ tree: ElementTree, _ root: Int, _ links: [HealLink], _ numbers: HealNumbers
+        _ tree: ElementTree, _ root: Int, _ relations: [HealLink], _ numbers: HealNumbers,
+        _ links: HealLinkNumbers
     ) -> Bool {
         var seen: Set<String> = []
         let children = tree.children(root)
@@ -53,7 +55,7 @@ struct HealWorkbook {
                     let title = attributes.first(where: { $0.local == "name" && $0.uri.isEmpty })?.value
                 else { return false }
                 let id = attributes.first { $0.local == "id" && Self.relationships.contains($0.uri) }?.value
-                let targets = links.filter { $0.id != nil && $0.id == id }
+                let targets = relations.filter { $0.id != nil && $0.id == id }
                 sheets.append(Sheet(title: title, part: targets.count == 1 ? targets[0].part : nil))
             }
         }
@@ -61,7 +63,9 @@ struct HealWorkbook {
             let name = tree.local(node)
             guard isMain(node, tree) else {
                 if Self.isPassing(node, tree) { continue }
-                guard let bytes = HealCanonical().bytes(of: node, in: tree) else { return false }
+                guard let bytes = HealCanonical(relations: relations, links: links).bytes(of: node, in: tree) else {
+                    return false
+                }
                 others.append((name, numbers.number(of: bytes)))
                 continue
             }
@@ -69,17 +73,19 @@ struct HealWorkbook {
                 return false
             }
             if name == "definedNames" {
-                guard readNames(tree, node, numbers) else { return false }
+                guard readNames(tree, node, numbers, links) else { return false }
                 continue
             }
+            // compared by what they lead to (`HealLinkChanges`)
+            if name == "externalReferences" { continue }
             // which sheet is shown and where the window stands is up to the person
-            let view = HealCanonical(skipsAttribute: { element, uri, local in
-                element == "workbookView" && uri.isEmpty && Self.viewAttributes.contains(local)
-            })
+            let view = HealCanonical(
+                skipsAttribute: { element, uri, local in
+                    element == "workbookView" && uri.isEmpty && Self.viewAttributes.contains(local)
+                }, relations: relations, links: links)
             guard let bytes = view.bytes(of: node, in: tree) else { return false }
             switch name {
             case "sheets": sheetList = numbers.number(of: bytes)
-            case "externalReferences": self.links = numbers.number(of: bytes)
             default: others.append((name, numbers.number(of: bytes)))
             }
         }
@@ -108,14 +114,18 @@ struct HealWorkbook {
         }
     }
 
-    private mutating func readNames(_ tree: ElementTree, _ list: Int, _ numbers: HealNumbers) -> Bool {
-        let canonical = HealCanonical(skipsAttribute: { _, uri, local in
-            uri.isEmpty && (local == "name" || local == "localSheetId")
-        })
+    private mutating func readNames(
+        _ tree: ElementTree, _ list: Int, _ numbers: HealNumbers, _ links: HealLinkNumbers
+    ) -> Bool {
+        let canonical = HealCanonical(
+            skipsAttribute: { _, uri, local in
+                uri.isEmpty && (local == "name" || local == "localSheetId")
+            }, links: links, marksLinks: false)
         for (position, node) in tree.children(list).enumerated() {
             guard tree.local(node) == "definedName", let written = tree.attribute(node, "name"),
                 let bytes = canonical.bytes(of: node, in: tree), let body = tree.text(node)
             else { return false }
+            let leads = links.isShifted ? links.read(Array(body.utf8), marks: false).links : []
             var scope: Int?
             if let number = tree.attribute(node, "localSheetId") {
                 guard let index = Int(number), sheets.indices.contains(index) else { return false }
@@ -128,7 +138,7 @@ struct HealWorkbook {
                 Name(
                     name: name, spellings: spellings, sheet: sheet, scope: scope,
                     key: Self.key(name, sheet), content: numbers.number(of: bytes + Array(name.utf8)), body: body,
-                    position: position))
+                    links: leads, position: position))
         }
         return true
     }
