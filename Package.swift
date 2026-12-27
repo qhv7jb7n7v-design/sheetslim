@@ -9,6 +9,13 @@ var products: [Product] = [
     .executable(name: "xlopt", targets: ["xlopt"]),
 ]
 
+// Tests that compare with the inflate and the XML of the Foundation of macOS, on purpose: not the code under test.
+#if os(macOS)
+    let macOSOnlyTests: [String] = []
+#else
+    let macOSOnlyTests = ["RangeMutationTests.swift", "RepairBytesTests.swift"]
+#endif
+
 var targets: [Target] = [
     .systemLibrary(name: "CXML", pkgConfig: "libxml-2.0", providers: [.apt(["libxml2-dev"])]),
     .systemLibrary(name: "CZlib", pkgConfig: "zlib", providers: [.apt(["zlib1g-dev"])]),
@@ -41,7 +48,8 @@ var targets: [Target] = [
         dependencies: ["XLCore", "XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
     .testTarget(
         name: "XLModulesTests",
-        dependencies: ["XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
+        dependencies: ["XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")],
+        exclude: macOSOnlyTests),
     // design 1.6, 6: public API only, run in release with XLOPT_BENCH_FILE
     .testTarget(name: "XLModulesBenchmarks", dependencies: ["XLModules"]),
     .testTarget(
