@@ -141,7 +141,7 @@ private func laughs(_ body: String) -> String {
         let xml = Array(("<a><b></a>" + String(repeating: " ", count: 200_000)).utf8)
         let package = try package(ZipBuilder([ZipBuilder.Entry("a.xml", xml, method: 8)]))
         let stream = try package.prefix(PartName(rawValue: "/a.xml"), upTo: 1_024)
-        do {
+        do throws(any Error) {
             _ = try parse(stream)
             Issue.record("expected an XML error")
         } catch PartReadError.xml(let line, let column, _) {
@@ -159,7 +159,7 @@ private func laughs(_ body: String) -> String {
         var entry = ZipBuilder.Entry("a.xml", xml, method: 8)
         entry.crc = 1  // not reached: the error of the XML stands
         let stream = try package(ZipBuilder([entry]), limits: limits).stream(PartName(rawValue: "/a.xml"))
-        do {
+        do throws(any Error) {
             _ = try parse(stream)
             Issue.record("expected an XML error")
         } catch PartReadError.xml {

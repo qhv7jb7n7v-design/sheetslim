@@ -279,7 +279,7 @@ private enum StyleReference {
             let source = try await RangeSource(url, optimizers: [NamedStyleOptimizer()])
             guard source.opportunities.contains(where: { $0.id == operation }) else { return false }
             return try await inTemporaryFolder { folder in
-                do {
+                do throws(any Error) {
                     let report = try await source.write([operation], to: folder.appending(path: "copy.xlsx"))
                     return report.l2?.passed == true
                 } catch ExecutionError.semanticsChanged {

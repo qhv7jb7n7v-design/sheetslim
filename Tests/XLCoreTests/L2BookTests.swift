@@ -138,7 +138,7 @@ private struct Subject {
         defer { try? FileManager.default.removeItem(at: folder) }
         let target = folder.appending(path: "copy.\(url.pathExtension)")
         defer { #expect((try? Data(contentsOf: url)) == before) }
-        do {
+        do throws(any Error) {
             let report = try await Executor.execute(
                 ExecutionRequest(
                     plan: plan, granted: Set(WriteConfirmation.allCases),
