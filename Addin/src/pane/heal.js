@@ -25,8 +25,14 @@ const REFUSALS = 20; // in a row: Excel refuses all of them
 /** The workbooks being cleaned up now. Two clean-ups at once would work through the same lists twice. */
 const working = new WeakSet();
 
+const CELL_EDITING = 'InvalidOperationInCellEditMode';
+
 /** One item of a list, whatever else is written in it. */
 const keyOf = (task) => (typeof task === 'string' ? task : JSON.stringify([task.sheet ?? null, task.name, task.first, task.last]));
+
+const overlap = (a, b) => a.sheet === b.sheet && a.first <= b.last && b.first <= a.last;
+
+class CompareError extends Error { code = 'notCompared'; }
 
 /** Ends the clean-up before anything was touched. */
 class Refusal extends Error {
@@ -46,7 +52,9 @@ class Refusal extends Error {
  */
 
 /**
- * Cleans up the open workbook. Never throws because of Excel, the core or the workbook: the result says what happened.
+ * Cleans up the open workbook. It waits for the answer of `onCopy` as long as the person does, until "Stop": a screen
+ * that is taken away without an answer keeps this workbook `busy`. An Excel that is silent for `silenceMs` is asked for
+ * nothing more, and the result says what is known. Never throws because of Excel, the core or the workbook: the result says what happened.
  *
  * @param {object} options
  * @param {Lines} options.tasks what the person ticked
@@ -62,7 +70,7 @@ class Refusal extends Error {
  * @param {AbortSignal} [options.signal] "Stop": the step already started is finished, the next one does not start
  * @param {object} [options.office]
  * @param {object} [options.excel]
- * @param {number} [options.silenceMs] how long one answer of Excel may take while the workbook is changed
+ * @param {number} [options.silenceMs] how long Excel may be silent, once for the whole clean-up; a minute
  * @param {typeof readBook} [options.read]
  * @returns {Promise<HealResult>}
  *
@@ -85,7 +93,9 @@ class Refusal extends Error {
  * @property {{names: number, styles: number, rows: number}} removed counted by the core, without its answer by the pane
  * @property {Tasks} kept ticked and still there
  * @property {Tasks} unknown touched, and nobody can tell; empty unless `unchecked`
- * @property {boolean} canUndo one step of undo may be promised for all that is gone
+ * @property {boolean} canUndo one step of undo may be promised for all that is gone: Excel took the whole group without an
+ *   error, and nobody was heard editing since
+ * @property {boolean} hasOtherEdits somebody was heard editing after the first change: an undo takes that back too
  * @property {boolean} areStylesTouched
  * @property {boolean} isEdited every difference lies where someone edited cells meanwhile
  * @property {object | null} check the last `CheckReport`
@@ -103,7 +113,7 @@ export async function heal(options) {
   try {
     return await healing.run();
   } finally {
-    await healing.end();
+    void healing.end(); // the result does not wait for it
     working.delete(excel);
   }
 }
@@ -126,8 +136,8 @@ const isClean = ({ result }) => ['asPlanned', 'recalculated', 'partlyDone'].incl
 function resultOf(more, tasks) {
   return {
     outcome: 'refused', reason: null, detail: null, removed: { names: 0, styles: 0, rows: 0 }, kept: tasks, unknown: noTasks(),
-    canUndo: false, areStylesTouched: false, isEdited: false, check: null, report: null, before: null, size: { before: null, after: null },
-    gate: null, error: null, ...more,
+    canUndo: false, hasOtherEdits: false, areStylesTouched: false, isEdited: false, check: null, report: null, before: null,
+    size: { before: null, after: null }, gate: null, error: null, ...more,
   };
 }
 
@@ -144,18 +154,29 @@ class Healing {
   #ledger = { names: new Map(), styles: new Map(), rows: new Map() }; // task → 'gone' | 'left' | 'unknown'
   #areStylesTouched = false;
   #isUndoWhole = true;
+  #isRefused = false; // Excel did not give away an item
+  #isSilent = false;
   #error = null;
 
   constructor(options) {
     this.#o = { office: globalThis.Office, read: readBook, listOf: linesOf, onStage: () => {}, ...options };
     this.#lines = structuredClone(options.tasks);
     this.#tasks = allOf(this.#lines);
-    this.#how = options.silenceMs ? { silenceMs: options.silenceMs } : {};
+    this.#how = { silenceMs: options.silenceMs ?? 60_000 };
   }
 
   get #isStopped() { return this.#o.signal?.aborted === true; }
 
-  async end() { await this.#edits.stop(this.#o.excel, this.#how); }
+  end() { return this.#edits.stop(this.#o.excel); }
+
+  /** After one silence nothing more is asked: a result in a minute is worth more than a better one in half an hour. */
+  async #inExcel(body, more = {}) {
+    if (this.#isSilent) throw new ExcelError('silent');
+    try { return await inExcel(this.#o.excel, { ...this.#how, ...more }, body); } catch (error) {
+      this.#isSilent ||= error.code === 'silent';
+      throw error;
+    }
+  }
 
   async run() {
     let stopped = null;
@@ -171,7 +192,8 @@ class Healing {
     if (this.#error) {
       await this.#settle();
       // Excel took nothing: a cell was being edited, or it refused every item
-      if (this.#areAllLeft) return this.#refused(new Refusal(this.#error.code === 'InvalidOperationInCellEditMode' ? 'busy' : 'failed', this.#error.code));
+      const { code } = this.#error;
+      if (this.#areAllLeft) return this.#refused(new Refusal([CELL_EDITING, 'silent'].includes(code) ? 'busy' : 'failed', code));
     }
     return this.#goOn(stopped);
   }
@@ -196,7 +218,7 @@ class Healing {
       if (hasChanged || (advice.needsScreen && !isAsked) || (isLive(state.lists) && !knowsLive)) {
         // "Save again?" without another reason: the file on the disk was good enough and is not any more
         const question = { blob: state.blob, hasChanged, advice: advice.needsScreen ? advice : copyAdvice({ ...state.lists.gate, isDirty: true }) };
-        const answer = await this.#o.onCopy(question);
+        const answer = await this.#ask(question);
         if (answer !== 'copied' && answer !== 'without') throw new Refusal('cancelled');
         isAsked = true;
         knowsLive ||= isLive(state.lists);
@@ -211,6 +233,17 @@ class Healing {
       misses += 1;
       if (misses > REREADS) throw new Refusal('editing', miss);
     }
+  }
+
+  /** "Stop" is an answer too, whether the screen gives one or not. */
+  async #ask(question) {
+    const { signal, onCopy } = this.#o;
+    if (!signal) return onCopy(question);
+    let stop;
+    const stopped = new Promise((done) => { stop = () => done('cancel'); });
+    signal.addEventListener('abort', stop);
+    if (signal.aborted) stop();
+    try { return await Promise.race([onCopy(question), stopped]); } finally { signal.removeEventListener('abort', stop); }
   }
 
   /** A comparison that cannot be made does not vouch for the copy. */
@@ -242,7 +275,7 @@ class Healing {
       const now = reason === 'changed' ? { report: this.#now.report, before: this.#now.blob, size: { before: this.#now.size, after: null } } : {};
       return resultOf({ ...more, ...now, reason, detail, error: this.#error }, this.#tasks);
     }
-    const isBusy = error instanceof ExcelError;
+    const isBusy = error instanceof ExcelError || (error?.name === 'BookReadError' && ['excel', 'silent'].includes(error.code));
     return resultOf({ ...more, reason: isBusy ? 'busy' : 'failed', error: this.#errorOf('before', error) }, this.#tasks);
   }
 
@@ -250,14 +283,17 @@ class Healing {
 
   /** Lists, export and the opinion of the core, lists again. */
   async #take(rows, signal, stage) {
-    const lists = () => inExcel(this.#o.excel, this.#how, (context, sync) => takeLists(context, sync, rows));
+    const lists = () => this.#inExcel((context, sync) => takeLists(context, sync, rows));
     this.#say(stage);
     const mark = this.#edits.mark;
     const first = await lists();
     if (first.isReadOnly && this.#areAllLeft) throw new Refusal('readOnly');
+    this.#edits.expectNothing();
     const { report, read } = await this.#o.client.examine({
       extension: this.#o.extension, language: this.#o.language, signal,
-      book: (onChunk, stopped) => this.#o.read({ office: this.#o.office, limit: BOOK_LIMITS.heal, keep: true, onChunk, signal: stopped }),
+      book: (onChunk, stopped) => this.#o.read({
+        office: this.#o.office, limit: BOOK_LIMITS.heal, keep: true, onChunk, signal: stopped, ...this.#how,
+      }),
     });
     const second = await lists();
     const change = whatChanged(first, second);
@@ -279,7 +315,7 @@ class Healing {
     let miss = null;
     let hasBegun = false;
     try {
-      await inExcel(this.#o.excel, { ...this.#how, oneUndo: this.#support.hasOneUndo }, async (context, sync) => {
+      await this.#inExcel(async (context, sync) => {
         const lists = await takeLists(context, sync, this.#tasks.rows);
         miss = this.#missOf(state, lists);
         if (miss !== null) return;
@@ -289,14 +325,14 @@ class Healing {
         if (names.length > 0) await this.#removeNames(context, sync, state.lists, names.filter(free));
         if (this.#error || rows.length === 0) return;
         if (this.#isStopped) miss = 'person';
-        else await this.#clearRows(context, sync, lists, rows.filter(free));
-      });
+        else await this.#clearRows(context, sync, lists, rows.filter(free), state.mark);
+      }, { oneUndo: this.#support.hasOneUndo });
     } catch (error) {
       if (!hasBegun) throw error;
       this.#isUndoWhole = false;
       this.#error ??= this.#errorOf('names', error);
     }
-    return miss;
+    return miss ?? this.#missedStart();
   }
 
   /** @returns {Promise<string | null>} why none was deleted */
@@ -304,8 +340,9 @@ class Healing {
     let miss = null;
     let hasBegun = false;
     try {
-      await inExcel(this.#o.excel, this.#how, async (context, sync) => {
-        const lists = await takeLists(context, sync, this.#areAllLeft ? this.#tasks.rows : []);
+      await this.#inExcel(async (context, sync) => {
+        // the rows too: an undo brings their format back, and Excel may not tell of it
+        const lists = await takeLists(context, sync, this.#tasks.rows);
         miss = this.#missOf(state, lists);
         if (miss !== null) return;
         hasBegun = true;
@@ -325,19 +362,20 @@ class Healing {
       if (!hasBegun) throw error;
       this.#error ??= this.#errorOf('styles', error);
     }
-    // edited between the lists and the first of them: nothing has gone yet
-    if (miss === null && !this.#areStylesTouched && this.#error?.code === 'edited') {
-      this.#error = null;
-      return 'changed';
-    }
-    return miss;
+    return miss ?? (this.#areStylesTouched ? null : this.#missedStart());
+  }
+
+  /** Edited between the lists and the first change of all: nothing of the step has gone yet, so it can begin anew. */
+  #missedStart() {
+    if (this.#error?.code !== 'edited' || (this.#error.step !== 'styles' && !this.#areAllLeft)) return null;
+    this.#error = null;
+    return 'changed';
   }
 
   /** The last look, in the same `Excel.run` as the change. */
   #missOf(state, lists) {
     if (this.#isStopped) return 'person';
-    if (lists.isReadOnly) return 'readOnly';
-    if (lists.isLocked) return 'protected';
+    // `state` is never of a protected or read-only workbook, so either of them is a change
     return whatChanged(state.lists, lists) ?? (this.#edits.since(state.mark) ? 'changed' : null);
   }
 
@@ -348,18 +386,23 @@ class Healing {
         const { workbook } = context;
         const all = task.sheet === undefined || task.sheet === null ? workbook.names : workbook.worksheets.getItem(task.sheet).names;
         const item = all.getItemOrNullObject(task.name);
-        item.load('name,formula,visible');
-        const isSame = () => item.name === task.name && item.visible === !task.isHidden && nameLook(item) === knownName(known, task);
+        item.load('name,formula,visible,scope');
+        // a name of the active sheet may answer to the same word (as `Workbook.Names` does in VBA)
+        const scope = all === workbook.names ? 'Workbook' : 'Worksheet';
+        const isSame = () => item.name === task.name && item.scope === scope && item.visible === !task.isHidden
+          && nameLook(item) === knownName(known, task);
         return { change: () => item.delete(), read: () => (item.isNullObject ? 'gone' : isSame()) };
       },
     });
   }
 
-  #clearRows(context, sync, lists, rows) {
+  #clearRows(context, sync, lists, rows, mark) {
     // the look is that of the whole ticked range; a part of it is judged by its emptiness
     const looks = new Map(this.#tasks.rows.map((task, index) => [keyOf(task), lists.rows[index].look]));
     return this.#remove({
       step: 'rows', items: rows, sync, batch: ROW_BATCH, ledger: this.#ledger.rows,
+      // a row put in above moves all the numbers
+      mayGoOn: () => !this.#edits.since(mark),
       ask: (task) => {
         const asked = askRows(context, task);
         return {
@@ -412,6 +455,7 @@ class Healing {
           mark(ready, 'gone');
           refusals = 0;
         } catch (error) {
+          this.#isUndoWhole = false; // what an undo takes back after an error in its group is not known
           if (error.isHopeless) throw error;
           const again = askAll(ready.map(([item]) => item));
           await sync();
@@ -428,6 +472,7 @@ class Healing {
             } catch (refusal) {
               if (refusal.isHopeless) throw refusal;
               mark([one], 'left');
+              this.#isRefused = true;
               refusals += 1;
               if (refusals > REFUSALS) throw refusal;
             }
@@ -439,6 +484,7 @@ class Healing {
         this.#say(step, done, items.length);
       }
     } catch (error) {
+      if (error.code !== 'edited') this.#isUndoWhole = false;
       this.#error ??= this.#errorOf(step, error);
     }
   }
@@ -453,9 +499,14 @@ class Healing {
       const state = await this.#look('check', first);
       if (state === null) return this.#result('unchecked');
       if (!isClean(this.#check)) return this.#different();
-      if (this.#error) return this.#result('partly', 'error');
+      if (this.#isBack) return this.#result('stopped', 'undone');
+      if (this.#error) return this.#finished();
       if (stopped === 'person' || (this.#tasks.styles.length > 0 && this.#isStopped)) return this.#result('stopped', 'person');
-      if (this.#tasks.styles.length === 0) return this.#finished();
+      if (this.#tasks.styles.length === 0) {
+        // undone while the export was read: the comparison speaks of a workbook that is no more
+        if (state.change === 'changed' && misses < REREADS) continue;
+        return this.#finished();
+      }
       if (state.lists.isReadOnly) return this.#result('stopped', 'readOnly');
       if (state.lists.isLocked) return this.#result('stopped', 'protected');
       // the person agreed to something else: this workbook was their own when they did
@@ -483,19 +534,21 @@ class Healing {
   async #last() {
     const state = await this.#look('last', this.#tasks);
     if (state === null) return this.#result('unchecked');
-    return isClean(this.#check) ? this.#finished() : this.#different();
+    if (!isClean(this.#check)) return this.#different();
+    return this.#isBack ? this.#result('stopped', 'undoneLate') : this.#finished();
   }
 
   /** Reads the workbook and compares it with the one before. null: it could not be done. */
   async #look(stage, tasks) {
     await this.#settle();
     try {
-      const state = await this.#take([], undefined, stage);
+      const state = await this.#take(this.#tasks.rows, undefined, stage);
       // the comparison would be with a stranger
       if (state.lists.book !== this.#before.lists.book) throw new ExcelError('otherBook');
       const { report } = await this.#compare(this.#before, state, tasks, undefined);
+      if (report.result === 'failed') throw new CompareError(); // its counts mean nothing
       this.#check = report;
-      return report.result === 'failed' ? null : state;
+      return state;
     } catch (error) {
       this.#check = null;
       this.#error ??= this.#errorOf(stage, error);
@@ -506,9 +559,9 @@ class Healing {
   /** Names and styles nobody could account for: Excel is asked whether they are there. Rows only the core can tell. */
   async #settle() {
     const open = (kind) => [...this.#ledger[kind]].filter(([, status]) => status === 'unknown').map(([task]) => task);
-    if (open('names').length + open('styles').length === 0 || this.#error?.code === 'silent') return;
+    if (open('names').length + open('styles').length === 0) return;
     try {
-      const lists = await inExcel(this.#o.excel, this.#how, (context, sync) => takeLists(context, sync));
+      const lists = await this.#inExcel((context, sync) => takeLists(context, sync));
       if (lists.book !== this.#before.lists.book) return;
       for (const task of open('names')) this.#ledger.names.set(task, knownName(lists, task) === undefined ? 'gone' : 'left');
       for (const name of open('styles')) this.#ledger.styles.set(name, lists.styles.has(name) ? 'left' : 'gone');
@@ -523,16 +576,31 @@ class Healing {
     return Object.values(this.#ledger).reduce((sum, items) => sum + [...items.values()].filter((is) => is === status).length, 0);
   }
 
+  /**
+   * The core does not confirm that everything the pane removed is gone. Excel took the request, so somebody has put it
+   * back: the person has changed their mind, and nothing that cannot be undone may follow. An undo may also take back only
+   * a part, or not be in the short list of the core: then its counts tell.
+   */
+  get #isBack() {
+    const { removed, notRemoved } = this.#check;
+    const gone = (kind) => [...this.#ledger[kind]].filter(([, status]) => status === 'gone').map(([task]) => task);
+    const [names, styles, rows] = ['names', 'styles', 'rows'].map(gone);
+    const isThere = (kind) => (task) => notRemoved[kind].some((other) => keyOf(other) === keyOf(task));
+    return names.length > removed.names || names.some(isThere('names')) || (rows.length > 0 && removed.rows === 0)
+      || rows.some((task) => notRemoved.rows.some((other) => overlap(task, other)))
+      || (this.#areStylesTouched && (styles.length > removed.styles || styles.some(isThere('styles'))));
+  }
+
   #finished() {
     const { names, styles, rows } = this.#kept();
-    if (this.#error?.code === 'edited') return this.#result('stopped', 'editing');
+    if (this.#error?.code === 'edited') return this.#result('stopped', this.#areStylesTouched ? 'editingLate' : 'editing');
     if (this.#error) return this.#result('partly', 'error');
-    return names.length + styles.length + rows.length > 0 ? this.#result('partly', 'refused') : this.#result('done');
+    return names.length + styles.length + rows.length > 0 ? this.#result('partly', this.#isRefused ? 'refused' : 'changed') : this.#result('done');
   }
 
   #different() {
     const { differences, moreDifferences } = this.#check;
-    const isEdited = moreDifferences === 0 && this.#edits.explain(differences, this.#now.lists.sheets);
+    const isEdited = moreDifferences === 0 && this.#edits.explain(differences, this.#now.lists.sheets, this.#before.mark);
     return { ...this.#result('different', this.#areStylesTouched ? 'late' : 'early'), isEdited };
   }
 
@@ -551,11 +619,13 @@ class Healing {
     const of = (kind, status) => [...this.#ledger[kind]].filter(([, is]) => is === status).map(([task]) => task);
     const all = (status) => ({ names: of('names', status), styles: of('styles', status), rows: of('rows', status) });
     const removed = this.#check ? { ...this.#check.removed } : countOf(all('gone'));
-    const hasRemoved = removed.names + removed.rows > 0;
+    const hasGone = of('names', 'gone').length + of('rows', 'gone').length > 0;
+    const hasOtherEdits = this.#edits.since(this.#before.mark, true);
     return resultOf({
       outcome, detail, removed,
       unknown: this.#check ? noTasks() : all('unknown'),
-      canUndo: hasRemoved && this.#support.hasOneUndo && this.#isUndoWhole && !this.#areStylesTouched,
+      canUndo: hasGone && detail !== 'undone' && this.#support.hasOneUndo && this.#isUndoWhole && !this.#areStylesTouched && !hasOtherEdits,
+      hasOtherEdits,
       areStylesTouched: this.#areStylesTouched,
       check: this.#check, report: outcome === 'unchecked' ? null : this.#now.report,
       before: this.#before.blob, size: { before: this.#before.size, after: outcome === 'unchecked' ? null : this.#now.size },

@@ -3,7 +3,7 @@
 // Excel lets a pane delete names and styles of a protected workbook and tells of few edits (probe A1). So protection is
 // kept here, and "nothing has changed" means that two lists taken from Excel are equal, never that no event came.
 
-const SILENCE_MS = 120_000;
+const SILENCE_MS = 60_000;
 /** Excel said nothing for so long, or does not take requests now: trying item by item would not help. */
 const HOPELESS = new Set(['silent', 'InvalidOperationInCellEditMode', 'ActivityLimitReached', 'RequestAborted', 'SessionNotFound']);
 
@@ -77,15 +77,21 @@ export function askRows(context, { sheet, first, last }) {
   const range = context.workbook.worksheets.getItem(sheet).getRange(`${first}:${last}`);
   const constants = range.getSpecialCellsOrNullObject('Constants');
   const formulas = range.getSpecialCellsOrNullObject('Formulas');
-  range.load('rowHidden');
-  range.format.load('rowHeight');
-  range.format.fill.load('color');
+  const { format } = range;
+  range.load('rowHidden,style');
+  format.load('rowHeight');
+  format.fill.load('color');
+  format.font.load('name,size,bold,italic,underline,color');
+  format.borders.load('items/style');
   return {
     range,
-    /** After `sync`. `look` is compared only with an earlier `look` of the same rows. */
+    /** After `sync`. `look` is compared only with an earlier `look` of the same rows. Number formats are not in it. */
     read: () => ({
       isEmpty: constants.isNullObject === true && formulas.isNullObject === true,
-      look: JSON.stringify([range.rowHidden, range.format.rowHeight, range.format.fill.color]),
+      look: JSON.stringify([
+        range.rowHidden, range.style, format.rowHeight, format.fill.color,
+        ...['name', 'size', 'bold', 'italic', 'underline', 'color'].map((key) => format.font[key]), ...format.borders.items.map(({ style }) => style),
+      ]),
     }),
   };
 }
@@ -158,7 +164,7 @@ export function whatChanged(before, now) {
   const locks = (lists) => [...lists.sheets].filter(([, sheet]) => sheet.isLocked).map(([title]) => title).sort().join('\n');
   if (locks(before) !== locks(now)) return 'protected';
   if (isLive(now) && !isLive(before)) return 'live';
-  const isSame = sameMaps(before.sheets, now.sheets, JSON.stringify) && sameMaps(before.names, now.names, String)
+  const isSame = JSON.stringify([...before.sheets]) === JSON.stringify([...now.sheets]) && sameMaps(before.names, now.names, String)
     && sameMaps(before.styles, now.styles, String) && JSON.stringify(before.rows) === JSON.stringify(now.rows);
   return isSame ? null : 'changed';
 }
@@ -216,6 +222,8 @@ export function inBoth(ticked, listed) {
 
 // MARK: edits Excel tells of
 
+const LAST_COLUMN = 16_384;
+const STOP_MS = 5_000;
 const EVENTS = ['onChanged', 'onFormatChanged', 'onAdded', 'onDeleted', 'onNameChanged', 'onVisibilityChanged'];
 
 /** `B5`, `C2:D9`, `5:9`, `C:D`, several with commas → rectangles; null: not understood. */
@@ -228,7 +236,7 @@ export function areasOf(address) {
     if (match === null || !(match[1] || match[2])) return null;
     const [, left, top, right = left, bottom = top] = match;
     areas.push({
-      left: left ? column(left) : 1, right: right ? column(right) : 16_384,
+      left: left ? column(left) : 1, right: right ? column(right) : LAST_COLUMN,
       top: top ? Number(top) : 1, bottom: bottom ? Number(bottom) : 1_048_576,
     });
   }
@@ -239,59 +247,73 @@ const holds = (outer, inner) => outer.left <= inner.left && outer.right >= inner
 /** Listens to edits. An event only makes the pane read once more; that none came means nothing. */
 export class Edits {
   #heard = [];
-  #handlers = [];
-  #own = []; // rows the pane itself has cleared: Excel tells of them without saying who did it
+  #batches = new Map(); // context → its handlers
+  #own = []; // rows the pane itself has cleared: Excel tells of their format without saying who did it
+  #isOver = false;
 
-  /** @param {object} excel @param {object} how as `inExcel` takes it */
+  /** @param {object} excel @param {object} how as `inExcel` takes it @returns {Promise<void>} rejects when Excel is silent */
   async start(excel, how) {
-    for (const name of EVENTS) {
-      try {
-        await inExcel(excel, how, async (context, sync) => {
-          const handler = context.workbook.worksheets[name].add(async (event) => { this.#hear(event); });
-          this.#handlers.push(handler); // before `sync`: after an error it may be there all the same
-          await sync();
-        });
-      } catch { /* this Excel does not tell of it */ }
+    const listen = (names) => inExcel(excel, how, async (context, sync) => {
+      // kept before `sync`: after an error they may be there all the same
+      const handlers = names.map((name) => context.workbook.worksheets[name].add(async (event) => { this.#hear(event); }));
+      this.#batches.set(context, handlers);
+      await sync();
+    });
+    try { await listen(EVENTS); } catch (error) {
+      if (error.isHopeless) throw error;
+      for (const name of EVENTS) {
+        try { await listen([name]); } catch (one) { if (one.isHopeless) throw one; /* else this Excel does not tell of it */ }
+      }
     }
   }
 
-  async stop(excel, how) {
-    for (const handler of this.#handlers.splice(0)) {
+  /** Nobody has to wait for it: from the call on nothing is heard. */
+  async stop(excel) {
+    this.#isOver = true;
+    for (const [context, handlers] of this.#batches) {
       try {
-        await inExcel({ run: (body) => excel.run(handler.context, body) }, how, async (context, sync) => {
-          handler.remove();
+        await inExcel({ run: (body) => excel.run(context, body) }, { silenceMs: STOP_MS }, async (_, sync) => {
+          for (const handler of handlers) handler.remove();
           await sync();
         });
-      } catch { /* it goes with the pane */ }
+      } catch (error) { if (error.isHopeless) return; /* they go with the pane */ }
     }
   }
 
   #hear({ worksheetId, address, triggerSource }) {
-    if (triggerSource === 'ThisLocalAddin') return;
+    if (this.#isOver || triggerSource === 'ThisLocalAddin') return;
     const areas = areasOf(address);
-    const isOwn = areas !== null && areas.every((area) => this.#own.some((own) => own.sheet === worksheetId && holds(own, area)));
-    if (!isOwn) this.#heard.push({ sheet: worksheetId, areas });
+    const own = triggerSource === undefined && areas !== null
+      && areas.every((area) => this.#own.some((rows) => rows.sheet === worksheetId && holds(rows, area)));
+    if (own && areas.every(({ left, right }) => left === 1 && right === LAST_COLUMN)) return;
+    // a part of a row the pane has just cleared: maybe its own work in other words. The export still to come shows it
+    this.#heard.push({ sheet: worksheetId, areas, isDoubtful: own });
   }
 
-  /** The events of a clearing may come long after it. */
-  expectOwn(sheet, { first, last }) { this.#own.push({ sheet, left: 1, right: 16_384, top: first, bottom: last }); }
+  /** The events of a clearing may come after it. */
+  expectOwn(sheet, { first, last }) { this.#own.push({ sheet, left: 1, right: LAST_COLUMN, top: first, bottom: last }); }
+
+  /** Called before an export: what comes later is not in it, so it counts whoever did it. An undo clears rows too. */
+  expectNothing() { this.#own = []; }
 
   /** A place in the row of events, for `since`. */
   get mark() { return this.#heard.length; }
 
-  /** Whether someone else has edited the workbook since. */
-  since(mark) { return this.#heard.length > mark; }
+  /** Whether someone else has edited the workbook since. `isStrict`: or may have. */
+  since(mark, isStrict = false) { return this.#heard.slice(mark).some((event) => isStrict || !event.isDoubtful); }
 
   /**
    * Whether every one of these places lies in cells somebody edited while the pane worked.
    * @param {{sheet?: string | null, address?: string | null}[]} places
    * @param {Map<string, {id: string}>} sheets
+   * @param {number} mark edits before it are in both workbooks and explain nothing
    */
-  explain(places, sheets) {
+  explain(places, sheets, mark) {
+    const heard = this.#heard.slice(mark);
     return places.length > 0 && places.every(({ sheet, address }) => {
       const id = sheets.get(sheet)?.id;
       const areas = areasOf(address);
-      return id !== undefined && areas !== null && areas.every((area) => this.#heard.some((event) => event.sheet === id
+      return id !== undefined && areas !== null && areas.every((area) => heard.some((event) => event.sheet === id
         && event.areas !== null && event.areas.some((edited) => holds(edited, area))));
     });
   }

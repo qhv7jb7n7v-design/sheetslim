@@ -5,8 +5,10 @@
 /**
  * What the panel offers before the clean-up. A question Excel did not answer (null) counts as the worse answer.
  * @param {{isDirty: boolean | null, wasSaved: boolean | null, autoSave: boolean | null, isShared: boolean | null}} state
- *   `Workbook.isDirty`, `previouslySaved`, `autoSave` and `getIsActiveCollabSession()`
- * @returns {{needsScreen: boolean, reason: 'none' | 'live' | 'new' | 'unsaved', text: string | null, byHand: string | null}}
+ *   `Workbook.isDirty`, `previouslySaved`, `autoSave` and `getIsActiveCollabSession()`. `isDirty` true says nothing: Excel
+ *   gave it in every answer of the probe A1, for a workbook just opened too. So the words of `unsure` must not claim
+ *   there are changes, only that the panel cannot tell
+ * @returns {{needsScreen: boolean, reason: 'none' | 'live' | 'new' | 'unsure', text: string | null, byHand: string | null}}
  *   `needsScreen`: "Save a Copy…" is the main button, on a screen of its own; otherwise the file on the disk is the copy.
  *   `text` and `byHand` are keys of strings.js
  */
@@ -14,7 +16,7 @@ export function copyAdvice({ isDirty, wasSaved, autoSave, isShared }) {
   const screen = (reason, text, byHand) => ({ needsScreen: true, reason, text, byHand });
   if (autoSave !== false || isShared !== false) return screen('live', 'panel.copy.textLive', 'panel.copy.byHandLive');
   if (wasSaved !== true) return screen('new', 'panel.copy.textNew', 'panel.copy.byHandText');
-  if (isDirty !== false) return screen('unsaved', 'panel.copy.text', 'panel.copy.byHandText');
+  if (isDirty !== false) return screen('unsure', 'panel.copy.text', 'panel.copy.byHandText');
   return { needsScreen: false, reason: 'none', text: null, byHand: null };
 }
 
@@ -116,6 +118,7 @@ export class Backup {
   #current = null; // {blob, fileName}
   #offered = null; // the Blob that was last given to the save window
   #link = null; // {blob, url} of that window
+  #turn = 0;
 
   /**
    * @param {{bookName: string | null, extension: string | null, template: string, fallback?: string}} name see `copyFileName`
@@ -140,7 +143,9 @@ export class Backup {
 
   /** A new reading becomes the workbook "before". Finish it before the button is shown: the click must not wait. */
   async setBook(blob) {
+    const turn = (this.#turn += 1);
     const extension = await copyExtension(blob, this.#name.extension);
+    if (turn !== this.#turn) return; // a newer reading, or nobody needs a copy any more
     this.#current = { blob, fileName: copyFileName({ ...this.#name, extension }) };
   }
 
@@ -177,6 +182,7 @@ export class Backup {
 
   /** The result is closed or the check begins anew. Not earlier: a save window still open reads the bytes until then. */
   dispose() {
+    this.#turn += 1;
     this.#forgetLink();
     this.#current = null;
     this.#offered = null;

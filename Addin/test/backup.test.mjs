@@ -116,7 +116,7 @@ test('every row of the table of section 6', () => {
   const saved = { isDirty: false, wasSaved: true, autoSave: false, isShared: false };
   const reason = (change) => copyAdvice({ ...saved, ...change }).reason;
   assert.deepEqual(copyAdvice(saved), { needsScreen: false, reason: 'none', text: null, byHand: null });
-  assert.equal(reason({ isDirty: true }), 'unsaved');
+  assert.equal(reason({ isDirty: true }), 'unsure');
   assert.equal(reason({ wasSaved: false }), 'new');
   assert.equal(reason({ wasSaved: false, isDirty: true }), 'new');
   for (const isDirty of [true, false]) {
@@ -126,7 +126,7 @@ test('every row of the table of section 6', () => {
     }
   }
   assert.deepEqual([reason({ isDirty: null }), reason({ wasSaved: null }), reason({ autoSave: null }), reason({ isShared: null })],
-    ['unsaved', 'new', 'live', 'live'], 'no answer of Excel is the worse answer');
+    ['unsure', 'new', 'live', 'live'], 'no answer of Excel is the worse answer');
   for (const change of [{ isDirty: true }, { wasSaved: false }, { autoSave: true }]) {
     const { text, byHand } = copyAdvice({ ...saved, ...change });
     for (const words of [STRINGS.ru, STRINGS.en]) assert.ok(words[text] && words[byHand]);
@@ -183,4 +183,20 @@ test('the module never says that a file was written', () => {
   const source = readFileSync(new URL('../src/pane/backup.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /isSaved|copySaved|wasWritten|isWritten/);
   assert.doesNotMatch(source, /\.save\(|\.close\(/);
+});
+
+test('two readings at once: the newer one stays, and none after the end', async () => {
+  const slow = (blob) => Object.assign(blob, { slice: (...range) => {
+    const part = Blob.prototype.slice.apply(blob, range);
+    return { arrayBuffer: async () => { await new Promise((done) => { setTimeout(done, 20); }); return part.arrayBuffer(); } };
+  } });
+  const old = slow(new Blob(['old'.repeat(20)]));
+  const fresh = new Blob(['new'.repeat(20)]);
+  const backup = new Backup({ bookName: 'A.xlsx', extension: 'xlsx', template: EN }, fakePage());
+  await Promise.all([backup.setBook(old), backup.setBook(fresh)]);
+  assert.equal(backup.blob, fresh);
+  const reading = backup.setBook(old);
+  backup.dispose();
+  await reading;
+  assert.equal(backup.blob, null);
 });
