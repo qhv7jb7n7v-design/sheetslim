@@ -15,6 +15,8 @@ for all of them, the copies go into a new folder.
 - Можно дать несколько книг или папку. Простой вид смотрит все, задаёт общие вопросы и записывает копии; две книги
   обрабатываются одновременно. / You can give several workbooks or a folder. The simple view looks at all of them, asks
   common questions and writes the copies; two workbooks are processed at a time.
+- Несколько книг, открытых из Finder сразу, попадают в один пакет; раньше бралась только первая. / Several workbooks opened
+  from Finder at once go into one batch; before, only the first was taken.
 - Число имён в вопросах точное, когда отмечены оба вопроса об именах. / The number of names in the questions is exact when
   both questions about names are ticked.
 - Освобождённая память возвращается системе. / Freed memory goes back to the system.
