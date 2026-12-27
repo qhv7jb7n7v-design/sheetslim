@@ -154,31 +154,41 @@ final class HealBook {
 
     /// The first tag; nil: no markup in UTF-8, or a tag that long.
     func root(of part: PartName) throws(HealFailure) -> (uri: String, local: String)? {
-        let head = try read(part, upTo: Self.headLimit).bytes
-        var index = head.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
-        while index < head.count {
-            if XMLText.isBlank(head[index]) {
-                index += 1
-            } else if let end = XMLText.endOfMarkup(head[...], index) {
-                index = end
-            } else {
-                break
-            }
-        }
-        guard index < head.count, head[index] == UInt8(ascii: "<") else { return nil }
-        var (end, quote) = (index + 1, UInt8(0))
-        while end < head.count, quote != 0 || head[end] != UInt8(ascii: ">") {
-            if quote != 0 {
-                if head[end] == quote { quote = 0 }
-            } else if head[end] == UInt8(ascii: "\"") || head[end] == UInt8(ascii: "'") {
-                quote = head[end]
-            }
-            end += 1
-        }
-        guard end < head.count, let tree = ElementTree(Array(head[index...end]), around: [], isOpen: true),
-            let uri = tree.uri(0)
+        guard let tag = try firstTags(1, of: part).first,
+            let tree = ElementTree(tag, around: [], isOpen: true), let uri = tree.uri(0)
         else { return nil }
         return (uri, tree.local(0))
+    }
+
+    /// The tags a part begins with, each of them the first thing in the one before.
+    func firstTags(_ count: Int, of part: PartName) throws(HealFailure) -> [[UInt8]] {
+        let head = try read(part, upTo: Self.headLimit).bytes
+        var index = head.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
+        var tags: [[UInt8]] = []
+        while index < head.count, tags.count < count {
+            if XMLText.isBlank(head[index]) {
+                index += 1
+                continue
+            }
+            if let end = XMLText.endOfMarkup(head[...], index) {
+                index = end
+                continue
+            }
+            guard head[index] == UInt8(ascii: "<") else { break }
+            var (end, quote) = (index + 1, UInt8(0))
+            while end < head.count, quote != 0 || head[end] != UInt8(ascii: ">") {
+                if quote != 0 {
+                    if head[end] == quote { quote = 0 }
+                } else if head[end] == UInt8(ascii: "\"") || head[end] == UInt8(ascii: "'") {
+                    quote = head[end]
+                }
+                end += 1
+            }
+            guard end < head.count else { break }
+            tags.append(Array(head[index...end]))
+            index = end + 1
+        }
+        return tags
     }
 
     private func isPicture(_ part: PartName) throws(HealFailure) -> Bool {

@@ -6,7 +6,7 @@ import XLPackage
 struct HealExternal {
     let part: PartName
     let target: String?
-    /// Which workbook, and all that is said about it.
+    /// Which workbook, and the part as it is written.
     let key, content: UInt32
 }
 
@@ -84,8 +84,8 @@ struct HealLinkChanges {
     /// By the number both sides share.
     var gone: [Int: HealExternal] = [:]
     var added: [HealExternal] = []
-    /// The same workbook, with other saved values.
-    var changed: [HealExternal] = []
+    /// The same workbook, and the part is written in another way.
+    var changed: [(old: HealExternal, new: HealExternal)] = []
 
     init(_ before: [HealExternal], _ after: [HealExternal]) {
         var left = Array(after.indices)
@@ -98,7 +98,7 @@ struct HealLinkChanges {
                 let twin = left.remove(at: place)
                 twins[twin] = index
                 isFound[index] = true
-                if after[twin].content != before[index].content { changed.append(before[index]) }
+                if after[twin].content != before[index].content { changed.append((before[index], after[twin])) }
             }
         }
         for index in before.indices where !isFound[index] { gone[index] = before[index] }
@@ -134,25 +134,33 @@ extension HealBook {
         return found
     }
 
+    /// The saved values may be long: their bytes are compared first, and what they say only if they are others.
     private func readExternal(_ part: PartName, _ numbers: HealNumbers) throws(HealFailure) -> HealExternal {
-        let tree = try tree(of: part)
         let links = try links(of: part)
-        let canonical = HealCanonical(relations: links)
-        guard let content = canonical.bytes(of: 0, in: tree) else { throw failure(part, .unclear) }
-        var key: [UInt8] = []
-        var target: String?
-        for node in tree.children(0) where tree.local(node) == "externalBook" {
-            let id = tree.attributes(node)?.first { $0.local == "id" && !$0.uri.isEmpty }?.value
-            target = links.first { $0.id != nil && $0.id == id }?.target
+        // `externalBook`, `ddeLink` or `oleLink` says what is behind the link
+        let tags = try firstTags(2, of: part)
+        guard tags.count == 2, let tree = ElementTree(tags[1], around: [tags[0]], isOpen: true),
+            let key = HealCanonical(relations: links).bytes(of: 0, in: tree)
+        else { throw failure(part, .unclear) }
+        let id = tree.attributes(0)?.first { $0.local == "id" && !$0.uri.isEmpty }?.value
+        var content = Array(try digest(of: part).sum)
+        for link in links { HealCanonical.append((link.id ?? "") + (link.target ?? ""), to: &content) }
+        HealCanonical.append(contentType(of: part), to: &content)
+        return HealExternal(
+            part: part, target: links.first { $0.id != nil && $0.id == id }?.target, key: numbers.number(of: key),
+            content: numbers.number(of: content))
+    }
+
+    /// All a link says, whatever the numbers in its own list are.
+    func meaning(of external: HealExternal) throws(HealFailure) -> [UInt8] {
+        let links = try links(of: external.part)
+        guard var all = HealCanonical(relations: links).bytes(of: 0, in: try tree(of: external.part)) else {
+            throw failure(external.part, .unclear)
         }
-        // DDE and OLE have no workbook behind them: they are what they say
-        if let target { HealCanonical.append(target, to: &key) } else { key = content }
-        var all = content
         for link in links.map(HealCanonical.said).sorted(by: { $0.lexicographicallyPrecedes($1) }) {
             HealCanonical.append(link, to: &all)
         }
-        HealCanonical.append(contentType(of: part), to: &all)
-        return HealExternal(
-            part: part, target: target, key: numbers.number(of: key), content: numbers.number(of: all))
+        HealCanonical.append(contentType(of: external.part), to: &all)
+        return all
     }
 }

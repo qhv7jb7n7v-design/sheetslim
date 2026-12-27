@@ -23,7 +23,7 @@ struct HealDigest: Hashable, Sendable {
 enum HealDigits {
     /// Up to nine digits, so that any `Int` holds them.
     static func read(_ range: Range<Int>, in bytes: UnsafeBufferPointer<UInt8>) -> Int? {
-        range.count <= 9 ? L2Tag.integer(range, in: bytes) : nil
+        range.count <= 9 ? L2Tag.integer(range, in: bytes).map { Int($0) } : nil
     }
 }
 

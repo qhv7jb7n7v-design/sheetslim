@@ -156,7 +156,7 @@ private final class HealRun {
         }
         try explainChanges(old, before)
         let goneStyles = compareStyles(old, oldStyles, newStyles, used)
-        compareExternals(before, gone)
+        compareExternals(old, new, before, gone)
         guard !Task.isCancelled else { return }
         await findStyles(goneStyles, in: old)
         guard !Task.isCancelled else { return }
@@ -212,8 +212,18 @@ private final class HealRun {
     }
 
     /// After everything else has been read: only then it is known what uses a link.
-    private func compareExternals(_ before: HealWorkbook, _ gone: [HealWorkbook.Name]) {
-        for link in links.added + links.changed { differs(.externalLink, link.part, name: link.target) }
+    private func compareExternals(
+        _ old: HealBook, _ new: HealBook, _ before: HealWorkbook, _ gone: [HealWorkbook.Name]
+    ) {
+        for link in links.added { differs(.externalLink, link.part, name: link.target) }
+        for (link, twin) in links.changed {
+            do throws(HealFailure) {
+                guard try old.meaning(of: link) != new.meaning(of: twin) else { continue }
+                differs(.externalLink, link.part, name: link.target)
+            } catch {
+                fail(error)
+            }
+        }
         let positions = Set(gone.map(\.position))
         var used = links.old.used
         for name in before.names where !positions.contains(name.position) { used.formUnion(name.links) }
