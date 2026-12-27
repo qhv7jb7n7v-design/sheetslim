@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Design 9.1, section 9. No inline scripts, no inline styles: the policy refuses them. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://officeapis.public.onecdn.static.microsoft; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SheetSlim</title>
+<link rel="stylesheet" href="pane.css">
+<script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+<script type="module" src="screens/main.js"></script>
+</head>
+<body>
+<div id="pane"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+</body>
+</html>
