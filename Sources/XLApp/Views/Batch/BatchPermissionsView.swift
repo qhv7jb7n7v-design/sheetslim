@@ -1,4 +1,5 @@
 import SwiftUI
+import XLReport
 
 /// Step 3: a card for each question, as in the simple view, with the list of its workbooks in it.
 struct BatchPermissionsView: View {

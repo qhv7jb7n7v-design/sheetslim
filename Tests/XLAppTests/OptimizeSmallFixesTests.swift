@@ -2,9 +2,9 @@ import AppKit
 import Foundation
 import SwiftUI
 import Testing
-import XLReport
 
 @testable import XLApp
+@testable import XLReport
 
 // Small findings of the review of 0.2 (M-16, M-18, M-19, M-20).
 

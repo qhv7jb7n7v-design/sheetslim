@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import Testing
 import XLCore
-import XLReport
 
 @testable import XLApp
+@testable import XLReport
 
 // Card 1.1-07: the frame with the real screens of real books at every step.
 

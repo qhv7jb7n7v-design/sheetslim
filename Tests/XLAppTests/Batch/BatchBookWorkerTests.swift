@@ -4,6 +4,7 @@ import Testing
 import XLCore
 
 @testable import XLApp
+@testable import XLReport
 
 /// One workbook of the batch against the same workbook opened alone.
 @Suite struct BatchBookWorkerTests {

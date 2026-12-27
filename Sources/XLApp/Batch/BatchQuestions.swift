@@ -1,6 +1,7 @@
 import Foundation
 import XLCore
 import XLModules
+import XLReport
 
 /// The questions of many workbooks brought together, and back: what a workbook is written with (design 8.1, section 2).
 /// Pure functions of the plans of the simple view; each is linear in the workbooks and cheap enough for a redraw.

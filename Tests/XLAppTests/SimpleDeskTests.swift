@@ -4,6 +4,7 @@ import Testing
 
 @testable import XLApp
 @testable import XLCore
+@testable import XLReport
 
 // The end of the step "Repair" must follow from the models, whatever the window has drawn and whenever: the plan, the
 // check of the file and the figures come in this order, but at any pace.

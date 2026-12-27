@@ -1,5 +1,6 @@
 import Observation
 import XLCore
+import XLReport
 
 // The steps of the simple view over `AnalysisSession` and `OptimizationModel` (design 6.1, sections 2, 4 and 5).
 

@@ -1,10 +1,10 @@
 import Foundation
 import Testing
 import XLModules
-import XLReport
 
 @testable import XLApp
 @testable import XLCore
+@testable import XLReport
 
 private let pack = opportunityID("PKG-001")
 private let chain = opportunityID("PKG-003")

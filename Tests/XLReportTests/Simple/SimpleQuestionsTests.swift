@@ -2,16 +2,17 @@ import Foundation
 import Testing
 import XLModules
 import XLPackage
-import XLReport
 
-@testable import XLApp
 @testable import XLCore
+@testable import XLReport
 
 // What the simple view takes by itself and what it asks about (design 6.1, section 4): on proposals made by hand for
 // the rules, on real sessions of the fixtures for the consent.
 
 private let sheet = PartName(rawValue: "/xl/worksheets/sheet1.xml")
 private let workbook = PartName(rawValue: "/xl/workbook.xml")
+
+private func opportunityID(_ raw: String) -> OpportunityID { OpportunityID(rawValue: raw) }
 
 private func operation(
     _ id: String, _ risk: RiskLevel = .medium, _ confirmations: [WriteConfirmation] = [], bytes: Int64? = 0,
@@ -141,7 +142,7 @@ private func checked(
     func confirm(_ holds: Bool, _ what: Comment) { #expect(holds, what, sourceLocation: sourceLocation) }
 
     let offered = Dictionary(uniqueKeysWithValues: proposal.opportunities.map { ($0.id, $0) })
-    let useless = PlanPresenter.notOffered(separate)
+    let useless = PlanSeparate.notOffered(separate)
     confirm(plan.automatic.allSatisfy { offered[$0]?.risk == .low }, "MEDIUM without a question")
     confirm(
         Set(proposal.requiredConfirmations(for: plan.automatic)).subtracting(proposal.confirmations).isEmpty,
@@ -828,20 +829,41 @@ private struct SeededDice: RandomNumberGenerator {
 
 // MARK: - Real workbooks
 
-private struct RealBook {
+/// A copy of a fixture in a folder of its own: a write may go next to it and nothing is left behind.
+struct Workfolder {
+    let url: URL
+
+    init() throws {
+        url = FileManager.default.temporaryDirectory.appending(path: "xlopt-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    func copy(_ fixture: String) throws -> URL {
+        let target = url.appending(path: URL(filePath: fixture).lastPathComponent)
+        try FileManager.default.copyItem(at: Fixtures.url(fixture), to: target)
+        return target
+    }
+
+    func remove() { try? FileManager.default.removeItem(at: url) }
+}
+
+struct RealBook {
     let session: OptimizationSession
     let proposal: PlanProposal
     let size: Int64?
     let opening: [Finding]
+    let sheets: [RangeSheet]
 
     /// nil: not a workbook that can be read.
     init?(_ url: URL) async throws {
-        let result = try await RunnerService().run(url) { _ in }
+        let runner = AnalysisRunner(analyzers: ModuleCatalog.release01, limits: ReadLimits(), log: QuietLog())
+        let result = try await runner.run(url)
         guard let preflight = result.preflight else { return nil }
         session = OptimizationSession(preflight: preflight, optimizers: ModuleCatalog.optimizers05, sourceURL: url)
         proposal = await session.proposals()
         size = result.file.size
         opening = result.snapshot.modules.flatMap(\.findings)
+        sheets = result.snapshot.modules.lazy.compactMap { ($0.report as? RangeReport)?.sheets }.first ?? []
     }
 }
 
@@ -854,7 +876,7 @@ private struct RealBook {
     ])
     func everyFixture(folder: String) async throws {
         let files = try FileManager.default.contentsOfDirectory(
-            at: AnalysisFixtures.url(folder), includingPropertiesForKeys: nil
+            at: Fixtures.url(folder), includingPropertiesForKeys: nil
         ).filter { $0.pathExtension.hasPrefix("xl") }
         #expect(!files.isEmpty)
         var asked = 0
@@ -931,7 +953,7 @@ private struct RealBook {
         #expect(after.contains("finding.A-08.lostColumnsInNames"))
         #expect(!after.contains("finding.A-08.lostLinksInNames"))
         for path in ["A-08/pos_lost_column.xlsx", "GSHEET-001/pos_wont_open.xlsx"] {
-            let book = try #require(try await RealBook(AnalysisFixtures.url(path)))
+            let book = try #require(try await RealBook(Fixtures.url(path)))
             let plan = checked(book.proposal, opening: book.opening, threshold: .zero)
             #expect(plan.questions.allSatisfy { !$0.fixesOpening && !$0.mightFixOpening }, "\(path)")
         }
@@ -942,7 +964,7 @@ private struct RealBook {
         let folder = try Workfolder()
         defer { folder.remove() }
         let files = try FileManager.default.contentsOfDirectory(
-            at: AnalysisFixtures.url("A-09"), includingPropertiesForKeys: nil
+            at: Fixtures.url("A-09"), includingPropertiesForKeys: nil
         ).filter { $0.pathExtension.hasPrefix("xl") }
         var told = 0
         for file in files {
@@ -972,7 +994,7 @@ private struct RealBook {
     @Test func theRemovalOfOrdinaryNamesTakesAnEmptyOne() async throws {
         let folder = try Workfolder()
         defer { folder.remove() }
-        let book = try #require(try await RealBook(AnalysisFixtures.url("A-09/pos_name_empty.xlsx")))
+        let book = try #require(try await RealBook(Fixtures.url("A-09/pos_name_empty.xlsx")))
         #expect(book.opening.contains { ProblemCatalog.topic(of: $0) == .opening })
         let ordinary = ids("NAME-001.ordinary")
         let copy = folder.url.appending(path: "copy.xlsx")
@@ -986,29 +1008,37 @@ private struct RealBook {
     /// What is said to be fixed is: the copy is written and analysed again. The fixture, once without the lost column
     /// and once with nothing but it, in a name that no formula uses.
     @Test(arguments: [
-        #"s|Table1\[#REF!\]|Sheet1!$A$1|"#,
-        #"s|<definedNames>.*</definedNames>|<definedNames><definedName name="Gone">Table1[#REF!]</definedName></definedNames>|"#,
+        [#"Table1\[#REF!\]"#, "Sheet1!$A$1"],
+        [
+            "<definedNames>.*</definedNames>",
+            #"<definedNames><definedName name="Gone">Table1[#REF!]</definedName></definedNames>"#,
+        ],
     ])
-    func whatIsPromisedIsKept(edit: String) async throws {
+    func whatIsPromisedIsKept(edit: [String]) async throws {
         let folder = try Workfolder()
         defer { folder.remove() }
-        func run(_ tool: String, _ arguments: String..., at place: URL) throws {
-            let process = Process()
-            process.executableURL = URL(filePath: tool)
-            process.arguments = arguments
-            process.currentDirectoryURL = place
-            process.standardOutput = FileHandle.nullDevice
-            try process.run()
-            process.waitUntilExit()
-            try #require(process.terminationStatus == 0, "\(tool)")
-        }
         let source = try folder.copy("A-08/pos_lost_in_names.xlsx")
-        let parts = folder.url.appending(path: "parts")
-        try run("/usr/bin/unzip", "-q", source.path, "-d", parts.path, at: folder.url)
-        try run("/usr/bin/sed", "-i", "", edit, "xl/workbook.xml", at: parts)
-        try run("/usr/bin/zip", "-q", "-X", "-D", "-r", "../edited.xlsx", ".", at: parts)
+        let edited = folder.url.appending(path: "edited.xlsx")
+        let script = """
+            import re, sys, zipfile
+            source, target, pattern, words = sys.argv[1:]
+            with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as new:
+                for name in old.namelist():
+                    data = old.read(name)
+                    if name == "xl/workbook.xml":
+                        text, count = re.subn(pattern, lambda _: words, data.decode())
+                        assert count, "nothing to edit"
+                        data = text.encode()
+                    new.writestr(name, data)
+            """
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["python3", "-I", "-c", script, source.path, edited.path] + edit
+        try process.run()
+        process.waitUntilExit()
+        try #require(process.terminationStatus == 0)
 
-        let book = try #require(try await RealBook(folder.url.appending(path: "edited.xlsx")))
+        let book = try #require(try await RealBook(edited))
         let asked = try #require(checked(book.proposal, opening: book.opening).questions.first)
         try #require(asked.fixesOpening)
         let copy = folder.url.appending(path: "copy.xlsx")
