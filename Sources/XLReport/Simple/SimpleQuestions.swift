@@ -1,6 +1,5 @@
 import XLCore
 import XLModules
-import XLReport
 
 /// What the simple view takes by itself, what it asks about and what it leaves to the advanced view (design 6.1,
 /// section 4). A pure function of the proposal: no words, no model, no reading of the file.
@@ -33,7 +32,7 @@ public enum SimpleQuestions {
             return saved >= leastBytes && saved * 100 >= sourceSize * percentOfFile
         }
 
-        func isWorthCopying(saved: Int64, sourceSize: Int64) -> Bool {
+        public func isWorthCopying(saved: Int64, sourceSize: Int64) -> Bool {
             saved >= copyBytes || saved * 100 >= sourceSize * copyPercentOfFile
         }
     }
@@ -48,7 +47,8 @@ public enum SimpleQuestions {
     /// - Parameters:
     ///   - selection: what was selected when the step "Permissions" opened. With the selection of the moment a
     ///     question `.fromAdvanced` would disappear under the pointer as soon as its tick is taken off.
-    ///   - separate: `OptimizationModel.separate`; empty until the figures come, those of the modules serve then.
+    ///   - separate: what each saves alone (in the app `OptimizationModel.separate`); empty until the figures come,
+    ///     those of the modules serve then.
     ///   - sourceSize: nil when it is not known; then only the threshold in bytes counts.
     ///   - opening: why Excel may not open the workbook; other findings among them do no harm.
     ///   - isOpeningChecked: false when a part of the workbook could not be checked: there may be more reasons.
@@ -62,7 +62,7 @@ public enum SimpleQuestions {
         guard proposal.canWrite else {
             return SimplePlan(automatic: [], questions: [], advancedOnly: [], advancedOnlyBytes: 0)
         }
-        let useless = PlanPresenter.notOffered(separate)
+        let useless = PlanSeparate.notOffered(separate)
         let offered = proposal.opportunities.filter { $0.risk != .high && !useless.contains($0.id) }
         let ids = Set(offered.map(\.id))
         func bytes(_ opportunities: [OptimizationOpportunity]) -> Int64 {
@@ -149,9 +149,7 @@ public enum SimpleQuestions {
         func question(bytes: Int64, proposal: PlanProposal) -> SimpleQuestion {
             let ids = Set(opportunities.map(\.id))
             let modules = Set(opportunities.map(\.module))
-            let warnings = proposal.findings.filter {
-                PlanPresenter.isBookWarning($0) && PlanPresenter.isOf($0, modules)
-            }
+            let warnings = proposal.findings.filter { $0.isBookWarning && $0.isOf(modules) }
             return SimpleQuestion(
                 id: id, kind: kind, opportunities: ids, grants: Set(opportunities.flatMap(\.confirmations)),
                 savedBytes: bytes > 0 ? bytes : nil, isRequired: false,

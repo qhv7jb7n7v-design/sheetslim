@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import Testing
 import XLCore
-import XLReport
 
 @testable import XLApp
+@testable import XLReport
 
 // Card 1.2-07: the roads of the repair through the session, the steps and both views. The repair is a stand-in; the
 // analysis, the optimization of the "corrected" workbook and the write are real.

@@ -15,11 +15,8 @@ public struct PlanPresenter: Sendable {
         confirmations = ConfirmationPresenter(language: language)
     }
 
-    /// The operations whose dry run alone takes no byte off: no checkbox, out of the selection. A tidy operation is
-    /// never measured alone, so it is never among them.
     public static func notOffered(_ separate: [OpportunityID: PlanSeparate]) -> Set<OpportunityID> {
-        // links that wait for names are not useless: they go with the names
-        Set(separate.filter { $0.value.isMeasured && $0.value.bytes == 0 && $0.value.waiting == nil }.keys)
+        PlanSeparate.notOffered(separate)
     }
 
     public func screen(_ input: PlanInput) -> PlanScreen {
@@ -93,7 +90,7 @@ public struct PlanPresenter: Sendable {
             cards: writable ? cards : [],
             notOffered: writable ? notOffered(input, hidden: hidden) : [],
             notDone: notDone(
-                (proposal.findings + reasons(input, selection: selection)).filter { !Self.isBookWarning($0) }),
+                (proposal.findings + reasons(input, selection: selection)).filter { !$0.isBookWarning }),
             total: total,
             risk: risk,
             riskText: risk.flatMap {
@@ -317,22 +314,10 @@ public struct PlanPresenter: Sendable {
         return notes
     }
 
-    /// The names of the warnings of the search for names, links and styles: macros, `INDIRECT`, Power Query. They stand
-    /// on the cards and in the sheet of confirmations, not among what will not be done.
-    static func isBookWarning(_ finding: Finding) -> Bool {
-        let code = finding.code.rawValue
-        guard ["NAME-001.", "LINK-001.", "STYLE-002.", "STYLE-003."].contains(where: code.hasPrefix) else {
-            return false
-        }
-        return BookWarning.allCases.contains { code.hasSuffix(".\($0.rawValue)") }
-    }
-
-    static func isOf(_ finding: Finding, _ modules: some Sequence<ModuleID>) -> Bool {
-        modules.contains { finding.code.rawValue.hasPrefix($0.rawValue + ".") }
-    }
+    static func isBookWarning(_ finding: Finding) -> Bool { finding.isBookWarning }
 
     private func bookWarnings(_ findings: [Finding], of modules: [ModuleID]) -> [String] {
-        findings.filter { Self.isBookWarning($0) && Self.isOf($0, modules) }
+        findings.filter { $0.isBookWarning && $0.isOf(modules) }
             .map { safe(localizer.text($0.message, redaction: redaction)) }
     }
 

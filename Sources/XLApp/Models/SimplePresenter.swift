@@ -448,26 +448,16 @@ struct SimplePresenter: Sendable {
     /// What the modules could not look through, in the words of the user. That a macro may name a removed style is in
     /// the text of its question already.
     static func unseen(_ question: SimpleQuestion, hasMacros: Bool) -> [UIKey] {
-        func warns(_ warning: BookWarning, _ module: ModuleID) -> Bool {
-            question.warnings.contains("\(module.rawValue).\(warning.rawValue)")
-        }
-        let isUnread = question.warnings.contains { $0.hasSuffix(".\(BookWarning.vbaUnreadable.rawValue)") }
-        let (names, links) = (NameOptimizer.moduleID, LinkOptimizer.moduleID)
-        var words: [UIKey] = []
-        if isUnread {
-            words.append(.simpleQMacrosUnread)
-        } else {
-            if question.grants.contains(.definedNameRemoval), hasMacros || warns(.vba, names) {
-                words.append(.simpleQNamesMacros)
-            }
-            if question.grants.contains(.externalLinkRemoval), hasMacros || warns(.vba, links) {
-                words.append(.simpleQLinksMacros)
+        question.unseen(hasMacros: hasMacros).map { unseen in
+            switch unseen {
+            case .macros: .simpleQMacrosUnread
+            case .namesInMacros: .simpleQNamesMacros
+            case .linksInMacros: .simpleQLinksMacros
+            case .namesInFormulas: .simpleQNamesFormulas
+            case .namesInQueries: .simpleQNamesQueries
+            case .namesInControls: .simpleQNamesControls
             }
         }
-        if warns(.indirect, names) { words.append(.simpleQNamesFormulas) }
-        if warns(.powerQuery, names) || warns(.powerQuery, links) { words.append(.simpleQNamesQueries) }
-        if warns(.activeXBinary, names) || warns(.activeXBinary, links) { words.append(.simpleQNamesControls) }
-        return words
     }
 
     private func amount(_ bytes: Int64) -> TextArgument { .literal(localizer.byteCount(bytes)) }

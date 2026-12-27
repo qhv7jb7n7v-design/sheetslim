@@ -1,6 +1,7 @@
 import Foundation
 import Synchronization
 import XLCore
+import XLReport
 
 @testable import XLApp
 

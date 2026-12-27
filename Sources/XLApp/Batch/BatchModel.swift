@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import XLCore
+import XLReport
 
 /// The batch of one window (design 8.1): looks at the workbooks, keeps the common choice, writes the copies. The steps
 /// follow the work itself and not the window that draws them. Whoever owns it calls `shutDown` when the window closes:

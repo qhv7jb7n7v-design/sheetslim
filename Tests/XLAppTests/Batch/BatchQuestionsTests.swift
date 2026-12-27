@@ -1,10 +1,10 @@
 import Foundation
 import Synchronization
 import Testing
-import XLReport
 
 @testable import XLApp
 @testable import XLCore
+@testable import XLReport
 
 // The common questions of the batch and the order of each workbook (design 8.1, section 2): on questions made by hand
 // for the sums, on every fixture of the optimizers against what the simple view writes with the same ticks.

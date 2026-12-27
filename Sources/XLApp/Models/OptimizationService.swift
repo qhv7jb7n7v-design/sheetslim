@@ -32,29 +32,6 @@ public struct PlanAmount: Sendable, Equatable {
     }
 }
 
-/// What one operation saves with nothing else selected but the recompression, if that is (`SeparateSaving`).
-public struct PlanSeparate: Sendable, Equatable {
-    public let bytes: Int64
-    /// The dry run of this operation alone, not the figure of its module.
-    public let isMeasured: Bool
-    /// The dry run is still to come: "≈".
-    public let isApproximate: Bool
-    /// Of the removal of links: what would go too if the names that hold it did.
-    public let waiting: WaitingLinks?
-    /// What to multiply a figure of the module by: its parts may be smaller already.
-    public let guessScale: Double
-
-    public init(
-        bytes: Int64, isMeasured: Bool, isApproximate: Bool, waiting: WaitingLinks? = nil, guessScale: Double = 1
-    ) {
-        self.guessScale = guessScale
-        self.bytes = bytes
-        self.isMeasured = isMeasured
-        self.isApproximate = isApproximate
-        self.waiting = waiting
-    }
-}
-
 /// One state of the figures of a selection (`OptimizationSession.figures`, design 3.2, section 6).
 public struct PlanFigures: Sendable {
     public let selection: Set<OpportunityID>

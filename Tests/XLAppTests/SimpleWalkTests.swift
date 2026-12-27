@@ -4,6 +4,7 @@ import Testing
 import XLCore
 
 @testable import XLApp
+@testable import XLReport
 
 // A random walk over the real model and the desk of the simple view, always the same (the seed is fixed): the steps,
 // the ticks, the other view, the sheet, a cancelled panel, failed writes and retries. Whatever the way, no MEDIUM

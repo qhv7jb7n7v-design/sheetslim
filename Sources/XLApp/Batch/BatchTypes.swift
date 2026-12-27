@@ -1,5 +1,6 @@
 import Foundation
 import XLCore
+import XLReport
 
 // The contract of the batch (design 8.1): many workbooks, one common choice, a copy of each in a new folder.
 // Types only. `BatchIntake` finds the workbooks, `BatchWorker` looks at one and writes one, `BatchModel` keeps the

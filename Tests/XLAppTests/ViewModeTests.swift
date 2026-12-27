@@ -3,9 +3,9 @@ import SwiftUI
 import Synchronization
 import Testing
 import XLCore
-import XLReport
 
 @testable import XLApp
+@testable import XLReport
 
 // Card 1.1-07: the whole window in a window that is never shown, with the real analysis and the real model. No test
 // here may come to the panel: it would open on the screen.

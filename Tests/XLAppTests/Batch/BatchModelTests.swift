@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import XLCore
+import XLReport
 
 @testable import XLApp
 

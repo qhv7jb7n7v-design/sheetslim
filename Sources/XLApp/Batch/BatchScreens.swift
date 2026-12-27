@@ -1,5 +1,6 @@
 import Foundation
 import XLCore
+import XLReport
 
 // The screens of the batch (design 8.1): ready words only. `BatchPresenter` makes them, `Views/Batch` draws them.
 

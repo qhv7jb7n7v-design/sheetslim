@@ -4,25 +4,6 @@ import XLReport
 // The confirmation sheet (design 2.7 §3.4): one checkbox for every confirmation the write needs. The words are
 // ours; the number of sheets of `printerSettingsReset` comes from the change sets of the selected operations.
 
-extension PlanProposal {
-    /// What the write of `selection` needs: the confirmations of the format (a signature, whatever is selected)
-    /// and those of the selected opportunities. Sorted. Passed to `execute(granted:)` when all are given.
-    public func requiredConfirmations(for selection: Set<OpportunityID>) -> [WriteConfirmation] {
-        var required = Set(confirmations)
-        for opportunity in opportunities where selection.contains(opportunity.id) {
-            required.formUnion(opportunity.confirmations)
-        }
-        return required.sorted()
-    }
-
-    /// The printer-settings parts the selection deletes: one part is one sheet (a shared target is refused by
-    /// the module), so this is the "N sheets" of the warning.
-    func printerSheetCount(for selection: Set<OpportunityID>) -> Int {
-        opportunities.filter { selection.contains($0.id) && $0.confirmations.contains(.printerSettingsReset) }
-            .reduce(0) { $0 + $1.changeSet.changes.count { $0.action == .delete } }
-    }
-}
-
 public struct ConfirmationItem: Sendable, Equatable, Identifiable {
     public let confirmation: WriteConfirmation
     public let title: String
@@ -74,7 +55,7 @@ public struct ConfirmationPresenter: Sendable {
         let redaction = Redaction(profile: .interface, key: nil)
         var seen: Set<String> = []
         return proposal.findings
-            .filter { PlanPresenter.isBookWarning($0) && PlanPresenter.isOf($0, modules) }
+            .filter { $0.isBookWarning && $0.isOf(modules) }
             .map { TextSafety.line(localizer.text($0.message, redaction: redaction)) }
             .filter { seen.insert($0).inserted }
     }

@@ -2,11 +2,11 @@ import Crypto
 import Foundation
 import Synchronization
 import Testing
-import XLReport
 
 @testable import XLApp
 @testable import XLCore
 @testable import XLPackage
+@testable import XLReport
 
 // From the opened workbook to the saved copy with nothing in place of the core: the session as the program makes it,
 // the books of REPAIR-001, and their reference (`expected.json`, made in Python) for the content of the copy.
