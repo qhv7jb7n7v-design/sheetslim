@@ -229,11 +229,11 @@ final class BatchModel {
             if !releases.isEmpty {
                 Task {
                     await task.value
-                    releases.forEach { $0() }
+                    for release in releases { release() }
                 }
             }
         } else {
-            releases.forEach { $0() }
+            for release in releases { release() }
         }
         examined = [:]
         orders = [:]
