@@ -14,10 +14,11 @@ export function no(ui, state) {
     ],
     memory: () => [
       screen.over ? t('panel.no.memory.text', { limit: words.size(screen.over.limit), size: words.size(screen.over.size) }) : null,
-      isMac ? t('panel.no.memory.mac') : null,
+      screen.over ? null : t('panel.no.memory.short'),
+      t(isMac ? 'panel.no.memory.mac' : 'panel.no.memory.other'),
     ],
   }[screen.kind]?.() ?? [t(`panel.no.${screen.kind}.text`)];
-  const isFinal = screen.kind === 'memory' || screen.kind === 'old';
+  const isFinal = screen.kind === 'old' || Boolean(screen.over);
   return {
     title: t(`panel.no.${screen.kind}.title`),
     body: body.filter(Boolean).map((text) => p(text)),
@@ -31,15 +32,18 @@ export function stop(ui, state) {
   const { t, p } = ui;
   const { kind } = state.screen;
   const back = ui.button(t('ui.simple.back'), 'back');
+  const again = [back, ui.button(t('panel.retry'), 'retry', { name: 'primary' })];
+  const words = kind === 'network' ? 'panel.no.network' : `panel.stop.${kind}`;
+  const memory = state.host.system === 'mac' ? 'panel.no.memory.mac' : 'panel.no.memory.other';
   return {
-    title: t(`panel.stop.${kind}.title`),
-    body: [p(t(`panel.stop.${kind}.text`))],
+    title: t(`${words}.title`),
+    body: [p(t(`${words}.text`)), kind === 'memory' ? p(t(memory)) : null],
     note: t('panel.stop.same'),
     nav: {
       readOnly: () => [back, ui.button(t('panel.again'), 'check')],
       old: () => [back],
       changed: () => [ui.button(t('panel.stop.changed.go'), 'see', { name: 'primary' })],
-      editing: () => [back, ui.button(t('panel.retry'), 'retry', { name: 'primary' })],
-    }[kind](),
+      failed: () => [back, ui.button(t('panel.again'), 'check')],
+    }[kind]?.() ?? again,
   };
 }

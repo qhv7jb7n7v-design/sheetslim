@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { choiceNote, copyComesFirst, initial, LINES, offersCopy, readReport, reduce, tickedTasks, verdict } from '../src/pane/state.js';
-import { full, look, report, treatments } from './panel-reports.js';
+import { full, healed, look, report, treatments } from './panel-reports.js';
 
 const HOST = { system: 'mac', canRead: true, canHeal: true, canUndo: true, canFocusGrid: true };
 const BOOK = { name: 'Book.xlsx', extension: 'xlsx', isSaved: true };
@@ -78,13 +78,15 @@ test('every reason a check fails', () => {
     for (const [code, kind] of Object.entries(codes)) {
       const state = failed({ source, code });
       assert.deepEqual([at(state), state.job, state.report], [`no.${kind}`, null, null]);
-      assert.equal(at(play(state, 'check')), ['memory', 'old'].includes(kind) ? `no.${kind}` : 'progress');
+      assert.equal(at(play(state, 'check')), kind === 'old' ? 'no.old' : 'progress');
     }
     assert.deepEqual(failed({ source, code: 'stopped' }).screen, { name: 'start', stopped: true, interrupted: false });
     for (const code of ['constructor', undefined, 'new one']) assert.equal(at(failed({ source, code })), 'no.unread');
   }
   const large = { source: 'book', code: 'tooLarge' };
-  assert.deepEqual(failed({ ...large, size: 34_600_000, limit: 20_000_000 }).screen.over, { size: 34_600_000, limit: 20_000_000 });
+  const over = failed({ ...large, size: 34_600_000, limit: 20_000_000 });
+  assert.deepEqual(over.screen.over, { size: 34_600_000, limit: 20_000_000 });
+  assert.equal(play(over, 'check'), over, 'the same workbook will not fit the next time either');
   assert.equal(failed({ ...large, size: 15_000_000, limit: 20_000_000 }).screen.over, null);
   assert.equal(failed({ source: 'core', code: 'outOfMemory' }).screen.over, null);
 });
@@ -197,8 +199,10 @@ test('nothing is ticked beforehand; «Back» keeps the ticks, a new check does n
 test('«Clean up» takes exactly what is ticked', () => {
   const ticked = play(choosing(), { type: 'tick', line: 'names', on: true }, { type: 'tick', line: 'rows', on: true });
   const { job } = play(ticked, 'heal');
-  assert.deepEqual([job.kind, job.copyFirst], ['heal', false]);
-  assert.deepEqual([job.tasks.names.length, job.tasks.styles.length, job.tasks.rows], [63, 0, [{ sheet: 'Итоги', first: 1601, last: 20000 }]]);
+  assert.equal(job.kind, 'heal');
+  assert.deepEqual(job.tasks.map(({ id }) => id), ['names', 'rows']);
+  assert.deepEqual([job.tasks[0].tasks.names.length, job.tasks[1].tasks.rows], [63, [{ sheet: 'Итоги', first: 1601, last: 20000 }]]);
+  assert.deepEqual(job.offered.map(({ id }) => id), LINES);
   assert.deepEqual(job.tasks, tickedTasks(ticked));
   const busy = play(ticked, 'heal');
   for (const event of ['heal', 'back', 'check', 'copy', 'page', { type: 'tick', line: 'styles', on: true }]) assert.equal(play(busy, event), busy);
@@ -208,7 +212,7 @@ test('when the screen of the copy comes first', () => {
   const tick = { type: 'tick', line: 'styles', on: true };
   for (const gate of [{ isDirty: true }, { wasSaved: false }, { autoSave: true }, { isShared: true }, { isDirty: null }, { wasSaved: undefined }, { autoSave: null }, { isShared: null }]) {
     const state = play(choosing(gate), tick);
-    assert.deepEqual([copyComesFirst(state), offersCopy(state), play(state, 'heal').job.copyFirst], [true, false, true]);
+    assert.deepEqual([copyComesFirst(state), offersCopy(state), at(play(state, 'heal'))], [true, false, 'preparing']);
     assert.equal(play(state, 'copy'), state);
   }
   const state = play(choosing(), tick);
@@ -236,7 +240,9 @@ test('the sentence above the button', () => {
 
 test('a clean-up that did not begin', () => {
   const healing = play(choosing(), { type: 'tick', line: 'names', on: true }, 'heal');
-  const refused = (more) => play(healing, { type: 'heal.refused', ...more });
+  const refused = ({ report: raw = null, size, time, ...more }) => play(healing, { type: 'heal.done', time, result: {
+    ...healed('ru', { check: null, areStylesTouched: false, before: null }), removed: { names: 0, styles: 0, rows: 0 }, outcome: 'refused', report: raw, size: { before: size, after: null }, ...more,
+  } });
   const editing = refused({ reason: 'editing' });
   assert.equal(at(editing), 'stop.editing');
   assert.deepEqual([at(play(editing, 'retry')), play(editing, 'retry').ticks.names], ['choose', true]);
@@ -248,8 +254,22 @@ test('a clean-up that did not begin', () => {
   assert.equal(play(changed, 'back'), changed);
   assert.equal(at(play(changed, 'see')), 'health');
   assert.equal(at(refused({ reason: 'changed', report: {} })), 'no.unread');
-  const lost = refused({ reason: undefined });
-  assert.deepEqual([at(lost), lost.job, lost.ticks.names], ['choose', null, true]);
+  const kinds = {
+    busy: { reason: 'busy' }, running: { reason: 'busy', detail: 'running' }, old: { reason: 'old' }, failed: { reason: 'failed', error: { step: 'before', code: 'page' } },
+    memory: { reason: 'failed', error: { step: 'before', code: 'outOfMemory' } }, network: { reason: 'failed', error: { step: 'before', code: 'load' } },
+  };
+  for (const [kind, more] of Object.entries(kinds)) {
+    const state = refused(more);
+    assert.deepEqual([at(state), state.ticks.names, at(play(state, 'back'))], [`stop.${kind}`, true, 'health']);
+    assert.equal(at(play(state, 'retry')), ['old', 'failed'].includes(kind) ? `stop.${kind}` : 'choose');
+  }
+  assert.equal(at(refused({ reason: 'editing', detail: 'readOnly' })), 'stop.readOnly');
+  assert.equal(at(refused({ reason: 'new' })), 'stop.failed');
+  assert.equal(at(refused({ reason: 'failed', error: { step: 'before', code: 'tooLarge', size: 9, limit: 8 } })), 'no.memory');
+  const cancelled = refused({ reason: 'cancelled' });
+  assert.deepEqual([at(cancelled), cancelled.job, cancelled.ticks.names, cancelled.said.key], ['choose', null, true, 'panel.stop.same']);
+  assert.equal(at(play(healing, { type: 'heal.failed', code: 'load' })), 'stop.network');
+  assert.equal(at(play(healing, { type: 'heal.stage', stage: 'names', done: 0, total: 9, canStop: true }, { type: 'heal.failed', code: 'load' })), 'result.unchecked');
 });
 
 test('«Show in workbook»', () => {

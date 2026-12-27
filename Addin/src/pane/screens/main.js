@@ -1,20 +1,25 @@
-// The page in Excel: Office.js, the words and the pane put together. `describe`, `check`, `show`, `copy` and `heal` come
-// from other cards (B4, C2, H6, H5); until D1 connects them, «Check» says that the check could not be loaded.
-import { languageOf, wording } from '../strings.js';
+// The page in Excel: Office.js, the words and the pane put together. `client` (the core) and `show` come from other cards
+// (D1, H6); without `client`, «Check» says that the check could not be loaded.
+import { describeBook } from '../book-reader.js';
+import { languageOf, STRINGS, wording } from '../strings.js';
 import { PAGE } from './health.js';
 import { isSaved, openPage, readGate, readHost, readTheme } from './host.js';
 import { mount } from './pane.js';
+import { makeServices, wasInterrupted } from './services.js';
 
 /**
  * @param {object} page
  * @param {object} [more]
- * @param {Partial<import('./pane.js').Services>} [more.services]
+ * @param {() => Promise<import('../core-client.js').CoreClient>} [more.client] the core, loaded when it is first needed
+ * @param {Partial<import('./pane.js').Services>} [more.services] instead of those made here
  * @param {() => Promise<{name: string | null, extension: string | null}>} [more.describe] what the workbook is called;
  *   never fails
+ * @param {Storage | null} [more.storage] where the mark of an unfinished clean-up is kept
  * @param {boolean} [more.interrupted] the pane was closed during a clean-up the last time
  */
 export function open({ Office, Excel, document }, {
-  services = {}, describe = async () => ({ name: null, extension: null }), interrupted = false,
+  client = null, services = {}, describe = () => describeBook({ office: Office, excel: Excel }), storage = storageOf(document),
+  interrupted = wasInterrupted(storage),
 } = {}) {
   const words = wording(languageOf(Office.context.displayLanguage ?? ''));
   document.documentElement.setAttribute('lang', words.language);
@@ -32,11 +37,17 @@ export function open({ Office, Excel, document }, {
     return { name, extension, isSaved: isSaved(Office) };
   };
   const jobs = { gate: () => readGate(Excel), page: async () => openPage(Office, PAGE), ...services };
-  if (services.check) {
+  if (client) {
+    const own = makeServices({ Office, Excel, document, language: words.language, template: STRINGS[words.language]['panel.copy.fileName'], client, storage });
+    for (const [name, service] of Object.entries(own)) jobs[name] ??= service;
+  }
+  if (jobs.check) {
+    const check = jobs.check;
     jobs.check = async (job, tools) => {
-      tools.send({ type: 'check.book', book: await readBook() });
+      const book = await readBook();
+      tools.send({ type: 'check.book', book });
       // Another kind of file, or «Cancel» meanwhile: the workbook is not read.
-      return tools.signal.aborted ? {} : services.check(job, tools);
+      return tools.signal.aborted ? {} : check({ ...job, book }, tools);
     };
   }
   const pane = mount({
@@ -46,6 +57,11 @@ export function open({ Office, Excel, document }, {
   // Excel answers later, or never while a cell is being edited; the first screen does not wait for it.
   readBook().then((book) => pane.send({ type: 'book', book }), () => {});
   return pane;
+}
+
+/** A browser may forbid it by throwing. */
+function storageOf(document) {
+  try { return document.defaultView?.localStorage ?? null; } catch { return null; }
 }
 
 if (globalThis.Office?.onReady) {

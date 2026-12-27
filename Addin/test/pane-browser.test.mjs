@@ -172,6 +172,19 @@ const failedAs = (error, extension = 'xlsx') => `return { describe: async () => 
 const TICKED = "document.querySelectorAll('input').forEach((box) => box.click()); document.querySelector('h1').focus()";
 const LONG = "reports.look(LANG, { problems: [{ title: 'Я'.repeat(400), why: 'https://example.com/' + 'x'.repeat(900), places: [{ text: 't', sheet: 'Очень_длинное_имя_листа_без_пробелов'.repeat(9), address: 'XFD1048576:XFD1048576' }], morePlaces: 0 }] })";
 
+/** The clean-up of everything; `heal` is the body of the service, `BACK` the ways Excel leaves open. */
+const healAs = (heal) => `return { describe: async () => ({ name: BOOK, extension: 'xlsx' }), services: { check: async () => ({ report: reports.full(LANG), size: 20000000, time: '14:32' }), copy: async () => {}, grid: async () => {}, heal: (job, { send, listen }) => { ${heal} } } };`;
+const endedAs = (more = '{}') => healAs(`return Promise.resolve({ result: reports.healed(LANG, ${more}), time: '14:40', hasCopy: true });`);
+const askedAs = (kind, reason, byHand) => healAs(`listen(() => {}); send({ type: 'heal.copy', hasChanged: ${kind === 'changed'}, advice: { text: 'panel.copy.${reason}', byHand: 'panel.copy.${byHand}' } }); return new Promise(() => {});`);
+const stageAs = (steps) => healAs(`listen(() => {}); ${steps.map((step) => `send({ type: 'heal.stage', done: 0, total: 0, canStop: true, ...${step} });`).join(' ')} return new Promise(() => {});`);
+const HEAL = "(async () => { document.querySelectorAll('input').forEach((box) => box.click()); document.querySelector('.primary').click(); await new Promise((done) => setTimeout(done, 20)); })()";
+const HEAL_THEN = (selector) => `(async () => { await ${HEAL}; document.querySelector('${selector}').click(); await new Promise((done) => setTimeout(done, 20)); document.querySelector('h1').focus(); })()`;
+const DIFFERENT = "check: { result: 'different', differences: [reports.difference(LANG)] }";
+const LIVE = 'gate: { autoSave: true, isShared: true, isDirty: false, wasSaved: true }';
+const KEPT = "{ names: [{ name: 'a', isHidden: false }], styles: ['b', 'c'], rows: [] }";
+const BEFORE_STYLES = `canUndo: true, areStylesTouched: false, check: { result: 'partlyDone', removed: { names: 1253, styles: 0, rows: 18400 }, notRemoved: { names: [], styles: ['b', 'c'], rows: [] } }`;
+const OLD = { api: { ExcelApi: '1.14', CompressedFile: '1.1' } };
+
 /** name: [setup, how far to go, the stub, a script at the end] */
 const SCREENS = {
   start: [checkedAs('null'), 0],
@@ -191,6 +204,36 @@ const SCREENS = {
   chooseOld: [checkedAs('reports.full(LANG)'), 2, { api: { ExcelApi: '1.14', CompressedFile: '1.1' } }, TICKED],
   readOnly: [checkedAs('reports.full(LANG)'), 2, { facts: { readOnly: true } }],
   oldHeal: [checkedAs('reports.full(LANG)'), 2, { api: { ExcelApi: '1.13', CompressedFile: '1.1' } }],
+  copyFirst: [askedAs('first', 'text', 'byHandText'), 2, {}, HEAL],
+  copyLive: [askedAs('first', 'textLive', 'byHandLive'), 2, {}, HEAL],
+  copyAsked: [askedAs('first', 'text', 'byHandText'), 2, {}, HEAL_THEN('.primary')],
+  copyChanged: [askedAs('changed', 'text', 'byHandText'), 2, {}, HEAL],
+  preparing: [stageAs([]), 2, { facts: { isDirty: true } }, HEAL],
+  healing: [stageAs(["{ stage: 'names', done: 500, total: 1253 }"]), 2, {}, HEAL],
+  healingStopping: [stageAs(["{ stage: 'rows', done: 1, total: 4 }"]), 2, {}, HEAL_THEN('.btn')],
+  healingQuiet: [`${stageAs(["{ stage: 'styles', done: 2600, total: 5162, canStop: false }"]).replace('return new Promise', "send({ type: 'heal.quiet' }); return new Promise")}`, 2, {}, HEAL],
+  resultAll: [endedAs(), 2, {}, HEAL],
+  resultUndo: [endedAs("{ canUndo: true, areStylesTouched: false, check: { removed: { names: 1253, styles: 0, rows: 18400 } } }"), 2, {}, HEAL],
+  resultLive: [endedAs(`{ ${LIVE} }`), 2, {}, HEAL],
+  resultOld: [endedAs(), 2, OLD, HEAL],
+  resultNew: [endedAs('{ gate: { autoSave: false, isShared: false, isDirty: true, wasSaved: false } }'), 2, {}, HEAL],
+  resultLeft: [endedAs(`{ outcome: 'partly', detail: 'refused', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],
+  resultEdited: [endedAs(`{ outcome: 'different', detail: 'late', isEdited: true, ${DIFFERENT} }`), 2, {}, HEAL],
+  resultHalf: [endedAs(`{ outcome: 'partly', detail: 'error', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],
+  resultStopped: [endedAs(`{ outcome: 'stopped', detail: 'person', ${BEFORE_STYLES} }`), 2, {}, HEAL],
+  resultTurnedLive: [endedAs(`{ outcome: 'stopped', detail: 'live', ${LIVE}, ${BEFORE_STYLES} }`), 2, {}, HEAL],
+  resultNothing: [endedAs(`{ outcome: 'partly', detail: 'refused', areStylesTouched: false, check: { result: 'partlyDone', removed: { names: 0, styles: 0, rows: 0 }, notRemoved: ${KEPT} } }`), 2, {}, HEAL],
+  resultUnchecked: [endedAs(`{ outcome: 'unchecked', check: null, kept: ${KEPT}, unknown: { names: [], styles: [], rows: [{ sheet: 'A', first: 1, last: 9 }] } }`), 2, {}, HEAL],
+  resultEarly: [endedAs(`{ outcome: 'different', detail: 'early', canUndo: true, areStylesTouched: false, ${DIFFERENT} }`), 2, {}, HEAL],
+  resultLate: [endedAs(`{ outcome: 'different', detail: 'late', ${DIFFERENT} }`), 2, {}, HEAL],
+  resultLateEdits: [endedAs(`{ outcome: 'different', detail: 'early', hasOtherEdits: true, areStylesTouched: false, ${DIFFERENT} }`), 2, {}, HEAL],
+  resultLateLive: [endedAs(`{ outcome: 'different', detail: 'late', ${LIVE}, ${DIFFERENT} }`), 2, {}, HEAL],
+  undone: [endedAs(`{ outcome: 'different', detail: 'early', canUndo: true, areStylesTouched: false, ${DIFFERENT} }`).replace('grid:', 'undone: async () => ({ check: reports.compared() }), grid:'), 2, {}, HEAL_THEN('.primary')],
+  stopBusy: [endedAs("{ outcome: 'refused', reason: 'busy', check: null, areStylesTouched: false, removed: { names: 0, styles: 0, rows: 0 } }"), 2, {}, HEAL],
+  stopMemory: [endedAs("{ outcome: 'refused', reason: 'failed', error: { code: 'outOfMemory' }, check: null, areStylesTouched: false, removed: { names: 0, styles: 0, rows: 0 } }"), 2, {}, HEAL],
+  stopFailed: [endedAs("{ outcome: 'refused', reason: 'failed', check: null, areStylesTouched: false, removed: { names: 0, styles: 0, rows: 0 } }"), 2, {}, HEAL],
+  unsure: [checkedAs("reports.report({ health: { kind: 'attention' }, unchecked: [LANG === 'ru' ? 'стили ячеек' : 'cell styles'] })"), 1],
+  noMemoryShort: [failedAs("{ name: 'CoreError', code: 'outOfMemory' }"), 1],
   noFormat: [failedAs('0', 'xlsb'), 1],
   noNetwork: [failedAs("{ name: 'CoreError', code: 'load' }"), 1],
   noBusy: [failedAs("{ name: 'BookReadError', code: 'excel' }"), 1],
@@ -283,6 +326,46 @@ test('the whole way with the keyboard', options, async () => {
   await reach('Вылечить');
 });
 
+test('the clean-up and its result with the keyboard', options, async () => {
+  await load({ setup: `const LANG = 'ru', BOOK = 'x.xlsx'; ${healAs(`
+    globalThis.heard = [];
+    send({ type: 'heal.copy', hasChanged: false, advice: { text: 'panel.copy.text', byHand: 'panel.copy.byHandText' } });
+    return new Promise((done) => listen((word) => {
+      heard.push(word.value ?? word.kind);
+      if (word.kind === 'answer') send({ type: 'heal.stage', stage: 'names', done: 1, total: 9, canStop: true });
+      if (word.kind === 'stop') setTimeout(() => done({ result: reports.healed(LANG, { outcome: 'stopped', detail: 'person', ${BEFORE_STYLES} }), hasCopy: true }), 100);
+    }));`)}` });
+  const key = async (name, code, text) => {
+    for (const type of ['keyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key: name, code: name === ' ' ? 'Space' : name, windowsVirtualKeyCode: code, ...(type === 'keyDown' ? { text } : {}) });
+    }
+    await new Promise((done) => { setTimeout(done, 30); });
+  };
+  const focus = () => run('document.activeElement.textContent || document.activeElement.dataset.line');
+  const take = async (text) => {
+    for (let i = 0; i < 40 && !(await focus()).startsWith(text); i += 1) await key('Tab', 9);
+    assert.ok((await focus()).startsWith(text), `the keyboard does not reach «${text}»`);
+    await key(' ', 32, ' ');
+  };
+  for (const text of ['Проверить книгу', 'Далее', 'names', 'styles', 'Вылечить']) await take(text);
+  assert.equal(await focus(), 'Сначала сохраните копию');
+  await take('Сохранить копию…');
+  assert.equal(await focus(), 'Копия на месте?');
+  await take('Да, вылечить');
+  assert.equal(await focus(), 'Лечим книгу…');
+  await key('Escape', 27);
+  await take('Остановить');
+  assert.equal(await focus(), 'Остановить', 'the focus is not lost');
+  await new Promise((done) => { setTimeout(done, 150); });
+  assert.equal(await focus(), 'Лечение остановлено');
+  assert.deepEqual(await run('heard'), ['offer', 'copied', 'stop']);
+  await take('Перейти к таблице');
+  assert.match(await run('document.body.innerText'), /Теперь нажмите ⌘Z\./);
+  await take('Сохранить прежнюю книгу…');
+  await take('Проверить заново');
+  assert.equal(await focus(), 'Есть что подлечить');
+});
+
 test('large text and a wide pane', options, async () => {
   await load({ setup: `const LANG = 'ru', BOOK = 'x.xlsx'; ${checkedAs('reports.full(LANG)')}` });
   await run("document.styleSheets[0].insertRule('html { font-size: 200%; }')");
@@ -290,4 +373,12 @@ test('large text and a wide pane', options, async () => {
   assert.deepEqual(await inspect(), []);
   await press('Далее');
   assert.deepEqual(await inspect(), []);
+  for (const [setup, , , script] of [SCREENS.copyAsked, SCREENS.healing, SCREENS.resultLeft, SCREENS.resultEarly, SCREENS.resultLateLive]) {
+    await load({ setup: `const LANG = 'ru', BOOK = 'x.xlsx'; ${setup}` });
+    await run("document.styleSheets[0].insertRule('html { font-size: 200%; }')");
+    await press('Проверить книгу');
+    await press('Далее');
+    await run(script);
+    assert.deepEqual(await inspect(), []);
+  }
 });

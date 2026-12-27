@@ -2,13 +2,16 @@
 // the focus, the opened lines and what a screen reader is reading survive.
 import { initial, reduce } from '../state.js';
 import { choose } from './choose.js';
+import { copy } from './copy.js';
 import { kit } from './dom.js';
+import { healing, preparing } from './healing.js';
 import { health } from './health.js';
 import { no, stop } from './refusals.js';
+import { result, undone } from './result.js';
 import { progress, start } from './start.js';
 
-/** By `state.screen.name`. H5 adds its own here. */
-const SCREENS = { start, progress, health, choose, no, stop };
+/** By `state.screen.name`. */
+const SCREENS = { start, progress, health, choose, no, stop, preparing, copy, healing, result, undone };
 const STEPS = ['health', 'choose', 'result'];
 
 /**
@@ -19,8 +22,11 @@ const STEPS = ['health', 'choose', 'result'];
  * @property gate gives back a `Gate` of `state.js`
  * @property show gives back 'done', 'hidden', 'gone' or 'busy'
  * @property page opens the page of SheetSlim in the browser
- * @property copy lets a person save the workbook as it was read by the check
- * @property heal of the card H5: sends its own events
+ * @property copy opens the save window with the workbook as it was read last; called from the click itself
+ * @property {(job, tools: {send: (event) => void, listen: (hear: (word) => void) => void}) => Promise<object>} heal
+ *   Sends `heal.copy` and `heal.stage`, hears `state.word`, gives back `{result, time, hasCopy}` of `heal.done`
+ * @property grid gives the keys to the grid of Excel
+ * @property undone gives back `{check}`: the workbook now against the one before the clean-up
  */
 
 /** What a job sends when it is over, and what when it broke down. */
@@ -32,7 +38,9 @@ const ENDS = {
   show: [(outcome) => ({ type: 'show.done', outcome }), () => ({ type: 'show.done', outcome: 'busy' })],
   page: [() => ({ type: 'page.done' }), () => ({ type: 'page.failed' })],
   copy: [() => ({ type: 'copy.done' }), () => ({ type: 'copy.done' })],
-  heal: [null, (error) => ({ type: 'heal.refused', reason: error?.reason })],
+  heal: [(result) => ({ type: 'heal.done', ...result }), (error) => ({ type: 'heal.failed', code: error?.code })],
+  grid: [() => ({ type: 'grid.done' }), () => ({ type: 'grid.failed' })],
+  undone: [(result) => ({ type: 'undone.done', ...result }), () => ({ type: 'undone.failed' })],
 };
 
 /** @returns {{send: (event) => void, state: () => object}} */
@@ -40,6 +48,7 @@ export function mount({ document, root, live, words, services }) {
   let state = initial;
   let current = null;
   let stopJob = null;
+  let hear = null;
 
   function send(event) {
     const before = state;
@@ -49,8 +58,11 @@ export function mount({ document, root, live, words, services }) {
     if (state.job !== before.job) {
       stopJob?.abort();
       stopJob = null;
+      hear = null;
       if (state.job !== null) run(state.job);
     }
+    // At once: the save window opens only from the click itself.
+    if (state.word !== before.word && state.word !== null) hear?.(state.word);
   }
 
   async function run(job) {
@@ -60,8 +72,10 @@ export function mount({ document, root, live, words, services }) {
     const [done, failed] = ENDS[job.kind];
     try {
       if (!services[job.kind]) throw Object.assign(new Error(`no service: ${job.kind}`), { code: 'load' });
-      const result = await services[job.kind](job, { signal: controller.signal, send: answer });
-      if (done !== null) answer(done(result));
+      const result = await services[job.kind](job, {
+        signal: controller.signal, send: answer, listen: (body) => { if (state.job?.id === job.id) hear = body; },
+      });
+      answer(done(result));
     } catch (error) {
       answer(failed(error));
     }
@@ -102,7 +116,7 @@ export function mount({ document, root, live, words, services }) {
     document.defaultView?.scrollTo(0, 0);
   }
 
-  // Esc is «Cancel» while the workbook is being checked, and nothing anywhere else.
+  // Esc is «Cancel» while the workbook is only being read, and nothing anywhere else: a clean-up is not left by a slip.
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') send({ type: 'cancel' });
   });

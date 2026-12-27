@@ -30,15 +30,23 @@ export function health(ui, state) {
     note: time,
     nav: [again, next],
     update({ said, job }, frame) {
-      for (const [at, node] of answers) {
-        if (said?.at === at) say(node, spoken(t, said), said.bad);
-        else say(node, '');
-      }
-      frame.note(said?.at === 'next' ? t(said.key) : said?.at === 'page' ? t(said.key, { address: PAGE.replace('https://', '') }) : time);
+      sayPlaces(t, answers, said);
+      frame.note(said?.at === 'next' ? t(said.key) : said?.at === 'page' ? pageFailed(t, said) : time);
       next?.setAttribute('aria-disabled', String(job?.kind === 'gate'));
     },
   };
 }
+
+/** What the pane answered to «Show in workbook». */
+export function sayPlaces(t, answers, said) {
+  for (const [at, node] of answers) {
+    if (said?.at === at) say(node, spoken(t, said), said.bad);
+    else say(node, '');
+  }
+}
+
+/** The address stands there without what a person need not read. */
+export const pageFailed = (t, said) => t(said.key, { address: PAGE.replace('https://', '') });
 
 /** Names of sheets are cut here and not in the state: Excel is asked for the sheet by its full name. */
 function spoken(t, { key, values }) {
@@ -48,24 +56,30 @@ function spoken(t, { key, values }) {
 function titleOf(t, report, kind) {
   if (kind === 'refused') return shown(report.title);
   if (report.opening !== 'fine') return t('panel.opening.title');
-  return t({ canHeal: 'panel.health.title', good: 'panel.health.good', look: 'panel.health.look' }[kind] ?? 'panel.health.program');
+  return t({ canHeal: 'panel.health.title', good: 'panel.health.good', look: 'panel.health.look', unsure: 'panel.health.unsure' }[kind] ?? 'panel.health.program');
 }
 
 /** The paragraphs under the title. */
-function lead({ t, p }, report, kind) {
+function lead(ui, report, kind) {
+  const { t, p } = ui;
   const blamed = report.opening === 'namesToBlame' && report.lines.names;
   const opening = report.opening === 'fine' ? null : p(t(blamed ? 'panel.opening.names' : 'panel.opening.other'), 'warn');
-  const partial = report.unchecked.length === 0 ? null
-    : p(t('panel.found.partial', { what: shown(report.unchecked.map((what) => shown(what, 80)).join(', '), 600) }), 'warn');
   if (kind === 'refused') {
-    return [p(shown(report.text, 1000)), opening && p(t('panel.opening.title'), 'warn'), opening, partial];
+    return [p(shown(report.text, 1000)), opening && p(t('panel.opening.title'), 'warn'), opening, partial(ui, report)];
   }
   return [
     kind === 'good' ? p(t('panel.health.goodText')) : null,
     kind === 'look' && report.opening === 'fine' ? p(t('panel.health.lookText')) : null,
     kind === 'program' ? p(t('panel.health.programText')) : null,
-    opening, partial,
+    kind === 'unsure' && report.opening === 'fine' ? p(t('panel.health.unsureText')) : null,
+    opening, partial(ui, report),
   ];
+}
+
+/** What nobody knows anything about. */
+export function partial({ t, p }, report) {
+  if (report.unchecked.length === 0) return null;
+  return p(t('panel.found.partial', { what: shown(report.unchecked.map((what) => shown(what, 80)).join(', '), 600) }), 'warn');
 }
 
 /** «We can clean up here». The two kinds of names are one line here and two on step 2. */
@@ -102,25 +116,25 @@ export function problems(ui, report, answers) {
   return ui.group(t('panel.health.you'), ...rows);
 }
 
-/** The first few at once, the others on a click, and how many of them the report does not name. */
-function places(ui, all, unnamed, answers) {
+/** The first few at once, the others on a click, and how many of them the report does not name. `nameOf`: other words than the address. */
+export function places(ui, all, unnamed, answers, nameOf = null) {
   const rest = all.slice(PLACES, MOST_PLACES);
   const more = all.length - Math.min(all.length, PLACES) + unnamed;
   const title = more > 0 ? ui.t('panel.problems.more', { count: more }) : null;
   return [
-    ...all.slice(0, PLACES).map((item) => place(ui, item, answers)),
-    title === null ? null : rest.length === 0 ? ui.p(title) : ui.details(title, rest.map((item) => place(ui, item, answers))),
+    ...all.slice(0, PLACES).map((item) => place(ui, item, answers, nameOf)),
+    title === null ? null : rest.length === 0 ? ui.p(title) : ui.details(title, rest.map((item) => place(ui, item, answers, nameOf))),
   ];
 }
 
-function place(ui, item, answers) {
+function place(ui, item, answers, nameOf) {
   const { t, el } = ui;
   if (!canShow(item)) return el('div', { class: 'place' }, el('span', {}, shown(item.text)));
   const values = { sheet: shown(item.sheet), cells: shown(item.address) };
   const answer = ui.answer();
   answers.set(item.id, answer);
   return el('div', {},
-    el('div', { class: 'place' }, el('span', {}, t('panel.problems.place', values)),
+    el('div', { class: 'place' }, el('span', {}, nameOf?.(item) ?? t('panel.problems.place', values)),
       ui.button(t('panel.problems.show'), { type: 'show', place: item.id }, { name: 'small', spoken: t('panel.problems.showSpoken', values), 'data-place': item.id })),
     answer);
 }

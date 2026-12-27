@@ -147,7 +147,7 @@ test('the conclusions without step 2 have no steps and no «Next»', async () =>
   const cases = [
     [report(), 'Книга здорова'], [look(), 'Лечить нечего, но есть что посмотреть'],
     [report({ health: { kind: 'onlyApp' }, onlyApp: ['Сжать'] }), 'Здесь лечить нечего'],
-    [report({ health: { kind: 'attention' }, unchecked: ['имена', 'макросы'] }), 'Здесь лечить нечего'],
+    [report({ health: { kind: 'attention' }, unchecked: ['имена', 'макросы'] }), 'Проверено не всё'],
     [full('ru', { health: { kind: 'refused', title: 'Книга защищена', text: 'Её закрыли.' } }), 'Книга защищена'],
     [report({ health: { kind: 'attention' }, opening: 'otherReasons' }), 'В следующий раз Excel может не открыть эту книгу'],
   ];

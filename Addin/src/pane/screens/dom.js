@@ -54,7 +54,8 @@ export function kit({ document, words, send }) {
   const group = (title, ...rows) => el('section', { class: 'group' }, el('h2', {}, title), ...rows);
   /** Empty until there is something to say; then a screen reader reads it by itself. */
   const answer = () => el('p', { class: 'said', role: 'status' });
-  return { el, t, p, button, details, group, answer, words, send };
+  const hasFocus = (node) => document.activeElement === node;
+  return { el, t, p, button, details, group, answer, hasFocus, words, send };
 }
 
 /** Changes the text only when it differs, or a screen reader would read it again. */
