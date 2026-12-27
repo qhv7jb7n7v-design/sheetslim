@@ -42,6 +42,7 @@ h1:focus { outline: none; }
 .bars .done { background: var(--ok); }
 .bars .now { background: var(--accent); }
 .main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.main > .btn { align-self: flex-start; }
 h1 { font-size: 1.25rem; line-height: 1.25; font-weight: 650; }
 h2 { font-size: 0.875rem; padding-bottom: 5px; }
 .book { background: var(--card); border-radius: 7px; padding: 9px 11px; font-weight: 600; }

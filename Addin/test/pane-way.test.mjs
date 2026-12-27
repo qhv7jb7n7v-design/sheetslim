@@ -1,0 +1,236 @@
+// The whole way of the pane, from «Check» to the result, with the real `heal.js`, `book-reader.js` and `backup.js` over a
+// pretended Excel. Only the core is pretended: it reads the workbook out of the bytes Excel hands over.
+import assert from 'node:assert/strict';
+import { resolveObjectURL } from 'node:buffer';
+import { test } from 'node:test';
+import { checkCheckReport, checkPanelReport } from '../src/pane/core-client.js';
+import { open } from '../src/pane/screens/main.js';
+import { makeServices } from '../src/pane/screens/services.js';
+import { Page } from './dom-stub.js';
+import { compareModels, healExcel, listOfModel, newBook } from './heal-excel-fake.mjs';
+import { officeStub } from './office-stub.js';
+import { report } from './panel-reports.js';
+
+const settle = (ms = 0) => new Promise((done) => { setTimeout(done, ms); });
+const NONE = { names: [], styles: [], rows: [] };
+
+function panelOf(model) {
+  const { names, styles, rows } = listOfModel(model);
+  const make = (id, tasks, removed) => ({ id, title: id, warnings: [], isTickedByDefault: false, before: removed, removed, isUndoable: true, tasks: { ...NONE, ...tasks } });
+  const treatments = [
+    names.length > 0 && make('NAME-001.broken', { names }, names.length),
+    rows.length > 0 && make('RANGE-001', { rows }, rows.reduce((sum, row) => sum + row.last - row.first + 1, 0)),
+    styles.length > 0 && make('STYLE-003', { styles }, styles.length),
+  ].filter(Boolean);
+  const totals = [['names', model.names], ['styles', model.styles]].map(([kind, items]) => ({ kind, total: items.length, needed: items.filter((item) => !item.unused).length }));
+  return checkPanelReport(report({ health: { kind: treatments.length ? 'canHeal' : 'healthy', title: 'x', text: '' }, treatments, totals }));
+}
+
+async function whole(model = newBook(), { storage = new Map(), excel = {} } = {}) {
+  const fake = healExcel(model, excel);
+  const { Office } = officeStub({ url: '/Users/me/Бюджет.xlsx' });
+  Office.context.document.getFileAsync = (...rest) => officeStub({ bytes: new TextEncoder().encode(JSON.stringify(model)) }).Office.context.document.getFileAsync(...rest);
+  const take = async (source, signal = new AbortController().signal) => {
+    if (source instanceof Blob) return { book: JSON.parse(await source.text()) };
+    const parts = [];
+    const read = await source((bytes) => { parts.push(bytes.slice()); }, signal);
+    return { book: JSON.parse(await new Blob(parts).text()), read };
+  };
+  const asked = [];
+  const client = {
+    async examine({ book, extension, signal }) {
+      asked.push(['panel', extension]);
+      const got = await take(book, signal);
+      return { report: panelOf(got.book), read: got.read };
+    },
+    async compare({ before, book, tasks = NONE, signal }) {
+      asked.push(['check']);
+      const [a, b] = [await take(before), await take(book, signal)];
+      return { report: checkCheckReport(compareModels(a.book, b.book, tasks)), read: b.read };
+    },
+  };
+  const document = new Page();
+  const store = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => { storage.set(key, value); }, removeItem: (key) => { storage.delete(key); } };
+  const pane = open({ Office, Excel: fake.excel, document }, { client: async () => client, storage: store });
+  const root = document.getElementById('pane');
+  await settle(2);
+  return {
+    ...pane, fake, model, document, storage, asked, text: () => root.visibleText, title: () => root.all((node) => node.tag === 'h1')[0].textContent,
+    button: (text) => root.all((node) => node.tag === 'button' && !node.hidden && node.textContent === text)[0],
+    async until(title) {
+      for (let i = 0; i < 500 && this.title() !== title; i += 1) await settle(2);
+      assert.equal(this.title(), title);
+    },
+    async press(text, title) {
+      assert.ok(this.button(text), `no button «${text}» on «${this.title()}»`);
+      this.button(text).click();
+      if (title) await this.until(title);
+    },
+    async toChoice(...lines) {
+      await this.press('Проверить книгу', 'Есть что подлечить');
+      await this.press('Далее', 'Что вылечить?');
+      for (const line of lines) root.all((node) => node.getAttribute('data-line') === line)[0].click();
+    },
+  };
+}
+const savedModel = async ({ url }) => JSON.parse(await resolveObjectURL(url).text());
+
+test('from «Check» to the result: everything, with a file on the disk', async () => {
+  const it = await whole();
+  await it.toChoice('names', 'rows', 'styles');
+  await it.press('Сохранить копию…');
+  assert.deepEqual(it.document.saved.map(({ name }) => name), ['Бюджет (до лечения).xlsx']);
+  assert.deepEqual(await savedModel(it.document.saved[0]), newBook());
+  await settle();
+  await it.press('Вылечить', 'Лечение закончено');
+  assert.match(it.text(), /9 → 2[\s\S]*\(−7\)/);
+  assert.match(it.text(), /⌘Z уже не поможет: стили убраны/);
+  assert.match(it.text(), /всё как было/);
+  assert.deepEqual([it.model.names.length, it.model.styles.length], [2, 2]);
+  assert.equal(it.storage.size, 0);
+  await it.press('Сохранить прежнюю книгу…');
+  assert.deepEqual(await savedModel(it.document.saved[1]), newBook());
+  assert.ok(it.asked.every(([want, extension]) => want === 'check' || extension === 'xlsx'));
+  await settle();
+  await it.press('Проверить заново', 'Книга здорова');
+  assert.equal(resolveObjectURL(it.document.saved[1].url), undefined, 'the workbook before is let go');
+  assert.deepEqual(it.fake.log.forbidden, []);
+});
+
+test('names and rows, and back by one undo in Excel', async () => {
+  const it = await whole();
+  await it.toChoice('names', 'rows');
+  await it.press('Вылечить', 'Лечение закончено');
+  assert.match(it.text(), /Щёлкните по таблице и нажмите ⌘Z/);
+  assert.equal(it.fake.undo(), true);
+  assert.deepEqual(it.model, newBook());
+});
+
+test('the copy first: saved, the workbook changed after it, saved again', async () => {
+  const it = await whole({ ...newBook(), isDirty: true });
+  await it.toChoice('names');
+  await it.press('Далее', 'Сначала сохраните копию');
+  assert.equal(it.fake.log.changes.length, 0);
+  assert.match(it.text(), /Если последние правки ещё не сохранены/);
+  await it.press('Сохранить копию…', 'Копия на месте?');
+  assert.equal(it.document.saved.length, 1);
+  assert.match(it.text(), /Сохраните саму книгу: ⌘S/);
+  it.model.sheets[0].cells.A1 = '2';
+  await it.press('Да, вылечить', 'Книга изменилась после копии');
+  await it.press('Сохранить ещё раз…', 'Копия на месте?');
+  assert.equal((await savedModel(it.document.saved[1])).sheets[0].cells.A1, '2');
+  await it.press('Да, вылечить', 'Лечение закончено');
+  assert.equal(it.fake.log.changes.length, 7);
+});
+
+test('the save window opens within the click', async () => {
+  const it = await whole({ ...newBook(), isDirty: true });
+  await it.toChoice('names');
+  await it.press('Далее', 'Сначала сохраните копию');
+  it.button('Сохранить копию…').click();
+  assert.equal(it.document.saved.length, 1);
+  await it.until('Копия на месте?');
+  await it.press('Назад', 'Что вылечить?');
+});
+
+test('AutoSave: back from the copy, then without it', async () => {
+  const it = await whole({ ...newBook(), autoSave: true });
+  await it.toChoice('names');
+  await it.press('Далее', 'Сначала сохраните копию');
+  assert.match(it.text(), /сразу запишется в файл/);
+  await it.press('Назад', 'Что вылечить?');
+  assert.match(it.text(), /В книге мы ничего не меняли\./);
+  assert.equal(it.fake.log.changes.length, 0);
+  await it.press('Далее', 'Сначала сохраните копию');
+  await it.press('Лечить без копии', 'Лечение закончено');
+  assert.match(it.text(), /Изменения сразу уходят в файл/);
+  assert.ok(!/ещё не сохранена|закройте книгу без сохранения:/.test(it.text()));
+});
+
+test('Esc while the copy is being prepared', async () => {
+  const it = await whole({ ...newBook(), wasSaved: false });
+  await it.toChoice('rows');
+  await it.press('Далее', 'Готовим копию книги…');
+  it.document.fire('keydown', { key: 'Escape' });
+  await it.until('Что вылечить?');
+  assert.equal(it.fake.log.changes.length, 0);
+});
+
+test('the list is another one: the new one is shown', async () => {
+  const it = await whole();
+  await it.toChoice('names');
+  it.model.names.push({ sheet: null, name: 'новое', formula: '=#REF!', visible: true, unused: true });
+  await it.press('Вылечить', 'Книга изменилась после проверки');
+  assert.equal(it.fake.log.changes.length, 0);
+  await it.press('Посмотреть новый список', 'Есть что подлечить');
+  assert.match(it.text(), /8/);
+});
+
+test('something else is different before the styles: they stay, and an undo that is not whole is seen', async () => {
+  let isSpoilt = false;
+  const onSync = (_, model) => {
+    if (isSpoilt || model.names.length === 9) return;
+    isSpoilt = true;
+    model.sheets[0].cells.A1 = 'x';
+  };
+  const it = await whole(newBook(), { excel: { onSync } });
+  await it.toChoice('names', 'styles');
+  await it.press('Вылечить', 'Изменилось лишнее');
+  assert.equal(it.model.styles.length, 7);
+  await it.press('Отменено, проверить', 'Не сохраняйте эту книгу');
+  await it.press('Сохранить прежнюю книгу…');
+  assert.deepEqual(await savedModel(it.document.saved.at(-1)), newBook());
+});
+
+test('the undo brings all of it back', async () => {
+  let isSpoilt = false;
+  const it = await whole(newBook(), { excel: { onSync: (_, model) => { if (!isSpoilt && model.names.length < 9) { isSpoilt = true; model.sheets[0].cells.A1 = 'x'; } } } });
+  await it.toChoice('names');
+  await it.press('Вылечить', 'Изменилось лишнее');
+  it.fake.undo();
+  it.model.sheets[0].cells.A1 = '1';
+  await it.press('Отменено, проверить', 'Всё вернулось');
+});
+
+test('the pane is closed during a clean-up: the next one says so, until a check', async () => {
+  const storage = new Map();
+  const it = await whole(newBook(), { storage, excel: { onSync: (_, model) => { if (model.names.length < 9) throw new Error('the page is gone'); } } });
+  let mark = null;
+  const { set } = storage;
+  storage.set = function (key, value) { mark = [key, value]; return set.call(this, key, value); };
+  storage.delete = () => {}; // nobody is there to take it off
+  await it.toChoice('names');
+  await it.press('Вылечить');
+  for (let i = 0; i < 200 && mark === null; i += 1) await settle(2);
+  assert.deepEqual(mark, ['sheetslim.healing', '1'], 'nothing of the workbook');
+  delete storage.delete;
+  const next = await whole(newBook(), { storage });
+  assert.match(next.text(), /В прошлый раз панель закрыли во время лечения/);
+  await next.press('Проверить книгу', 'Есть что подлечить');
+  assert.equal(storage.size, 0);
+});
+
+test('a storage that is forbidden changes nothing', () => {
+  const no = () => { throw new Error('forbidden'); };
+  const { Office, Excel } = officeStub();
+  const document = new Page();
+  Object.defineProperty(document.defaultView, 'localStorage', { get: no });
+  open({ Office, Excel, document });
+  open({ Office, Excel, document }, { storage: { getItem: no, setItem: no, removeItem: no } });
+  assert.match(document.getElementById('pane').visibleText, /Проверим здоровье книги/);
+});
+
+test('the grid gets the keys, and a long silence is told', async () => {
+  const { Office, Excel, log } = officeStub();
+  const client = { examine: () => new Promise(() => {}) };
+  const services = makeServices({ Office, Excel, document: new Page(), language: 'ru', template: '{book}', client: async () => client, storage: null, quietMs: 5 });
+  await services.grid();
+  assert.equal(log.focused, 1);
+  const events = [];
+  services.check({ book: { name: 'x', extension: 'xlsx' } }, { signal: new AbortController().signal, send() {} });
+  services.heal({ tasks: [], offered: [] }, { send: ({ type }) => events.push(type), listen() {} }).catch(() => {});
+  const stuck = makeServices({ Office, Excel, document: new Page(), language: 'ru', template: '{book}', client: () => new Promise(() => {}), storage: null, quietMs: 5 });
+  stuck.heal({ tasks: [], offered: [] }, { send: ({ type }) => events.push(type), listen() {} });
+  await settle(30);
+  assert.ok(events.includes('heal.quiet'));
+});
