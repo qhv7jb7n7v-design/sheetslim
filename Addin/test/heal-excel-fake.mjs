@@ -1,6 +1,7 @@
 // An Excel that can be cleaned up, and a core that knows what should go. As the probe A1 saw Excel: it keeps no
 // protection, is silent about most edits, keeps what was done before an error, and the deletion of a style ends the
-// history of undo. Everything the pane may not call falls here, and so does every assignment.
+// history of undo. `isDirty` is always true, as there. An error in a group: what an undo does then is not known, so the
+// history here ends. Everything the pane may not call falls here, and so does every assignment.
 
 export class Forbidden extends Error {}
 
@@ -9,7 +10,7 @@ const failure = (code) => Object.assign(new Error(`Excel says: ${SECRET}`), { na
 export const SECRET = 'СЕКРЕТ';
 
 export const newBook = () => ({
-  book: 'Бюджет.xlsx', readOnly: false, autoSave: false, isDirty: false, wasSaved: true, isShared: false, isLocked: false,
+  book: 'Бюджет.xlsx', readOnly: false, autoSave: false, isDirty: true, wasSaved: true, isShared: false, isLocked: false,
   sheets: [
     { id: 'A', name: 'Данные', isLocked: false, visibility: 'Visible', data: [1, 2, 3], format: [10, 11, 12, 13, 14, 20, 21], cells: { A1: '1' } },
     { id: 'B', name: 'Свод', isLocked: false, visibility: 'Visible', data: [1], format: [5], cells: { A1: '=1' } },
@@ -35,6 +36,8 @@ export const newBook = () => ({
 export function healExcel(model, { api = 20, onSync = () => {}, fail = () => null, refuse = () => false, deafTo = [] } = {}) {
   const log = { calls: [], syncs: 0, runs: [], forbidden: [], handlers: new Map(), changes: [] };
   const history = [];
+  const untold = [];
+  let isInGroup = false;
   const contexts = new WeakSet();
   const undoable = () => structuredClone({ names: model.names, sheets: model.sheets });
   const tell = (name, event) => { for (const handler of log.handlers.get(name) ?? []) handler(event); };
@@ -121,11 +124,20 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         (_, fields) => guard('NamedItem', fields), {
           getItemOrNullObject(name) {
             call('NamedItemCollection.getItemOrNullObject');
-            const find = () => list().find((item) => item.name.toLowerCase() === name.toLowerCase()) ?? null;
-            return object('NamedItem', find, NAME, { delete: drop('NamedItem', find, () => model.names) }, true);
+            const isIt = (item) => item.name.toLowerCase() === name.toLowerCase();
+            const find = () => {
+              const active = sheet === null && model.active ? model.names.find((item) => item.sheet === model.active && isIt(item)) : null;
+              return active ?? list().find(isIt) ?? null;
+            };
+            const shown = () => {
+              const item = find();
+              return item && { ...item, scope: item.sheet === null ? 'Workbook' : 'Worksheet' };
+            };
+            return object('NamedItem', shown, NAME, { delete: drop('NamedItem', find, () => model.names) }, true);
           },
         });
     };
+    const FONT = ['name', 'size', 'bold', 'italic', 'underline', 'color'];
     const rangeOf = (sheet, address) => {
       const [first, last] = address.split(':').map(Number);
       const isIn = (row) => row >= first && row <= last;
@@ -134,10 +146,13 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         later(() => { isNull = !sheet().data.some((row) => isIn(row) && (row % 2 === 0) === (which === 'Constants')); });
         return guard('SpecialCells', { isNullObject: value(() => isNull) });
       };
-      return object('Range', () => ({ rowHidden: false }), ['rowHidden'], {
+      const isFormatted = () => sheet().format.some(isIn);
+      return object('Range', () => ({ rowHidden: false, style: isFormatted() ? null : 'Normal' }), ['rowHidden', 'style'], {
         getSpecialCellsOrNullObject(which) { call(`Range.getSpecialCellsOrNullObject(${which})`); return special(which); },
         format: object('RangeFormat', () => ({ rowHeight: 15 }), ['rowHeight'], {
           fill: object('RangeFill', () => ({ color: sheet().painted ? null : '#FFFFFF' }), ['color']),
+          font: object('RangeFont', () => Object.fromEntries(FONT.map((key) => [key, sheet().font ?? 1])), FONT),
+          borders: collection('RangeBorderCollection', () => [{ style: isFormatted() ? 'Continuous' : 'None' }], ['style'], (_, fields) => guard('RangeBorder', fields)),
         }),
         clear(what) {
           call(`Range.clear(${what})`);
@@ -147,7 +162,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
             sheet().format = sheet().format.filter((row) => !isIn(row));
             log.changes.push({ kind: 'Range', item: { sheet: sheet().name, first, last }, hadData: sheet().data.some(isIn), sync: log.syncs });
             const event = { worksheetId: sheet().id, address, source: 'Local' };
-            setTimeout(() => { tell('onChanged', { ...event, triggerSource: 'ThisLocalAddin' }); tell('onFormatChanged', event); }, 1);
+            untold.push(['onChanged', { ...event, triggerSource: 'ThisLocalAddin' }], ['onFormatChanged', event]);
           });
         },
       });
@@ -208,6 +223,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         const ops = queue;
         queue = [];
         log.syncs += 1;
+        for (const [name, event] of untold.splice(0)) tell(name, event); // a moment after the clearing
         onSync(log.syncs, model, tell);
         await null;
         const fault = fail(log.syncs, ops.length);
@@ -216,7 +232,8 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         try {
           for (const op of fault ? ops.slice(0, fault.after) : ops) op();
         } finally {
-          if (log.changes.slice(changes).some(({ kind }) => kind !== 'Style')) history.push(before);
+          if (fault && isInGroup) history.length = 0;
+          else if (log.changes.slice(changes).some(({ kind }) => kind !== 'Style')) history.push(before);
         }
         if (fault?.silent) await new Promise(() => {});
         if (fault) throw failure(fault.code ?? 'GeneralException');
@@ -233,6 +250,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
       if (options.mergeUndoGroup !== undefined && api < 20) throw new Forbidden('mergeUndoGroup');
       log.runs.push(options);
       const depth = history.length;
+      isInGroup = options.mergeUndoGroup === true;
       // a handler is taken off in the context it was put on in
       const context = contexts.has(args[0]) ? args[0] : contextOf();
       const result = await body(context);
