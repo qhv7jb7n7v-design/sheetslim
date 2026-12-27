@@ -28,6 +28,8 @@ const STOPPED = {
   person: 'panel.stopped.text', editing: 'panel.stopped.textEditing', live: 'panel.stopped.textLive', protected: 'panel.stopped.textProtected',
   readOnly: 'panel.stopped.textReadOnly', otherBook: 'panel.stopped.textOther', undone: 'panel.stopped.textUndone',
 };
+/** The same after some of the styles. */
+const STOPPED_LATE = { editingLate: 'panel.stopped.textStyles', undoneLate: 'panel.stopped.textUndoneLate' };
 
 /** The line of step 2 an operation of the core belongs to. An id that is not here is not offered. */
 const LINE_OF = new Map([
@@ -254,6 +256,7 @@ export function verdict(report) {
  * @property {{before: number, after: number} | null} size
  * @property {string[]} links workbooks that are not linked to any more
  * @property {Place[]} places what is different, and `morePlaces`
+ * @property {boolean} hasMoved what is left was left alone by the pane, because it is not what it was
  * @property {boolean} isRecalculated
  * @property {boolean} canUndo
  * @property {boolean} areStylesTouched
@@ -264,7 +267,7 @@ const NOTHING = { names: 0, rows: 0, styles: 0 };
 /** The worst honest answer: something was touched, and that is all we know. */
 const UNKNOWN = {
   kind: 'unchecked', text: 'panel.result.textPart', things: [], kept: NOTHING, unknown: NOTHING, size: null, links: [], places: [], morePlaces: 0,
-  isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
+  hasMoved: false, isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
 };
 
 const differencesOf = (check) => ({
@@ -311,13 +314,15 @@ function result(raw, hasCopy, state, report) {
     ...common, text: null, isRecalculated: raw.check.result === 'recalculated' || raw.check.recalculated > 0,
     links: removed.names > 0 && report !== null ? unique(state.report.links.map(({ book }) => book)).filter((book) => !report.links.some((link) => link.book === book)) : [],
   };
-  if (common.things.length === 0 && !(raw.outcome === 'stopped' && raw.detail === 'undone')) return { ...checked, kind: 'nothing', canUndo: false };
+  if (common.things.length === 0 && !(raw.outcome === 'stopped' && ['undone', 'undoneLate'].includes(raw.detail))) return { ...checked, kind: 'nothing', canUndo: false };
   if (raw.outcome === 'stopped') {
-    const text = areStylesTouched ? 'panel.stopped.textStyles' : Object.hasOwn(STOPPED, raw.detail) ? STOPPED[raw.detail] : STOPPED.person;
+    // The other words say that the styles were not touched.
+    const words = areStylesTouched ? STOPPED_LATE : STOPPED;
+    const text = Object.hasOwn(words, raw.detail) ? words[raw.detail] : STOPPED.person;
     return { ...checked, kind: 'stopped', text };
   }
-  if (raw.outcome === 'partly' && raw.detail !== 'refused' && !isWhole) return { ...checked, kind: 'half', text: 'panel.half.text' };
-  return { ...checked, kind: 'done', size };
+  if (raw.outcome === 'partly' && !['refused', 'changed'].includes(raw.detail) && !isWhole) return { ...checked, kind: 'half', text: 'panel.half.text' };
+  return { ...checked, kind: 'done', size, hasMoved: raw.detail === 'changed' };
 }
 
 /** Both numbers from one report, the later one if there is any, so that the line adds up. */

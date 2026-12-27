@@ -62,7 +62,7 @@ function ended(it) {
     got.text ? p(t(got.text), isUnchecked ? 'warn' : undefined) : null,
     ...got.things.map((item) => counted(ui, item)),
     // Only of what Excel refused can it be said that Excel refused it.
-    kind === 'half' || kind === 'stopped' ? null : about(ui, isUnchecked ? 'panel.result.kept' : 'panel.result.left', left),
+    kind === 'half' || kind === 'stopped' ? null : about(ui, isUnchecked ? 'panel.result.kept' : got.hasMoved ? 'panel.result.leftChanged' : 'panel.result.left', left),
     about(ui, 'panel.result.unknown', unknown),
     areStylesLeft ? p(t('panel.result.stylesLeft')) : null,
     ...got.links.map((book) => p(t('panel.result.link', { book: shown(book) }))),

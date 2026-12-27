@@ -2462,6 +2462,23 @@
         }
       }
     },
+    "panel.result.leftChanged": {
+      "comment": "Arguments: what",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed during the clean-up, so we left it alone: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось, пока шло лечение, поэтому мы это оставили: %1$@."
+          }
+        }
+      }
+    },
     "panel.result.link": {
       "comment": "Arguments: book",
       "localizations": {
@@ -3588,6 +3605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока шло лечение, убранное вернули на место, поэтому стили мы не тронули. Проверьте книгу заново."
+          }
+        }
+      }
+    },
+    "panel.stopped.textUndoneLate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of what was removed was brought back during the clean-up, so we went no further. Check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока шло лечение, часть убранного вернули на место, поэтому дальше мы не пошли. Проверьте книгу заново."
           }
         }
       }

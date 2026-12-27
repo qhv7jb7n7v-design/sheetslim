@@ -46,8 +46,8 @@ test('every answer of the clean-up has a screen, and none promises too much', as
   const REASONS = ['readOnly', 'old', 'editing', 'changed', 'cancelled', 'busy', 'failed', null, 'strange'];
   const DETAILS = {
     refused: [null, 'protected', 'list', 'reading', 'live', 'otherBook', 'readOnly', 'running', 'undone', 'InvalidOperationInCellEditMode', 'strange'],
-    done: [null, 'strange'], partly: ['refused', 'error', 'strange'],
-    stopped: ['person', 'editing', 'live', 'protected', 'otherBook', 'readOnly', 'undone', 'styles', 'strange'],
+    done: [null, 'strange'], partly: ['refused', 'changed', 'error', 'strange'],
+    stopped: ['person', 'editing', 'live', 'protected', 'otherBook', 'readOnly', 'undone', 'editingLate', 'undoneLate', 'strange'],
     different: ['early', 'late', 'strange'], unchecked: [null], strange: [null, 'early'],
   };
   const NONE = { names: [], styles: [], rows: [] };
@@ -183,8 +183,11 @@ test('the lines of a result: left, a link, macros, recalculated, edited, unknown
   assert.equal(undone.title(), 'Лечение остановлено');
   assert.match(undone.text(), /убранное вернули на место/);
   assert.ok(!/ещё не сохранена|Как вернуть/.test(undone.text()));
-  const cut = await ended(healed('ru', { outcome: 'stopped', detail: 'editing', check: { result: 'partlyDone', notRemoved: { names: [], styles: ['x'], rows: [] } } }));
+  const cut = await ended(healed('ru', { outcome: 'stopped', detail: 'editingLate', check: { result: 'partlyDone', notRemoved: { names: [], styles: ['x'], rows: [] } } }));
   assert.match(cut.text(), /часть стилей мы оставили/);
+  const moved = await ended(healed('ru', { outcome: 'partly', detail: 'changed', check: { result: 'partlyDone', notRemoved: { names, styles: [], rows: [] } } }));
+  assert.match(moved.text(), /Изменилось, пока шло лечение, поэтому мы это оставили: имена \(1\)\./);
+  assert.ok(!/Excel не дал/.test(moved.text()));
 });
 
 test('the undo that is checked', async () => {

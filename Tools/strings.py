@@ -88,7 +88,8 @@ PANEL_CODES = {
     "a clean-up that stopped before the styles": {
         "person": "panel.stopped.text", "editing": "panel.stopped.textEditing", "live": "panel.stopped.textLive",
         "protected": "panel.stopped.textProtected", "otherBook": "panel.stopped.textOther",
-        "readOnly": "panel.stopped.textReadOnly", "undone": "panel.stopped.textUndone"},
+        "readOnly": "panel.stopped.textReadOnly", "undone": "panel.stopped.textUndone",
+        "editingLate": "panel.stopped.textStyles", "undoneLate": "panel.stopped.textUndoneLate"},
     "failure of the page": {
         code: f"panel.no.{code}.title" for code in ("format", "network", "busy", "memory", "unread", "old")},
 }
