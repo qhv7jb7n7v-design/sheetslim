@@ -297,13 +297,13 @@ struct GoogleSheet: Sendable {
     /// The formulas one remark is about. A book may have it in every row, so not all are kept one by one.
     struct Noted: Sendable {
         static let limit = 1_000
-        fileprivate(set) var listed: [(area: CellArea, count: Int, formula: String)] = []
+        fileprivate(set) var listed: [(area: CellArea, count: FileInt, formula: String)] = []
         /// The others: around them, and how many.
-        fileprivate(set) var more: (area: CellArea, count: Int)?
+        fileprivate(set) var more: (area: CellArea, count: FileInt)?
 
         fileprivate mutating func add(_ cells: [CellAddress], area: CellArea?, formula: String?) {
             guard let around = area ?? CellArea(around: cells) else { return }
-            let count = area.map(\.cellCount) ?? cells.count
+            let count = area.map(\.cellCount) ?? FileInt(cells.count)
             if let formula, listed.count < Self.limit {
                 listed.append((around, count, formula))
                 return
@@ -376,11 +376,12 @@ private struct GoogleFixList {
         if sheet.hasClosedPlace { leftovers.append(leftover(.notSupported, .sheet(key, name: name))) }
         if let area = CellArea(around: sheet.impossible) {
             leftovers.append(
-                leftover(.noSavedValue, .cells(sheet: key, name: name, range: area, count: sheet.impossible.count)))
+                leftover(
+                    .noSavedValue, .cells(sheet: key, name: name, range: area, count: FileInt(sheet.impossible.count))))
         }
         if let area = CellArea(around: sheet.unfit) {
             leftovers.append(
-                leftover(.unreadable, .cells(sheet: key, name: name, range: area, count: sheet.unfit.count)))
+                leftover(.unreadable, .cells(sheet: key, name: name, range: area, count: FileInt(sheet.unfit.count))))
         }
 
         var rows: [(first: CellAddress, fix: ContentFix)] = []
@@ -396,7 +397,8 @@ private struct GoogleFixList {
                 (
                     first,
                     ContentFix(
-                        id: next(.frozenResult), place: .cells(sheet: key, name: name, range: area, count: rest.count),
+                        id: next(.frozenResult),
+                        place: .cells(sheet: key, name: name, range: area, count: FileInt(rest.count)),
                         loss: .none, edits: rest.map { ContentEdit(part: part, site: .cell($0, .formula), .remove) })
                 ))
         }
@@ -407,7 +409,7 @@ private struct GoogleFixList {
                 continue
             }
             guard let area = found.area ?? CellArea(around: found.cells) else { continue }
-            let count = found.area.map(\.cellCount) ?? found.cells.count
+            let count = found.area.map(\.cellCount) ?? FileInt(found.cells.count)
             rows.append(
                 (
                     found.cell,
@@ -424,7 +426,7 @@ private struct GoogleFixList {
         fixes += rows.sorted { $0.first < $1.first }.map(\.fix)
 
         for (remark, noted) in noted.sorted(by: { $0.key < $1.key }) {
-            func note(_ area: CellArea, _ count: Int, _ formula: String?) -> ContentNote {
+            func note(_ area: CellArea, _ count: FileInt, _ formula: String?) -> ContentNote {
                 ContentNote(
                     kind: remark.kind, reason: remark.reason,
                     place: .cells(sheet: key, name: name, range: area, count: count),
@@ -481,8 +483,6 @@ extension CellArea {
             firstRow: min(firstRow, other.firstRow), firstColumn: min(firstColumn, other.firstColumn),
             lastRow: max(lastRow, other.lastRow), lastColumn: max(lastColumn, other.lastColumn))
     }
-
-    fileprivate var cellCount: Int { (lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) }
 }
 
 extension GoogleSheet.Found {
@@ -643,7 +643,7 @@ private final class GoogleSheetPass: XMLEventHandler {
     private var arrays: [ArrayResult] = []
     /// By column: the array whose cells may still come.
     private var arrayColumns: [Int: Int] = [:]
-    private var arrayCells = 0
+    private var arrayCells: FileInt = 0
     private var shared: [Shared] = []
     /// By `si`: the last one, a later group may take the number of an earlier one.
     private var open: [String: Int] = [:]
@@ -674,7 +674,9 @@ private final class GoogleSheetPass: XMLEventHandler {
         }
         switch name {
         case Self.rowID:
-            row = Self.vocabulary.id(of: Self.reference).flatMap { element.integer($0).value } ?? row + 1
+            row =
+                Self.vocabulary.id(of: Self.reference).flatMap { element.integer($0).value }.map(Int.init(index:))
+                ?? row + 1
         case Self.cellID:
             address = nil
             if let id = Self.vocabulary.id(of: Self.reference), let found = element.cellAddress(id).value {
@@ -913,7 +915,7 @@ private final class GoogleSheetPass: XMLEventHandler {
                 values: group.values.all)
         }
         for array in arrays {
-            guard array.isWhole, array.count == array.area.cellCount else {
+            guard array.isWhole, FileInt(array.count) == array.area.cellCount else {
                 refuse(array.found)
                 continue
             }

@@ -130,29 +130,29 @@ public struct StyleAnalyzer: Analyzer {
     private func samples(
         _ lists: StyleLists, _ looks: StyleLists.Looks, namedBy styles: [StyleEntry]
     ) -> StyleListStats {
-        var referred: Set<Int> = []
+        var referred: Set<FileInt> = []
         for xf in lists.formats.distinct { referred.insert(StyleLists.number(xf, "xfId")) }
         // an orphan is named by no style and no cell format
-        for style in styles { referred.insert(style.sample) }
+        for style in styles { referred.insert(FileInt(style.sample)) }
         return StyleListStats(
-            total: lists.samples.count, unused: lists.samples.places.indices.count { !referred.contains($0) },
+            total: lists.samples.count, unused: lists.samples.places.indices.count { !referred.contains(FileInt($0)) },
             duplicates: lists.samples.duplicates(looks.key))
     }
 
     private func list(
         _ items: StyleItems, referred xfs: [StyleElement], by name: String, reserved: Int = 0
     ) -> StyleListStats {
-        var referred = Set(0..<reserved)
+        var referred = Set(0..<FileInt(reserved))
         for xf in xfs { referred.insert(StyleLists.number(xf, name)) }
         return StyleListStats(
-            total: items.count, unused: items.places.indices.count { !referred.contains($0) },
+            total: items.count, unused: items.places.indices.count { !referred.contains(FileInt($0)) },
             duplicates: items.duplicates { $0.isOpaque ? nil : $0.canonical })
     }
 
     /// The custom formats: numbers under 164 are built in (§18.8.30).
     private func numberFormats(_ lists: StyleLists, _ xfs: [StyleElement]) -> StyleListStats {
         let custom = lists.numberFormats.filter { $0.id >= 164 }
-        var referred: Set<Int> = []
+        var referred: Set<FileInt> = []
         for xf in xfs { referred.insert(StyleLists.number(xf, "numFmtId")) }
         return StyleListStats(
             total: custom.count, unused: custom.count { !referred.contains($0.id) },
@@ -175,7 +175,7 @@ public struct StyleAnalyzer: Analyzer {
             if let look = sampleLooks[style.sample] { groups[look, default: 0] += 1 }
         }
 
-        var named: Set<Int> = []
+        var named: Set<FileInt> = []
         for xf in lists.formats.distinct { named.insert(StyleLists.number(xf, "xfId")) }
 
         let isCounted = graph.kept.count == styles.count && !styles.isEmpty
@@ -184,7 +184,7 @@ public struct StyleAnalyzer: Analyzer {
         var held: Int?
         if isCounted {
             unused = zip(styles, graph.kept).compactMap { style, kept in
-                !style.isBuiltin && (kept == nil || kept == .hasExtension) && !named.contains(style.sample)
+                !style.isBuiltin && (kept == nil || kept == .hasExtension) && !named.contains(FileInt(style.sample))
                     ? style : nil
             }
             held = graph.kept.count { $0 == .referencedByTable }

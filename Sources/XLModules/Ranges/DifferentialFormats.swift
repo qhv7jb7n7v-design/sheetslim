@@ -14,7 +14,7 @@ struct DifferentialFormats: Sendable {
 
     /// - Parameter dxfId: the attribute of `cfRule` as written.
     func key(dxfId: String) -> Key {
-        guard let number = XMLValues.uint32(dxfId).map({ Int($0) }), contents.indices.contains(number) else {
+        guard let number = XMLValues.uint32(dxfId).map({ Int(index: $0) }), contents.indices.contains(number) else {
             return .index(dxfId)
         }
         return contents[number].map { .content($0) } ?? .index(String(number))

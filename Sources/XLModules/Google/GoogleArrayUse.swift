@@ -349,7 +349,7 @@ struct GoogleArrayUse {
     private func indexed(_ call: GoogleFormulaOutline.Call, _ kinds: [Kind]) -> Kind {
         guard let source = kinds.first, source.rawValue > Kind.constant.rawValue else { return .single }
         let numbers = call.arguments.dropFirst().map { argument in
-            outline.single(argument).flatMap { Int(outline.text($0)) } ?? (outline.isBlank(argument) ? 0 : nil)
+            outline.single(argument).flatMap { FileInt(outline.text($0)) } ?? (outline.isBlank(argument) ? 0 : nil)
         }
         if numbers.contains(0) { return source }
         if source == .area || source == .unknown || numbers.count > 1 && !numbers.contains(nil) { return .single }

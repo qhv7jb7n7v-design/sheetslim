@@ -37,7 +37,7 @@ enum Letters {
     /// are tried only when a reference is too short for the main ones.
     static func pick(length: Int, upperCase: Bool, reference: PseudoUnit.Reference?, value: UInt32) -> UInt32? {
         let main = alphabet(length: length, upperCase: upperCase, extended: false)
-        let first = Int(value) % main.count
+        let first = Int(value % UInt32(main.count))
         guard let reference else { return main.element(first) }
         let radix: UInt32 = reference.isHex ? 16 : 10
         func fits(_ candidate: UInt32) -> Bool { PseudoText.digitCount(candidate, radix: radix) <= reference.digits }

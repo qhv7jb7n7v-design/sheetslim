@@ -134,19 +134,19 @@ package struct XMLCellAddress: Sendable, Hashable {
 
 enum XMLNumber {
     /// `xsd:unsignedInt` and the like as Office writes them: decimal digits only, spaces around allowed
-    /// (white space collapses, XML Schema Part 2, §4.3.6). A sign, a fraction or a number past `Int` give nil.
-    static func integer(_ bytes: UnsafeBufferPointer<UInt8>) -> Int? {
+    /// (white space collapses, XML Schema Part 2, §4.3.6). A sign, a fraction or a number past `Int64` give nil.
+    static func integer(_ bytes: UnsafeBufferPointer<UInt8>) -> FileInt? {
         var first = 0
         var last = bytes.count
         while first < last, bytes[first] == 0x20 { first += 1 }
         while last > first, bytes[last - 1] == 0x20 { last -= 1 }
         guard first < last else { return nil }
-        var value = 0
+        var value: FileInt = 0
         while first < last {
             let digit = bytes[first] &- UInt8(ascii: "0")
             guard digit <= 9 else { return nil }
             let (product, tooLarge) = value.multipliedReportingOverflow(by: 10)
-            let (sum, overflow) = product.addingReportingOverflow(Int(digit))
+            let (sum, overflow) = product.addingReportingOverflow(FileInt(digit))
             guard !tooLarge, !overflow else { return nil }
             value = sum
             first += 1

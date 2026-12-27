@@ -37,7 +37,7 @@ extension RepairRun {
             }
             for (number, use) in pass.uses {
                 cells[number, default: []].append(
-                    .cells(sheet: .part(sheet), name: title(sheet), range: use.area, count: use.count))
+                    .cells(sheet: .part(sheet), name: title(sheet), range: use.area, count: FileInt(use.count)))
             }
         }
         for (number, text) in texts.sorted(by: { $0.key < $1.key }) {
@@ -205,7 +205,7 @@ private final class StringUsePass: RepairPass {
 
     override func opened(_ element: borrowing XMLStartElement, _ key: String) -> XMLDirective {
         if element.depth == 2 {
-            row = ids.address.flatMap { element.integer($0).value } ?? row + 1
+            row = ids.address.flatMap { element.integer($0).value }.map(Int.init(index:)) ?? row + 1
             column = 0
         }
         if element.depth == 3, key == "c" {

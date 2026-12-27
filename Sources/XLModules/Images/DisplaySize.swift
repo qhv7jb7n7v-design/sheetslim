@@ -3,7 +3,7 @@ enum DisplaySize {
     static let emuPerInch = 914_400.0
     static let oversizedPPI = 384.0
     static let oversizedBytes: Int64 = 100 << 10  // uncompressed
-    private static let maxPercentage = 100_000_000
+    private static let maxPercentage: FileInt = 100_000_000
 
     /// `cx` and `cy` of an `a:ext` or `xdr:ext`; a zero side counts as no size.
     static func extent(cx: String?, cy: String?) -> SizeEMU? {
@@ -17,15 +17,16 @@ enum DisplaySize {
     /// anything else is nil.
     static func percentage(_ text: String?) -> Int? {
         guard let text else { return 0 }
-        let value: Int?
+        let value: FileInt?
         if text.hasSuffix("%") {
             let number = text.dropLast()
             let isDecimal = !number.isEmpty && number.utf8.allSatisfy { "-.0123456789".utf8.contains($0) }
-            value = isDecimal ? Double(String(number)).flatMap { Int(exactly: ($0 * 1_000).rounded(.towardZero)) } : nil
+            value =
+                isDecimal ? Double(String(number)).flatMap { FileInt(exactly: ($0 * 1_000).rounded(.towardZero)) } : nil
         } else {
             value = XMLValues.int(text)
         }
-        return value.flatMap { (-maxPercentage...maxPercentage).contains($0) ? $0 : nil }
+        return value.flatMap { (-maxPercentage...maxPercentage).contains($0) ? Int($0) : nil }
     }
 
     /// Pixels per inch of one usage, the smaller of the two axes; nil if the size or the visible part

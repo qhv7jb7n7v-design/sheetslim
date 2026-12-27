@@ -319,7 +319,7 @@ struct GoogleArrayCheck {
             }
             if own.isEmpty { return 0 }
             guard own.count == 1, case .word(let text) = own[0] else { return nil }
-            return Int(text)
+            return FileInt(text).map(Int.init(index:))
         }
         if numbers.contains(0) { return source }
         if !source.isList && !source.isCut && !source.isMissed { return .one }

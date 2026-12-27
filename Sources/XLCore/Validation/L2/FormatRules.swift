@@ -15,7 +15,7 @@ enum FormatRules {
     ///   - edits: `SheetEdit.formats`; nil without a plan. With a plan every rule of a changed block must also be a
     ///     rule of the source byte for byte, the one the plan names.
     static func differences(
-        source: [UInt8], copy: [UInt8], sourceStyles: L2Styles, copyStyles: L2Styles, pivotPriorities: Set<Int>,
+        source: [UInt8], copy: [UInt8], sourceStyles: L2Styles, copyStyles: L2Styles, pivotPriorities: Set<FileInt>,
         edits: [FormatBlockEdit]?, part: PartName, pairLimit: Int = FormatZones.pairLimit, limits: ReadLimits
     ) throws(L2Error) -> [L2Difference] {
         guard let old = try read(source, styles: sourceStyles, limits: limits),
@@ -89,7 +89,7 @@ enum FormatRules {
     private struct Unchanged: Equatable {
         var areas: [CellArea]
         /// Of a rule: what it says and its priority.
-        var rules: [[Int]] = []
+        var rules: [[FileInt]] = []
     }
 
     /// All rules in the order of the file, by blocks.
@@ -99,7 +99,7 @@ enum FormatRules {
         for rule in rules.sorted(by: { ($0.block, $0.place) < ($1.block, $1.place) }) {
             if rule.block != last { blocks.append(Unchanged(areas: rule.areas)) }
             last = rule.block
-            blocks[blocks.count - 1].rules.append([rule.identity, rule.priority ?? -1])
+            blocks[blocks.count - 1].rules.append([FileInt(rule.identity), rule.priority ?? -1])
         }
         return blocks
     }
@@ -134,7 +134,7 @@ enum FormatRules {
         let rule: [Int]
         /// Shares its priority with the rule before it: which of the two Excel takes first is not known.
         let isTied: Bool
-        let priority: Int?
+        let priority: FileInt?
     }
 
     /// The rules a cell of the zone sees, a later repeat left out (RANGE-003 §2.3). `look`: what a rule is there.
@@ -143,7 +143,7 @@ enum FormatRules {
     ) -> [Seen] {
         var known: Set<[Int]> = []
         var result: [Seen] = []
-        var last: Int?
+        var last: FileInt?
         for owner in owners {
             let rule = rules[owner]
             let view = look(owner)
@@ -195,7 +195,7 @@ extension FormatRules {
         /// Never compared: unlike any other, whatever it says.
         let isAlone: Bool
         /// nil: an x14 rule that names no priority and belongs to no other rule.
-        let priority: Int?
+        let priority: FileInt?
         /// Equal numbers: equal rules for the same base cell.
         let identity: Int
         /// Everything but the addresses, as a number.
@@ -220,7 +220,7 @@ extension FormatRules {
 
     /// Gives equal descriptions equal numbers, in both versions of the sheet.
     fileprivate struct Numbers {
-        let pivotPriorities: Set<Int>
+        let pivotPriorities: Set<FileInt>
         private var texts: [[UInt8]: Int] = [:]
         private var identities: [[Int]: Int] = [:]
         private var blocks = 0
@@ -228,7 +228,7 @@ extension FormatRules {
         /// Of `FormatZones.canonical` over all blocks: never more than the sweep over the same ranges takes.
         private var work = 0
 
-        init(pivotPriorities: Set<Int>, limit: Int) {
+        init(pivotPriorities: Set<FileInt>, limit: Int) {
             self.pivotPriorities = pivotPriorities
             self.limit = limit
         }
@@ -319,11 +319,11 @@ extension FormatRules {
     }
 
     fileprivate static func append(_ bytes: [UInt8], to text: inout [UInt8]) {
-        append(bytes.count, to: &text)
+        append(FileInt(bytes.count), to: &text)
         text += bytes
     }
 
-    fileprivate static func append(_ number: Int, to text: inout [UInt8]) {
+    fileprivate static func append(_ number: FileInt, to text: inout [UInt8]) {
         withUnsafeBytes(of: Int64(number).littleEndian) { text.append(contentsOf: $0) }
     }
 }
@@ -385,14 +385,14 @@ struct FormulaTemplate {
                 isAbsolute = true
                 digits = digits.dropFirst()
             }
-            var number = 0
+            var number: FileInt = 0  // seven letters make more than 32 bits hold
             var length = 0
             while let byte = digits.first {
                 let letter = byte & 0xDF
                 if isRow, byte >= 0x30, byte <= 0x39 {
-                    number = number * 10 + Int(byte) - 0x30
+                    number = number * 10 + FileInt(byte) - 0x30
                 } else if !isRow, letter >= 0x41, letter <= 0x5A {
-                    number = number * 26 + Int(letter) - 0x40
+                    number = number * 26 + FileInt(letter) - 0x40
                 } else {
                     break
                 }
@@ -402,7 +402,7 @@ struct FormulaTemplate {
             }
             guard length > 0 else { continue }  // a whole row has no column, a whole column no row
             guard number >= 1, number <= (isRow ? L2Reference.lastRow : L2Reference.lastColumn) else { return false }
-            ends.append((number, isRow, isAbsolute))
+            ends.append((Int(number), isRow, isAbsolute))
             text += [0, isRow ? 1 : 2, isAbsolute ? 1 : 2]
             rest = digits
         }
@@ -513,7 +513,7 @@ extension FormatRules {
 
     fileprivate struct Rule {
         var kind = Kind.fixed
-        var priority: Int?
+        var priority: FileInt?
         /// Attributes but the priority, the content of the `dxf`, children but the formulas.
         var text: [UInt8] = []
         var formulas: [String] = []
@@ -787,7 +787,7 @@ private final class FormatRulesHandler: XMLTagHandler {
                     // a format that is not there equals only the same number
                     rule.text += " dxf".utf8
                     let index = L2Tag.integer(attribute.value, in: bytes)
-                    if let digest = index.flatMap(styles.differentialFormat) {
+                    if let digest = index.flatMap({ styles.differentialFormat(Int(index: $0)) }) {
                         rule.text.append(1)
                         rule.text += digest
                     } else {

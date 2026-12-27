@@ -662,11 +662,11 @@ private final class L2StylesHandler: XMLTagHandler {
         return attributes.allSatisfy { rule.attributes.contains($0) || $0 == "xmlns" || $0.hasPrefix("xmlns:") }
     }
 
-    private static func index(_ value: XMLAttributeValueOf<Int>) -> Int? {
+    private static func index(_ value: XMLAttributeValueOf<FileInt>) -> Int? {
         switch value {
         case .absent: 0
         case .invalid: nil
-        case .value(let index): index
+        case .value(let index): Int(index: index)
         }
     }
 

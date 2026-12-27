@@ -82,7 +82,7 @@ struct ConditionalRuleKeyMaker: Sendable {
     /// - Parameter pivotPriorities: the priorities the pivot tables of the sheet name (`KeepAreas`); nil if they are
     ///   not all known.
     func outcome(
-        of rule: ConditionalRule, in block: ConditionalBlock, pivotPriorities: Set<Int>?
+        of rule: ConditionalRule, in block: ConditionalBlock, pivotPriorities: Set<FileInt>?
     ) -> ConditionalRuleKey.Outcome {
         guard let ruleClass = ConditionalRuleClass(type: rule.type) else { return .refused(.unknownType) }
         guard !block.isPivot, let pivotPriorities, !pivotPriorities.contains(rule.priority) else {
@@ -133,7 +133,7 @@ struct ConditionalRuleKeyMaker: Sendable {
 
     private func append(dxfId: String, to key: inout KeyBytes) {
         // two numbers of one unreadable format are the same number: `firstEqual` holds it as it is
-        if let number = XMLValues.uint32(dxfId).map({ Int($0) }), firstEqual.indices.contains(number) {
+        if let number = XMLValues.uint32(dxfId).map({ Int(index: $0) }), firstEqual.indices.contains(number) {
             key.append(tag: .format)
             key.append(firstEqual[number])
         } else {

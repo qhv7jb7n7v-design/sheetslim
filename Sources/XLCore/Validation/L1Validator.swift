@@ -843,7 +843,7 @@ final class L1Run {
     /// nil: the list is not as long as the plan says, or a position is outside it.
     private static func split<Item>(_ items: [Item], by cut: IndexedCut?) -> (kept: [Item], cut: [Item])? {
         guard let cut else { return (items, []) }
-        let positions = Set(cut.indices.map(Int.init))
+        let positions = Set(cut.indices.map { Int(index: $0) })
         guard items.count == cut.total, positions.allSatisfy({ $0 < items.count }) else { return nil }
         var parts: (kept: [Item], cut: [Item]) = ([], [])
         for (position, item) in items.enumerated() {
@@ -1220,7 +1220,7 @@ private final class StyleReadingHandler: XMLEventHandler {
     }
 
     var isSound: Bool {
-        guard isValid, Int(highest) < samples - cutSamples else { return false }
+        guard isValid, Int(index: highest) < samples - cutSamples else { return false }
         func agrees(_ cut: IndexedCut?, _ found: Int, _ gone: Int) -> Bool {
             cut.map { $0.total == found && $0.indices.count == gone } ?? true
         }

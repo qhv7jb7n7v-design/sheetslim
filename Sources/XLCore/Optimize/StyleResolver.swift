@@ -166,7 +166,7 @@ struct StyleResolver: Sendable {
         var hasUsed = false
         var ranks: Set<UInt32> = []
         for name in basis.names {
-            guard Int(name.sample) < basis.samples else { return false }
+            guard Int(index: name.sample) < basis.samples else { return false }
             // sample 0 is that of every format without a number
             if name.isUnused, name.sample == 0 || basis.formatsBySample[Int(name.sample)] > 0 { return false }
             if name.sample == 0, name.twin?.canGo == true { return false }

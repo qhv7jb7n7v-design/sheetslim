@@ -10,11 +10,11 @@ public struct RemovedName: Codable, Sendable, Hashable {
     public let index: Int
     public let name: SensitiveText
     /// `localSheetId`: the position of a tab; nil: a name of the workbook.
-    public let sheet: Int?
+    public let sheet: FileInt?
     public let group: NameGroup
     public let isHidden: Bool
 
-    public init(index: Int, name: SensitiveText, sheet: Int?, group: NameGroup, isHidden: Bool) {
+    public init(index: Int, name: SensitiveText, sheet: FileInt?, group: NameGroup, isHidden: Bool) {
         self.index = index
         self.name = name
         self.sheet = sheet
@@ -103,7 +103,7 @@ public struct RemovedList: Sendable, Equatable {
             throw .missing
         }
         for number in links {
-            guard number > 0, Int(number) <= parts.count, let part = parts[Int(number) - 1] else { continue }
+            guard number > 0, Int(index: number) <= parts.count, let part = parts[Int(number) - 1] else { continue }
             each(.link(Self.link(Int(number), part, in: package.index, context.graph)))
         }
     }
@@ -149,7 +149,7 @@ private final class RemovedNamesHandler: XMLEventHandler {
     private var waiting: ArraySlice<UInt32>
     private var each: ((RemovedName, RemovedBody) -> Void)?
     private var next: UInt32 = 0
-    private var open: (index: Int, name: String, sheet: Int?, isHidden: Bool, isMacro: Bool)?
+    private var open: (index: Int, name: String, sheet: FileInt?, isHidden: Bool, isMacro: Bool)?
 
     init(_ positions: [UInt32], _ each: @escaping (RemovedName, RemovedBody) -> Void) {
         waiting = positions[...]
@@ -182,8 +182,8 @@ private final class RemovedNamesHandler: XMLEventHandler {
         return .collectText
     }
 
-    private static func position(_ text: String) -> Int? {
-        text.utf8.allSatisfy { $0 &- 48 < 10 } ? UInt32(text).map { Int($0) } : nil
+    private static func position(_ text: String) -> FileInt? {
+        text.utf8.allSatisfy { $0 &- 48 < 10 } ? UInt32(text).map { FileInt($0) } : nil
     }
 
     func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {

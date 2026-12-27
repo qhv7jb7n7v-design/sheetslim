@@ -63,7 +63,7 @@ public struct ComparisonReport: Codable, Sendable {
         let named = Set(result.sheetDifferences.map(\.part) + result.unreadable.map(\.part))
         self.sheets = sheets.filter { named.contains($0.part) }.sorted { $0.part < $1.part }
         let scopes = Set((result.removedNames.map(\.sheet) + result.nameDifferences.map(\.sheet)).compactMap { $0 })
-        self.tabs = tabs.filter { scopes.contains($0.index) }.sorted { $0.index < $1.index }
+        self.tabs = tabs.filter { scopes.contains(FileInt($0.index)) }.sorted { $0.index < $1.index }
         self.result = result
     }
 }

@@ -155,7 +155,7 @@ enum SheetDirectoryBuilder {
         guard let count = number(data, at: position) else { return nil }
         let start = position + 4
         if count == .max { return (nil, start) }  // a null string
-        guard Int(count) <= (data.count - start) / 2 else { return nil }
+        guard Int(index: count) <= (data.count - start) / 2 else { return nil }
         let units = stride(from: start, to: start + 2 * Int(count), by: 2).map {
             UInt16(data[$0]) | UInt16(data[$0 + 1]) << 8
         }

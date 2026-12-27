@@ -210,7 +210,7 @@ enum SheetFrameCheck {
     static func passes(_ source: some ByteSource, limits: ReadLimits) throws -> Bool {
         var isSound = true
         var sawColumns = false
-        var lastColumn = 0
+        var lastColumn: UInt32 = 0
         let handler = ElementStream(vocabulary: names.vocabulary) { depth, element in
             if element.name == names[column] {
                 let range = (names.attribute(first, of: element), names.attribute(last, of: element))
@@ -220,7 +220,7 @@ enum SheetFrameCheck {
                     isSound = false
                     return .stop
                 }
-                lastColumn = Int(to)
+                lastColumn = to
             }
             guard depth == 1 else { return .proceed }
             switch element.name {

@@ -176,7 +176,7 @@ private final class FormulaPartPass: XMLTagHandler {
     private static func isSound(_ cut: IndexedCut?) -> Bool {
         guard let cut else { return true }
         guard let last = cut.indices.last else { return false }
-        return Int(last) < cut.total && zip(cut.indices, cut.indices.dropFirst()).allSatisfy { $0 < $1 }
+        return Int(index: last) < cut.total && zip(cut.indices, cut.indices.dropFirst()).allSatisfy { $0 < $1 }
     }
 
     /// Call once, after the walk.

@@ -38,11 +38,11 @@ public struct ContentPlaceEntry: Codable, Sendable, Hashable {
     /// "B14:B20"
     public let range: String?
     /// Cells inside `range`.
-    public let cells: Int?
+    public let cells: FileInt?
     public let part: PartName?
 
     public init(_ place: ContentPlace) {
-        var (name, range, cells, part): (SensitiveText?, String?, Int?, PartName?) = (nil, nil, nil, nil)
+        var (name, range, cells, part): (SensitiveText?, String?, FileInt?, PartName?) = (nil, nil, nil, nil)
         switch place {
         case .cells(_, let sheet, let area, let count):
             (kind, name, range, cells) = (.cells, sheet, ContentWording.address(area), count)

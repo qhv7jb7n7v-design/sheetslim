@@ -527,13 +527,14 @@ private struct StyleSheetDelegate: XMLRewriteDelegate {
                 .map { $0.attribute("xfId") ?? "0" })
         guard let id = normal.first else { return fonts.isEmpty ? LineFont.missing : fonts[0] }
         let records = items["cellStyleXfs"] ?? []
-        guard normal.count == 1, let index = XMLValues.uint32(id).map({ Int($0) }), records.indices.contains(index)
+        guard normal.count == 1, let index = XMLValues.uint32(id).map({ Int(index: $0) }),
+            records.indices.contains(index)
         else { return nil }
         return Self.font(of: records[index], in: fonts)
     }
 
     private static func font(of format: StyleElement, in fonts: [LineFont?]) -> LineFont? {
-        guard let index = format.attribute("fontId").map({ XMLValues.uint32($0).map { Int($0) } }) ?? 0 else {
+        guard let index = format.attribute("fontId").map({ XMLValues.uint32($0).map { Int(index: $0) } }) ?? 0 else {
             return nil
         }
         if fonts.isEmpty, index == 0 { return LineFont.missing }
@@ -617,7 +618,7 @@ private struct StyleSheetDelegate: XMLRewriteDelegate {
 
     /// The entry an id names; the outer nil: it names none. A missing id is 0, and 0 of an empty list is nothing.
     private static func part(_ id: String?, of list: [String?]) -> String?? {
-        guard let index = id.map({ XMLValues.uint32($0).map { Int($0) } }) ?? 0 else { return nil }
+        guard let index = id.map({ XMLValues.uint32($0).map { Int(index: $0) } }) ?? 0 else { return nil }
         if list.isEmpty, index == 0 { return .some(nil) }
         return list.indices.contains(index) ? .some(list[index]) : nil
     }

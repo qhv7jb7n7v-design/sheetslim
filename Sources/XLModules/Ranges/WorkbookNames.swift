@@ -103,7 +103,7 @@ struct WorkbookNames: Sendable {
                 unscoped.insert(folded)
                 return
             }
-            scope = Int(number)
+            scope = Int(index: number)
         }
         let key = Key(localSheetId: scope, name: folded)
         bodies[key] = bodies.keys.contains(key) ? .some(nil) : .some(body)

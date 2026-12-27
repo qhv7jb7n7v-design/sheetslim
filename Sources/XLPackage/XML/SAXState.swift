@@ -545,7 +545,7 @@ public struct XMLStartElement: ~Copyable {
     }
 
     /// A non-negative whole number, read without a copy of the value.
-    package func integer(_ name: XMLNameID) -> XMLAttributeValueOf<Int> {
+    package func integer(_ name: XMLNameID) -> XMLAttributeValueOf<FileInt> {
         guard let bytes = rawValue(name) else { return .absent }
         return XMLNumber.integer(bytes).map { .value($0) } ?? .invalid
     }

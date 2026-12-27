@@ -244,7 +244,7 @@ private final class StretchHandler: XMLTagHandler {
             if item == rowName, let numberID, case .value(let number) = element.integer(numberID),
                 number <= XMLCellAddress.maxRow
             {
-                row = number
+                row = Int(number)
             }
             return directive(.skipChildren)
         }

@@ -169,7 +169,7 @@ struct BookResolver {
 
     /// `[0]` is this very book, and a number past the last link leads nowhere: neither holds a link.
     private func hold(_ number: UInt32, in free: inout [Bool]) {
-        guard number > 0, Int(number) <= free.count else { return }
+        guard number > 0, Int(index: number) <= free.count else { return }
         free[Int(number) - 1] = false
     }
 
@@ -249,7 +249,7 @@ struct BookResolver {
         guard basis.names >= 0, !basis.workbook.isPackageMetadata, UInt32(exactly: basis.links.count) != nil else {
             return false
         }
-        func isName(_ index: UInt32) -> Bool { Int(index) < basis.names }
+        func isName(_ index: UInt32) -> Bool { Int(index: index) < basis.names }
         // so that no sum of them overflows
         var total = 0
         func add(_ counts: [LinkCount]) -> Bool {

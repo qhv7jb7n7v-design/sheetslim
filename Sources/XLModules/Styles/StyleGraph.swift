@@ -42,7 +42,7 @@ struct StyleGraph: Sendable {
         // a cell without a format is on the first of the formats
         var normal = Set(scan.styles.filter(\.isNormal).map(\.sample))
         normal.insert(0)
-        if let first = scan.formatSamples.first { normal.insert(Int(first)) }
+        if let first = scan.formatSamples.first { normal.insert(Int(index: first)) }
         return StyleBasis(
             part: part, samples: scan.sampleCount, formats: scan.formatSamples.count, formatsBySample: written,
             names: scan.styles.indices.map { index in
@@ -96,7 +96,7 @@ struct StyleGraph: Sendable {
             let scan = try await StyleSheetScan.load(from: package, context: context)
             var graph = StyleGraph(refusal: scan.refusal, scan: scan)
             var samples = [UInt32](repeating: 0, count: scan.sampleCount)
-            for sample in scan.formatSamples where Int(sample) < samples.count { samples[Int(sample)] += 1 }
+            for sample in scan.formatSamples where Int(index: sample) < samples.count { samples[Int(sample)] += 1 }
             graph.formatsBySample = samples
             guard scan.refusal == nil else { return graph }
 
@@ -226,7 +226,7 @@ extension StyleGraph {
                 ("fontId", lists.fonts.count), ("fillId", lists.fills.count), ("borderId", lists.borders.count),
             ]
             .allSatisfy { name, count in
-                let index = StyleLists.number(xf, name)
+                let index = Int(index: StyleLists.number(xf, name))
                 return index >= 0 && (index < count || (index == 0 && count == 0))
             }
             guard inside, StyleLists.number(xf, "numFmtId") >= 0, let key = looks.key(xf) else { return nil }
@@ -606,23 +606,23 @@ struct StyleLists: Sendable {
 
     var isStyleSheet = false
     var isForeignEncoding = false
-    var sections: [StyleSection: Int] = [:]
+    var sections: [StyleSection: FileInt] = [:]
     /// `numFmt` in the order of the part.
-    var numberFormats: [(id: Int, code: String)] = []
+    var numberFormats: [(id: FileInt, code: String)] = []
     var fonts = StyleItems()
     var fills = StyleItems()
     var borders = StyleItems()
     var samples = StyleItems()
     var formats = StyleItems()
     /// By `cellStyle`: its `builtinId`.
-    var builtinNumbers: [Int?] = []
+    var builtinNumbers: [FileInt?] = []
     var tableStyles = 0
     var slicerStyles = 0
 
     /// What an `xf` looks like, with the indices followed: number format code, font, fill, border, children and the
     /// other attributes. nil when something in it is not known: it equals itself only.
     struct Looks {
-        private let codes: [Int: String]
+        private let codes: [FileInt: String]
         private let fonts, fills, borders: [String?]
 
         init(_ lists: StyleLists) {
@@ -639,7 +639,7 @@ struct StyleLists: Sendable {
             let format = StyleLists.number(xf, "numFmtId")
             var out = codes[format].map { "c" + $0 } ?? "b\(format)"
             for (list, name) in [(fonts, "fontId"), (fills, "fillId"), (borders, "borderId")] {
-                let index = StyleLists.number(xf, name)
+                let index = Int(index: StyleLists.number(xf, name))
                 out += "\u{3}"
                 if list.indices.contains(index) {
                     guard let content = list[index] else { return nil }
@@ -657,9 +657,9 @@ struct StyleLists: Sendable {
     }
 
     /// An index attribute; 0 when it is not written, −1 when it is no number.
-    static func number(_ element: StyleElement, _ name: String) -> Int {
+    static func number(_ element: StyleElement, _ name: String) -> FileInt {
         guard let text = element.attribute(name) else { return 0 }
-        return XMLValues.uint32(text).map(Int.init) ?? -1
+        return XMLValues.uint32(text).map { FileInt($0) } ?? -1
     }
 
     /// Throws `PartReadError` when the part cannot be read; `limitExceeded(.items)` past the element limit.
@@ -691,7 +691,7 @@ struct StyleLists: Sendable {
         if pass.isOverLimit { throw PartReadError.limitExceeded(.items) }
         var lists = pass.lists
         let known = lists.sections.values.reduce(0, +)
-        if lists.isStyleSheet { lists.sections[.other] = max(0, Int(size) - known) }
+        if lists.isStyleSheet { lists.sections[.other] = max(0, FileInt(size) - known) }
         return lists
     }
 }
@@ -769,7 +769,7 @@ private final class StyleListsPass: XMLTagHandler {
     func end(_ name: XMLNameID?, _ element: XMLElementSpan, _ window: XMLTagWindow) -> XMLDirective {
         if element.depth == 1 {
             if let section, let weighed = StyleSection(rawValue: section) {
-                lists.sections[weighed, default: 0] += Int(element.end - element.start)
+                lists.sections[weighed, default: 0] += FileInt(element.end - element.start)
             }
             section = nil
         } else if element.depth >= 2, open.count == element.depth - 1, let finished = open.popLast() {
@@ -837,7 +837,7 @@ private final class StyleListsPass: XMLTagHandler {
         case "borders": add(item, to: \.borders)
         case "cellStyleXfs": add(item, to: \.samples)
         case "cellXfs": add(item, to: \.formats)
-        case "cellStyles": lists.builtinNumbers.append(item.attribute("builtinId").flatMap { Int($0) })
+        case "cellStyles": lists.builtinNumbers.append(item.attribute("builtinId").flatMap { FileInt($0) })
         case "tableStyles": lists.tableStyles += 1
         default: break
         }

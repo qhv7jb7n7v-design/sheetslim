@@ -203,7 +203,7 @@ struct ConditionalRule: Sendable, Equatable {
     /// Empty if the attribute is missing.
     let type: String
     /// 0 when it cannot be read; `SheetFormats.problem` is set then.
-    let priority: Int
+    let priority: FileInt
     /// All but `type` and `priority`, as written, in an order that does not depend on the file.
     let attributes: [Attribute]
     var formulas: [String] = []
@@ -218,7 +218,7 @@ struct ConditionalRule: Sendable, Equatable {
 /// `x14:cfRule`: it only stands in the way of other rules.
 struct ExtendedRule: Sendable, Equatable {
     let id: String?
-    let priority: Int?
+    let priority: FileInt?
     /// nil: the range cannot be read, the rule may apply to any cell.
     var areas: [CellArea]?
 }

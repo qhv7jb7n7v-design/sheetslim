@@ -39,7 +39,7 @@ final class ContentLines {
     /// One place a person can look for.
     private enum Spot: Hashable {
         /// The numbers of cells differ if areas of one list overlap: that list has no single number.
-        case cells(sheet: Int, CellArea, ClosedRange<Int>)
+        case cells(sheet: Int, CellArea, ClosedRange<FileInt>)
         case sheet(Int)  // in `source.sheets`
         case name(String)
         case table(PartName)
@@ -50,12 +50,11 @@ final class ContentLines {
 
     private struct Cells {
         var area: CellArea
-        var count: Int
+        var count: FileInt
 
         init(_ area: CellArea, count: Int? = nil) {
             self.area = area
-            self.count =
-                count ?? (area.lastRow - area.firstRow + 1) * (area.lastColumn - area.firstColumn + 1)
+            self.count = count.map { FileInt($0) } ?? area.cellCount
         }
 
         mutating func add(_ other: Cells) {
@@ -142,7 +141,9 @@ final class ContentLines {
         switch kind {
         case .emptyHeading: note(number, before: .nothing, after: .name(inline ?? ""))
         case .otherHeading:
-            if old?.type == "s", let string = old?.value.flatMap({ Int(WrittenText.trimmed($0)) }) {
+            if old?.type == "s",
+                let string = old?.value.flatMap({ FileInt(WrittenText.trimmed($0)) }).map(Int.init(index:))
+            {
                 strings.append((number, string))
                 note(
                     number, before: Text(truths: [], isNeeded: true, isTrue: { _ in true }), after: .name(inline ?? ""))
@@ -602,7 +603,9 @@ final class ContentLines {
             guard let name = element.name else { return .proceed }
             if name == Self.row {
                 // a row or a cell without an address follows the one before it
-                rowNumber = Self.address.flatMap { element.attribute($0) }.flatMap { Int($0) } ?? rowNumber + 1
+                rowNumber =
+                    Self.address.flatMap { element.attribute($0) }.flatMap { FileInt($0) }.map(Int.init(index:))
+                    ?? rowNumber + 1
                 column = 0
             } else if name == Self.cell {
                 isString = Self.type.flatMap { element.attribute($0) } == "s"
@@ -617,7 +620,8 @@ final class ContentLines {
 
         func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {
             // whatever a reader may take for this number: a cell more is a refusal, a cell less a silent change
-            guard let number = Double(WrittenText.trimmed(value)).flatMap({ Int(exactly: $0) }),
+            guard
+                let number = Double(WrittenText.trimmed(value)).flatMap({ FileInt(exactly: $0) }).map(Int.init(index:)),
                 strings.contains(number)
             else {
                 return .proceed

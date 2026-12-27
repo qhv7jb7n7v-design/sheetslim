@@ -89,16 +89,16 @@ enum L2Tag {
     }
 
     /// A non-negative whole number of at most ten digits; nil for anything else, a reference among them.
-    static func integer(_ range: Range<Int>, in bytes: UnsafeBufferPointer<UInt8>) -> Int? {
+    static func integer(_ range: Range<Int>, in bytes: UnsafeBufferPointer<UInt8>) -> FileInt? {
         var range = range
         while let first = range.first, bytes[first] == 0x20 { range = (first + 1)..<range.upperBound }
         while let last = range.last, bytes[last] == 0x20 { range = range.lowerBound..<last }
         guard !range.isEmpty, range.count <= 10 else { return nil }
-        var value = 0
+        var value: FileInt = 0
         for index in range {
             let digit = bytes[index] &- UInt8(ascii: "0")
             guard digit <= 9 else { return nil }
-            value = value * 10 + Int(digit)
+            value = value * 10 + FileInt(digit)
         }
         return value
     }
@@ -263,7 +263,7 @@ struct L2AreaCursor {
 struct L2Related: Sendable {
     var areas: [CellArea] = []
     /// Priorities by which pivot tables find their rules on the sheet ([MS-OI29500] 18.10.1.18).
-    var pivotPriorities: Set<Int> = []
+    var pivotPriorities: Set<FileInt> = []
 }
 
 enum L2Areas {
@@ -397,26 +397,26 @@ private final class L2AreaHandler: XMLEventHandler {
     private let formatName: XMLNameID?
     private let priority: XMLNameID?
     private(set) var areas: [CellArea] = []
-    private(set) var priorities: Set<Int> = []
+    private(set) var priorities: Set<FileInt> = []
     private let pageField: XMLNameID?
     private let pageRows: XMLNameID?
     private let pageColumns: XMLNameID?
-    private var pages = (rows: XMLAttributeValueOf<Int>.absent, columns: XMLAttributeValueOf<Int>.absent)
+    private var pages = (rows: XMLAttributeValueOf<FileInt>.absent, columns: XMLAttributeValueOf<FileInt>.absent)
     private var pageFields = 0
 
     /// Where the report filters of a pivot table are: `location/@ref` leaves them out ([MS-OI29500], 18.10.1.49 b).
     /// They fill `rowPageCount` rows by `colPageCount` pairs of cells from the first column of the table on, with a
     /// free column after each pair and a free row before the table. Counts that cannot hold them: all rows above.
     var filterAreas: [CellArea] {
-        func isNothing(_ count: XMLAttributeValueOf<Int>) -> Bool { count == .absent || count == .value(0) }
+        func isNothing(_ count: XMLAttributeValueOf<FileInt>) -> Bool { count == .absent || count == .value(0) }
         if pageFields == 0, isNothing(pages.rows), isNothing(pages.columns) { return [] }
         var height = L2Reference.lastRow
         var width: Int?
         if case .value(let rows) = pages.rows, case .value(let columns) = pages.columns, rows > 0, columns > 0,
             rows <= L2Reference.lastRow, columns <= L2Reference.lastColumn, rows * columns >= pageFields
         {
-            height = rows + 1
-            width = columns * 3
+            height = Int(rows) + 1
+            width = Int(columns) * 3
         }
         return areas.filter { $0.firstRow > 1 }.map { table in
             let first = width == nil ? 1 : table.firstColumn

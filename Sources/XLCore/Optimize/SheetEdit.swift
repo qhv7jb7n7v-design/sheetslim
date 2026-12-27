@@ -72,6 +72,11 @@ public struct CellArea: Codable, Sendable, Hashable, Comparable {
         (lhs.firstRow, lhs.firstColumn, lhs.lastRow, lhs.lastColumn)
             < (rhs.firstRow, rhs.firstColumn, rhs.lastRow, rhs.lastColumn)
     }
+
+    /// A whole sheet has 2³⁴ of them.
+    package var cellCount: FileInt {
+        FileInt(lastRow - firstRow + 1) * FileInt(lastColumn - firstColumn + 1)
+    }
 }
 
 public struct KeepArea: Codable, Sendable, Hashable, Comparable {

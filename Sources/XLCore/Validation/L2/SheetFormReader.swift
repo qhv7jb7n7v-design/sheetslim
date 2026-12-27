@@ -838,8 +838,8 @@ private final class SheetFormHandler: XMLTagHandler {
     private func startColumn(_ tag: XMLTagSpan, _ window: XMLTagWindow) -> Bool {
         guard scan(tag, window), columnItems.count < L2Reference.lastColumn else { return false }
         return window.withBytes(tag.range) { bytes in
-            var first: Int?
-            var last: Int?
+            var first: FileInt?
+            var last: FileInt?
             var style: Int?
             var styleRange: Range<Int64>?
             var rest: [L2Attribute] = []
@@ -850,7 +850,7 @@ private final class SheetFormHandler: XMLTagHandler {
                     last = L2Tag.integer(attribute.value, in: bytes)
                 } else if L2Tag.equals(attribute.name, in: bytes, "style") {
                     guard let index = L2Tag.integer(attribute.value, in: bytes) else { return false }
-                    style = index
+                    style = Int(index: index)
                     styleRange = Self.offsets(attribute.range, in: tag)
                 } else {
                     rest.append(attribute)
@@ -879,7 +879,7 @@ private final class SheetFormHandler: XMLTagHandler {
             }
             columnItems.append(
                 ColumnItem(
-                    first: first, last: last, style: style, hasOnlyDefaults: text.isEmpty, hasWidth: hasWidth,
+                    first: Int(first), last: Int(last), style: style, hasOnlyDefaults: text.isEmpty, hasWidth: hasWidth,
                     attributes: text, styleRange: styleRange))
             return true
         } ?? false
@@ -1018,7 +1018,7 @@ private final class SheetFormHandler: XMLTagHandler {
         returning = nil
         returningBase = nil
         cellColumn = 0
-        var number: Int?
+        var number: FileInt?
         var style: Int?
         var isCustom = false
         var hasHeight = false
@@ -1032,7 +1032,7 @@ private final class SheetFormHandler: XMLTagHandler {
                 } else if L2Tag.equals(attribute.name, in: bytes, "spans") {
                     continue
                 } else if L2Tag.equals(attribute.name, in: bytes, "s") {
-                    style = L2Tag.integer(attribute.value, in: bytes)
+                    style = L2Tag.integer(attribute.value, in: bytes).map(Int.init(index:))
                     if style == nil { return false }
                     rowHasStyleAttributes = true
                     rowCuts.append(Self.offsets(attribute.range, in: tag))
@@ -1060,7 +1060,7 @@ private final class SheetFormHandler: XMLTagHandler {
             return true
         }
         guard isReadable == true else { return false }
-        let position = number ?? rowNumber + 1
+        let position = number.map(Int.init(index:)) ?? rowNumber + 1
         guard position > rowNumber, position <= L2Reference.lastRow else { return false }
         rowNumber = position
         currentRow = position
@@ -1118,7 +1118,7 @@ private final class SheetFormHandler: XMLTagHandler {
         case .absent: cellStyle = 0
         case .invalid: return false
         case .value(let index):
-            cellStyle = index
+            cellStyle = Int(index: index)
             known += 1
         }
         cellKind = .plain

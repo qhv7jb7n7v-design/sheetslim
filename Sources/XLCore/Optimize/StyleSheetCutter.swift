@@ -203,7 +203,7 @@ private final class StyleSheetPass: XMLTagHandler {
     private static func isSound(_ cut: IndexedCut?) -> Bool {
         guard let cut else { return true }
         guard let last = cut.indices.last else { return false }
-        return Int(last) < cut.total && cut.indices.count < cut.total
+        return Int(index: last) < cut.total && cut.indices.count < cut.total
             && zip(cut.indices, cut.indices.dropFirst()).allSatisfy { $0 < $1 }
     }
 
@@ -226,9 +226,10 @@ private final class StyleSheetPass: XMLTagHandler {
                 before += 1
             }
             if gone.first == move.old {
-                guard move.isMerge, Int(move.new) < left else { return false }
+                guard move.isMerge, Int(index: move.new) < left else { return false }
             } else {
-                guard !move.isMerge, before > 0, Int(move.old) < samples.total, Int(move.new) == Int(move.old) - before
+                guard !move.isMerge, before > 0, Int(index: move.old) < samples.total,
+                    Int(index: move.new) == Int(move.old) - before
                 else { return false }
                 shifted += 1
             }
@@ -242,7 +243,7 @@ private final class StyleSheetPass: XMLTagHandler {
         for list in lists {
             if let cut = list.cut, cut.total != list.found { throw .countsDiffer }
         }
-        if let highest, Int(highest) >= lists[Kind.samples.rawValue].found { throw .invalidNumber }
+        if let highest, Int(index: highest) >= lists[Kind.samples.rawValue].found { throw .invalidNumber }
         guard tally.numbers == expected else { throw .countsDiffer }
         tally.names = lists[Kind.names.rawValue].bytes
         tally.samples = lists[Kind.samples.rawValue].bytes

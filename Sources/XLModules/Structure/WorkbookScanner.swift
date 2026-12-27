@@ -66,7 +66,7 @@ enum WorkbookScanner {
             if NameBody.holdsRefError(text, whole: true) { totals.textContainsRefError += 1 }
             if let local = definition.localSheetId {
                 totals.local += 1
-                if XMLValues.uint32(local).map({ Int($0) >= sheetCount }) ?? true {
+                if XMLValues.uint32(local).map({ Int(index: $0) >= sheetCount }) ?? true {
                     content.localSheetIdsOutOfRange += 1
                 }
             }

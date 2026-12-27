@@ -45,8 +45,8 @@ enum ImageHeader {
     }
 
     private struct Raw {
-        var width = 0
-        var height = 0
+        var width: FileInt = 0
+        var height: FileInt = 0
         var dpi: DPI?
         var isUncompressed = false
     }
@@ -64,21 +64,21 @@ enum ImageHeader {
             offset >= 0 && offset < count && bytes[offset...].starts(with: text.utf8)
         }
 
-        func unsigned(_ offset: Int, _ width: Int, bigEndian: Bool) -> Int? {
+        func unsigned(_ offset: Int, _ width: Int, bigEndian: Bool) -> FileInt? {
             guard offset >= 0, offset <= count - width else { return nil }
-            var value = 0
+            var value: FileInt = 0
             for index in 0..<width {
-                value = value << 8 | Int(bytes[offset + (bigEndian ? index : width - 1 - index)])
+                value = value << 8 | FileInt(bytes[offset + (bigEndian ? index : width - 1 - index)])
             }
             return value
         }
 
-        func signed32(_ offset: Int) -> Int? {
-            unsigned(offset, 4, bigEndian: false).map { Int(Int32(bitPattern: UInt32(truncatingIfNeeded: $0))) }
+        func signed32(_ offset: Int) -> FileInt? {
+            unsigned(offset, 4, bigEndian: false).map { FileInt(Int32(bitPattern: UInt32(truncatingIfNeeded: $0))) }
         }
     }
 
-    private static func dpi(_ x: Int, _ y: Int, scale: Double) -> DPI {
+    private static func dpi(_ x: FileInt, _ y: FileInt, scale: Double) -> DPI {
         DPI(x: Fixed1(rounding: Double(x) * scale), y: Fixed1(rounding: Double(y) * scale))
     }
 
@@ -97,7 +97,7 @@ enum ImageHeader {
                 else { break }  // cut by the end of the prefix: the size is known, the density is not
                 if unit == 1 { result.dpi = dpi(x, y, scale: 0.0254) }
             }
-            offset += 12 + length
+            offset += 12 + Int(index: length)
         }
         return result
     }
@@ -130,7 +130,7 @@ enum ImageHeader {
                 return Raw(width: width, height: height, dpi: density)
             }
             if marker == 0xDA { break }
-            offset += 2 + length
+            offset += 2 + Int(length)
         }
         return nil
     }
@@ -165,13 +165,13 @@ enum ImageHeader {
     /// TIFF 6.0 §2 and §8: tags 256 (width), 257 (height) and 259 (compression) of the first IFD.
     private static func tiff(_ reader: Reader) -> Raw? {
         let bigEndian = !reader.matches("II", at: 0)
-        guard let directory = reader.unsigned(4, 4, bigEndian: bigEndian),
+        guard let directory = reader.unsigned(4, 4, bigEndian: bigEndian).map(Int.init(index:)),
             let entries = reader.unsigned(directory, 2, bigEndian: bigEndian)
         else { return nil }
-        var width: Int?
-        var height: Int?
-        var compression = 1
-        for index in 0..<entries {
+        var width: FileInt?
+        var height: FileInt?
+        var compression: FileInt = 1
+        for index in 0..<Int(entries) {
             let entry = directory + 2 + 12 * index
             guard entry <= reader.count - 12, let tag = reader.unsigned(entry, 2, bigEndian: bigEndian),
                 let type = reader.unsigned(entry + 2, 2, bigEndian: bigEndian)

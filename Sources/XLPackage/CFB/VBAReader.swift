@@ -273,7 +273,7 @@ struct VBADirectory {
         var ended = false
         while !ended {
             let kind = try reader.u16()
-            let size = Int(try reader.u32())
+            let size = Int(index: try reader.u32())
             // the size field of PROJECTVERSION is reserved, its two numbers take 6 bytes
             var record = LittleEndianReader(try reader.take(kind == 0x0009 ? 6 : size))
             switch kind {
@@ -290,7 +290,7 @@ struct VBADirectory {
                 stream = String(decoding: units, as: UTF16.self)
             case 0x0031:  // MODULEOFFSET
                 guard offset == nil, size == 4 else { throw damaged }
-                offset = Int(try record.u32())
+                offset = Int(index: try record.u32())
             case 0x002B:  // the end of a module
                 guard let name = stream, let start = offset else { throw damaged }
                 guard modules.count < maxModules else { throw .unsupported(.tooManyEntries) }

@@ -37,8 +37,8 @@ struct LinkTargets: Sendable, Equatable {
     var isIdentity: Bool { origins.count == sourceCount }
 
     func origin(of number: UInt32) -> Origin {
-        guard number > 0, Int(number) <= sourceCount else { return .same }
-        guard Int(number) <= origins.count else { return .lost }
+        guard number > 0, Int(index: number) <= sourceCount else { return .same }
+        guard Int(index: number) <= origins.count else { return .lost }
         let source = origins[Int(number) - 1]
         return source == number ? .same : .number(source)
     }

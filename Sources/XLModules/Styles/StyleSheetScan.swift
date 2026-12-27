@@ -311,7 +311,7 @@ private final class StylePass: XMLTagHandler {
         if hasStyleSheet, scan.sampleCount == 0 || scan.styles.isEmpty { refuse(.noStyleSheet) }
         scan.prepareSearch()
         let samples = scan.sampleCount
-        if scan.formatSamples.contains(where: { Int($0) >= samples })
+        if scan.formatSamples.contains(where: { Int(index: $0) >= samples })
             || scan.styles.contains(where: { $0.sample >= samples })
         {
             refuse(.invalidReference)
@@ -355,12 +355,12 @@ private final class StylePass: XMLTagHandler {
         guard let sampleNumber, element.hasAttribute(sampleNumber) else { return nil }
         guard let span = window.attribute(sampleNumber, of: element, tag), let bytes = window.bytes(span.value),
             (1...10).contains(bytes.count), bytes.allSatisfy({ (0x30...0x39).contains($0) }),
-            let value = Int(String(decoding: bytes, as: UTF8.self))
+            let value = FileInt(String(decoding: bytes, as: UTF8.self))
         else {
             refuse(.invalidReference)
-            return Int(UInt32.max)
+            return Int(index: UInt32.max)
         }
-        return value
+        return Int(index: value)
     }
 
     private func entry(of element: borrowing XMLStartElement, sample: Int) -> StyleEntry {

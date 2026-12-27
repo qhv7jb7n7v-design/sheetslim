@@ -280,7 +280,7 @@ private final class ContentLocator: XMLTagHandler {
         var children: [Range<Int64>] = []
         var keepsChildren = false
         /// Numbers of the rows or columns, one for each child, and whether a new one has a certain place there.
-        var numbers: [Int] = []
+        var numbers: [FileInt] = []
         var isRegular = true
         /// The cells of the row still to be met; the fields of the cell.
         var cells: [Int: [PlannedContentEdit]] = [:]
@@ -345,7 +345,7 @@ private final class ContentLocator: XMLTagHandler {
                 metSheetData = true
                 role = .sheetData
             case .sheetData:
-                let number = rowNumber(of: element, isRow: element.name == rowID, in: parent)
+                let number = Int(index: rowNumber(of: element, isRow: element.name == rowID, in: parent))
                 if element.name == rowID {
                     if let fix = metRows[number] { return refuse(fix, .sourceDiffers) }  // which of the two is meant?
                     if let found = rows.removeValue(forKey: number) {
@@ -357,9 +357,9 @@ private final class ContentLocator: XMLTagHandler {
             case .row(let row):
                 let isCell = element.name == cellID
                 let address = isCell ? referenceID.flatMap { element.cellAddress($0).value } : nil
-                let last = frames[parent].numbers.last ?? 0
+                let last = Int(index: frames[parent].numbers.last ?? 0)
                 let column = isCell ? address?.column ?? last + 1 : last
-                frames[parent].numbers.append(column)
+                frames[parent].numbers.append(FileInt(column))
                 if address?.row != row || column <= last { frames[parent].isRegular = false }
                 if isCell, let fix = frames[parent].metCells[column] { return refuse(fix, .sourceDiffers) }
                 if isCell, address == nil || address?.row == row,
@@ -421,7 +421,7 @@ private final class ContentLocator: XMLTagHandler {
     }
 
     /// A row without a number follows the one before it. Other elements repeat the last number to keep the places.
-    private func rowNumber(of element: borrowing XMLStartElement, isRow: Bool, in parent: Int) -> Int {
+    private func rowNumber(of element: borrowing XMLStartElement, isRow: Bool, in parent: Int) -> FileInt {
         let last = frames[parent].numbers.last ?? 0
         let own = isRow ? referenceID.flatMap { element.integer($0).value } : nil
         let number = isRow ? own ?? last + 1 : last

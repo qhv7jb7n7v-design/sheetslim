@@ -9,7 +9,7 @@ struct ChildMatch {
     private(set) var inserted: [Int] = []
 
     /// With more cells than this in a table of costs no likeness is looked for: all of it is gone or new.
-    private static let mostCells = 1 << 20
+    private static let mostCells: Int64 = 1 << 20
 
     /// `isEqual`: the two say the same in the same bytes. Equal ones are paired first, in the longest common order; the
     /// rest by name and likeness; what still has no pair, wherever it stands: it was moved.
@@ -35,11 +35,14 @@ struct ChildMatch {
             // of equal ones side by side the first stay, whichever the search has found
             let kept = Self.leftmost(pairs.map(\.old)) { isEqualTwin(old, $0, $1) }
             for index in pairs.indices { pairs[index].old = kept[index] }
-        } else if removed.count * inserted.count <= Self.mostCells {
+        } else if Self.cells(removed.count, inserted.count) <= Self.mostCells {
             addMoved(old, new, isEqual)
         }
         collectRest(old.count, new.count)
     }
+
+    /// Two long lists have more pairs than a 32-bit number counts.
+    private static func cells(_ old: Int, _ new: Int) -> Int64 { Int64(old) * Int64(new) }
 
     var isInOrder: Bool { zip(pairs, pairs.dropFirst()).allSatisfy { $0.old < $1.old } }
 
@@ -96,7 +99,7 @@ struct ChildMatch {
     ) -> [(Int, Int)] {
         guard !old.isEmpty, !new.isEmpty else { return [] }
         let width = new.count + 1
-        guard old.count * width <= mostCells else { return [] }
+        guard cells(old.count, width) <= mostCells else { return [] }
         // lengths of the rests
         var length = [Int32](repeating: 0, count: (old.count + 1) * width)
         var equal = [Bool](repeating: false, count: old.count * width)
@@ -135,7 +138,7 @@ struct ChildMatch {
             return zip(oldRange, newRange).map { ($0, $1) }
         }
         let width = newRange.count + 1
-        guard oldRange.count * width <= mostCells >> 4 else { return [] }
+        guard cells(oldRange.count, width) <= mostCells >> 4 else { return [] }
         var costs = [Int](repeating: 0, count: (oldRange.count + 1) * width)
         var pairCosts = [Int?](repeating: nil, count: costs.count)
         for i in stride(from: oldRange.count, through: 0, by: -1) {
@@ -320,7 +323,7 @@ struct ElementComparison {
         _ element: ObservedElement, _ path: [NodeStep], _ gap: ClosedRange<Int>, isInOrder: Bool
     ) {
         let whole = path + [NodeStep(element.name, gap.upperBound)]
-        guard isRow(element, whole), let number = element.attribute("r").flatMap({ Int($0) }),
+        guard isRow(element, whole), let number = element.attribute("r").flatMap({ FileInt($0) }).map(Int.init(index:)),
             let cells = Self.cells(element)
         else {
             add(path, .inserted(element, before: gap))
@@ -336,8 +339,8 @@ struct ElementComparison {
     }
 
     private static func isInOrder(_ rows: [ObservedElement], _ index: Int) -> Bool {
-        func number(_ index: Int) -> Int? {
-            rows.indices.contains(index) ? rows[index].attribute("r").flatMap { Int($0) } : nil
+        func number(_ index: Int) -> FileInt? {
+            rows.indices.contains(index) ? rows[index].attribute("r").flatMap { FileInt($0) } : nil
         }
         guard let here = number(index) else { return false }
         return number(index - 1) ?? 0 < here && here < number(index + 1) ?? .max
@@ -359,7 +362,7 @@ struct ElementComparison {
     /// Every child of the row, if they are cells and no address comes twice; else nil. A cell without one follows the
     /// cell before it.
     private static func cells(_ row: ObservedElement) -> [Cell]? {
-        guard let number = row.attribute("r").flatMap({ Int($0) }) else { return nil }
+        guard let number = row.attribute("r").flatMap({ FileInt($0) }).map(Int.init(index:)) else { return nil }
         var cells: [Cell] = []
         var column = 0
         var seen: Set<CellAddress> = []

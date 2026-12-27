@@ -93,7 +93,7 @@ public struct BookNameDifference: Codable, Sendable, Hashable, Comparable {
     public let kind: Kind
     public let name: SensitiveText
     /// `localSheetId`
-    public let sheet: Int?
+    public let sheet: FileInt?
     /// Of the copy; the first one found.
     public let part: PartName
 
