@@ -1,0 +1,89 @@
+/* The look of the mock-up docs/design-mockups/2026.12_addin-panel.html. `data-theme` comes from Office; without it the
+   system decides. Sizes are in rem, and no text is smaller than 13 points. */
+:root {
+  color-scheme: light;
+  --win: #ffffff; --bar: #f3f3f5; --line: #d0d0d6; --edge: #85858d;
+  --text: #1d1d1f; --dim: #5a5a61; --card: #f3f3f6; --accent: #0a5fc4; --on-accent: #ffffff;
+  --ok: #1a7033; --warn-bg: #fff1d6; --bad: #a8201a;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --win: #1e1e21; --bar: #29292d; --line: #44444b; --edge: #8b8b95;
+  --text: #f2f2f4; --dim: #b4b4bd; --card: #2a2a2f; --accent: #6db0ff; --on-accent: #06121f;
+  --ok: #62d07e; --warn-bg: #3d3115; --bad: #ff8f87;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --win: #1e1e21; --bar: #29292d; --line: #44444b; --edge: #8b8b95;
+    --text: #f2f2f4; --dim: #b4b4bd; --card: #2a2a2f; --accent: #6db0ff; --on-accent: #06121f;
+    --ok: #62d07e; --warn-bg: #3d3115; --bad: #ff8f87;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--win); color: var(--text); overflow-wrap: anywhere;
+  font: 0.875rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button { font: inherit; color: inherit; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* The title takes the focus when the screen changes, for a screen reader; it is not a control. */
+h1:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#pane { min-height: 100vh; display: flex; flex-direction: column; }
+.head { background: var(--bar); border-bottom: 1px solid var(--line); padding: 8px 14px; font-weight: 600; }
+.steps { padding: 10px 14px 0; font-size: 0.8125rem; color: var(--dim); }
+.bars { display: flex; gap: 4px; margin-bottom: 4px; }
+.bars span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.bars .done { background: var(--ok); }
+.bars .now { background: var(--accent); }
+.main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+h1 { font-size: 1.25rem; line-height: 1.25; font-weight: 650; }
+h2 { font-size: 0.875rem; padding-bottom: 5px; }
+.book { background: var(--card); border-radius: 7px; padding: 9px 11px; font-weight: 600; }
+.dim { color: var(--dim); font-size: 0.8125rem; }
+.warn { background: var(--warn-bg); border-radius: 7px; padding: 9px 11px; }
+.bad { color: var(--bad); }
+.said { font-size: 0.8125rem; }
+.said:empty { display: none; }
+ul { padding-left: 1.35em; display: grid; gap: 7px; }
+
+summary { cursor: pointer; color: var(--accent); padding: 4px 0; min-height: 28px; }
+.in { display: grid; gap: 10px; padding: 6px 0 2px; }
+.in > *, .group > *, .q > * { min-width: 0; }
+.find { border-top: 1px solid var(--line); }
+.find > summary { color: var(--text); padding: 7px 0; }
+.find > .in { padding-bottom: 12px; }
+.find > summary .n { float: right; padding-left: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.place { display: flex; gap: 8px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.place > span { min-width: 0; }
+
+.q { background: var(--card); border-radius: 7px; padding: 9px 11px; display: grid; gap: 7px; }
+.q label { display: flex; gap: 9px; cursor: pointer; }
+.q label > span { min-width: 0; }
+.q input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.q b { display: block; font-weight: 600; }
+.q .never { color: var(--bad); font-weight: 600; }
+.q details, .q .copy { margin-left: 27px; }
+.copy { display: grid; gap: 7px; justify-items: start; }
+[hidden] { display: none !important; }
+
+.foot { background: var(--bar); border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; position: sticky; bottom: 0; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.nav > :last-child { margin-left: auto; }
+.btn { background: var(--win); border: 1px solid var(--edge); border-radius: 6px; min-height: 34px; padding: 6px 12px; cursor: pointer; }
+.btn.small { min-height: 28px; padding: 3px 8px; font-size: 0.8125rem; flex-shrink: 0; justify-self: start; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn:disabled, .btn[aria-disabled="true"] { background: transparent; border-color: var(--line); color: var(--dim); cursor: default; }
+
+progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--accent); }
+/* The size of the workbook is not known yet. */
+progress:indeterminate { background: linear-gradient(to right, var(--accent) 45%, var(--line) 45%); }
+progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@media (forced-colors: active) { progress { border: 1px solid; } }
