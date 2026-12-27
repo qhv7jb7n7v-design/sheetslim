@@ -1,6 +1,18 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.quit.batchTitle": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Copies are being saved" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Идёт сохранение копий" } }
+      }
+    },
+    "ui.quit.batchMessage": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If you quit now, the unfinished copies are removed and the other workbooks get no copies. The finished copies and the original workbooks are not changed." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Если выйти сейчас, недописанные копии будут удалены, а остальные книги останутся без копий. Готовые копии и исходные книги не изменятся." } }
+      }
+    },
     "ui.quit.cancelAndQuit": {
       "localizations": {
         "en": {

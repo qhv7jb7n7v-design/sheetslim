@@ -20,14 +20,15 @@ final class BatchModel {
         let removeIfEmpty: @Sendable (_ folder: URL) async -> Void
     }
 
-    /// Pure rules over the plans of the workbooks.
+    /// Rules over the plans of the workbooks.
     struct Rules {
         /// All the workbooks of the list and those of them that are ticked.
         let questions: ([BatchBook], Set<UUID>) -> [BatchQuestion]
         /// nil: nothing of this workbook is written with these ticks.
         let order: (BatchBook, Set<SimpleQuestion.Kind>) -> BatchOrder?
         /// The names of the copies in one new folder, of the workbooks that are written.
-        let names: ([BatchBook]) -> [UUID: String]
+        /// Asks the disk for the real extensions.
+        let names: @Sendable ([BatchBook]) async -> [UUID: String]
     }
 
     /// `ticked` is only of the questions there are; a tick at one that is gone with its workbooks is remembered.
@@ -344,7 +345,7 @@ final class BatchModel {
         } catch {
             return backToChoice(list, Task.isCancelled ? nil : error, run: run)
         }
-        let names = rules.names(list.books)
+        let names = await rules.names(list.books)
         let jobs = list.books.compactMap { book in
             list.orders[book.id].map { order in
                 (book, order, made.appending(component: names[book.id] ?? book.name, directoryHint: .notDirectory))

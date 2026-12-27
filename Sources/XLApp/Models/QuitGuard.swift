@@ -72,6 +72,9 @@ public final class QuitGuard {
 
     public var isWriting: Bool { !writing.isEmpty || !writingBatches.isEmpty }
 
+    /// Many copies are being saved, not one: the question speaks of them.
+    var isWritingBatch: Bool { !writingBatches.isEmpty }
+
     /// All that runs is a replacement of formulas of Google Sheets: the question names it so.
     var isAdapting: Bool {
         let working = repairs.compactMap(\.model).filter(\.isWorking)

@@ -113,6 +113,18 @@
         }
       }
     },
+    "ui.intake.copiesPrompt": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Save Here" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сохранить здесь" } }
+      }
+    },
+    "ui.intake.copiesMessage": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a place. We will make a new folder there and save the copies into it." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выберите место. Мы создадим там новую папку и сохраним в неё копии." } }
+      }
+    },
     "ui.intake.analysisFailed": {
       "localizations": {
         "en": {

@@ -10,16 +10,21 @@ struct IntakeScreen: View {
     @State private var desk: SimpleDesk
     /// Where the panels of this screen go.
     @State private var book: BookWindow
+    @State private var many: BatchDesk
     @AppStorage private var mode: ViewMode
     @State private var isChoosing = false
     @State private var isTargeted = false
 
     init(
-        session: AnalysisSession? = nil, desk: SimpleDesk? = nil, defaults: UserDefaults = .standard
+        session: AnalysisSession? = nil, desk: SimpleDesk? = nil, many: BatchDesk? = nil,
+        defaults: UserDefaults = .standard
     ) {
-        _session = State(initialValue: session ?? AnalysisSession(language: Localizer.app.language))
+        let session = session ?? AnalysisSession(language: Localizer.app.language)
+        let book = BookWindow()
+        _session = State(initialValue: session)
+        _many = State(initialValue: many ?? BatchDesk(session: session, in: book))
         _desk = State(initialValue: desk ?? SimpleDesk())
-        _book = State(initialValue: BookWindow())
+        _book = State(initialValue: book)
         _mode = AppStorage(wrappedValue: ViewMode.initial, ViewMode.key, store: defaults)
     }
 
@@ -48,14 +53,16 @@ struct IntakeScreen: View {
                 }
             }
             // the whole window takes files, also during an analysis and over a report
-            .acceptsDroppedFiles(isTargeted: $isTargeted) { session.open($0) }
+            .acceptsDroppedFiles(isTargeted: $isTargeted) { many.open($0) }
             // any data: Preflight tells the type, not the extension
-            .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.data]) { choice in
+            .fileImporter(
+                isPresented: $isChoosing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true
+            ) { choice in
                 // a failure of the panel leaves the window as it was
-                if case .success(let file) = choice { session.open([file]) }
+                if case .success(let files) = choice { many.open(files) }
             }
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { session.open([$0]) }
+            .onOpenURL { many.open([$0]) }
             // a file from Finder or the Dock comes to this window, not to a new one
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .focusedSceneValue(\.intakeOpen, IntakeOpenAction { isChoosing = true })
@@ -88,17 +95,33 @@ struct IntakeScreen: View {
             // ⌘S of the simple view: outside, to win over the one of `optimizeFlow`
             .modifier(SimpleSaveCommand(desk: desk, session: session, mode: mode))
             // the commands of the menu do not know that the screen is off; the outer value wins, but only if not nil
-            .focusedSceneValue(\.optimizeSave, isWaiting ? OptimizeSaveAction {} : nil)
+            .focusedSceneValue(\.optimizeSave, outerSave)
             .focusedSceneValue(\.simpleQuestions, isWaiting ? SimpleQuestionsAction(items: []) { _, _ in } : nil)
             .background {
                 AppKitBacked {
-                    BookWindowMark(book: book) { [weak session] in session?.windowClosed() }.accessibilityHidden(true)
+                    BookWindowMark(book: book) { [weak session, weak many] in
+                        session?.windowClosed()
+                        many?.windowClosed()
+                    }
+                    .accessibilityHidden(true)
                 }
             }
             // the end of an analysis is spoken: the screen changes with no action of the user
             .onChange(of: announcement) { _, words in
                 if let words { Announcement.post(words) }
             }
+            .onChange(of: many.stage) {
+                if let words = many.news { Announcement.post(words) }
+            }
+    }
+
+    private var isBatch: Bool { many.batch.isActive }
+
+    /// ⌘S of what is on the screen instead of a workbook; nil leaves it to the workbook.
+    private var outerSave: OptimizeSaveAction? {
+        if isWaiting { return OptimizeSaveAction {} }
+        guard isBatch, many.canSave else { return nil }
+        return OptimizeSaveAction { many.perform(.save) }
     }
 
     private var announcement: String? {
@@ -113,6 +136,14 @@ struct IntakeScreen: View {
     }
 
     @ViewBuilder private var content: some View {
+        if isBatch {
+            BatchRootView(snapshot: many.batch.snapshot, language: session.language) { many.perform($0) }
+        } else {
+            single
+        }
+    }
+
+    @ViewBuilder private var single: some View {
         switch session.state {
         case .empty:
             empty(nil)

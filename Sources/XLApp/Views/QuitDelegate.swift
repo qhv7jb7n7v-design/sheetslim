@@ -26,11 +26,14 @@ public final class QuitDelegate: NSObject, NSApplicationDelegate {
         let localizer = Localizer.app
         let isWriting = QuitGuard.shared.isWriting
         let isAdapting = QuitGuard.shared.isAdapting
+        let isBatch = QuitGuard.shared.isWritingBatch
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = localizer.t(isWriting ? .quitTitle : isAdapting ? .googleQuitTitle : .repairQuitTitle)
+        alert.messageText = localizer.t(
+            isBatch ? .quitBatchTitle : isWriting ? .quitTitle : isAdapting ? .googleQuitTitle : .repairQuitTitle)
         alert.informativeText = localizer.t(
-            isWriting ? .quitMessage : isAdapting ? .googleQuitMessage : .repairQuitMessage)
+            isBatch
+                ? .quitBatchMessage : isWriting ? .quitMessage : isAdapting ? .googleQuitMessage : .repairQuitMessage)
         // the default button: the safe one
         alert.addButton(
             withTitle: localizer.t(isWriting ? .quitKeepWriting : isAdapting ? .googleQuitKeep : .repairQuitKeep))

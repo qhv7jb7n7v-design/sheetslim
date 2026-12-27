@@ -1,0 +1,156 @@
+import AppKit
+import Observation
+import XLCore
+import XLReport
+
+/// The window's side of the batch (design 8.1): what the person gave goes to the session of one workbook or to the
+/// batch, the panel of the folder is shown here, and only one of the two is on the screen.
+@MainActor @Observable
+final class BatchDesk {
+    let batch: BatchModel
+    private let session: AnalysisSession
+    @ObservationIgnored private let choose: @MainActor (_ startingAt: URL) async -> URL?
+    @ObservationIgnored private let reveal: @MainActor (URL) -> Void
+    /// The panel of the folder is open; tests wait for it.
+    @ObservationIgnored private(set) var choosing: Task<Void, Never>?
+
+    init(
+        session: AnalysisSession, batch: BatchModel, choose: @escaping @MainActor (URL) async -> URL?,
+        reveal: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    ) {
+        self.session = session
+        self.batch = batch
+        self.choose = choose
+        self.reveal = reveal
+        // one URL: the session asks the disk what it is
+        session.onFolder = { [weak self] in self?.take([$0]) }
+        session.onStart = { [weak self] in self?.batch.shutDown() }
+    }
+
+    /// The desk of the program.
+    convenience init(session: AnalysisSession, in book: BookWindow) {
+        let language = session.language
+        let localizer = Localizer(language: language)
+        let panel = BatchFolderPanel(book: book)
+        self.init(session: session, batch: .live(language: language)) { folder in
+            await panel.choose(
+                startingAt: folder, prompt: localizer.t(.intakeCopiesPrompt), message: localizer.t(.intakeCopiesMessage)
+            )
+        }
+    }
+
+    /// From a drop, the open panel or the system.
+    func open(_ urls: [URL]) {
+        guard !batch.isWriting, choosing == nil else { return }
+        if urls.count > 1, urls.allSatisfy(\.isFileURL), session.optimization?.isWriting != true {
+            take(urls)
+        } else {
+            session.open(urls)  // also the word about a file that came during a write
+        }
+    }
+
+    private func take(_ urls: [URL]) {
+        // a sheet or a panel of the copy is not taken away from the person
+        guard !batch.isWriting, choosing == nil, session.optimization?.isChoosing != true else { return }
+        session.close()
+        batch.start(urls)
+    }
+
+    func perform(_ action: BatchAction) {
+        switch action {
+        case .save: save()
+        case .showInFinder:
+            guard case .finished(let result) = batch.snapshot.state else { return }
+            // a file selected opens its folder; the folder alone would open the one around it
+            let first = result.entries.lazy.compactMap { entry -> URL? in
+                if case .written(let copy) = entry.outcome { copy.url } else { nil }
+            }.first
+            if let first { reveal(first) }
+        case .anotherBooks:
+            guard !batch.isWriting else { return }
+            batch.shutDown()
+        case .next, .back, .cancel, .includeBook, .tick: batch.perform(action)
+        }
+    }
+
+    /// Whether "Save Copies…" is there to be pressed.
+    var canSave: Bool {
+        guard batch.isActive, case .choosing = batch.snapshot.state, batch.snapshot.toWrite > 0 else { return false }
+        return batch.snapshot.step == .permissions || !batch.snapshot.needsPermissions
+    }
+
+    private func save() {
+        let shown = batch.snapshot
+        guard canSave, choosing == nil, let first = shown.books.first(where: { shown.included.contains($0.id) })
+        else { return }
+        let folder = first.url.deletingLastPathComponent()
+        choosing = Task { [weak self, choose] in
+            let place = await choose(folder)
+            guard let self else { return }
+            choosing = nil
+            // a window that was closed meanwhile has no batch any more: `write` does nothing then
+            if let place { batch.write(into: place) }
+        }
+    }
+
+    /// What is worth saying aloud when it comes: the work ended, or there is no folder for the copies.
+    enum Stage: Equatable {
+        case none, chosen
+        case noFolder(BatchFolderFailure)
+        case finished
+    }
+
+    var stage: Stage {
+        guard batch.isActive else { return .none }
+        return switch batch.snapshot.state {
+        case .listing, .examining, .writing: .none
+        case .choosing: batch.snapshot.folderFailure.map(Stage.noFolder) ?? .chosen
+        case .finished: .finished
+        }
+    }
+
+    /// The words of the stage: the heading of its screen, or why there is no folder.
+    var news: String? {
+        guard stage != .none else { return nil }
+        let screen = BatchPresenter(language: session.language).screen(batch.snapshot)
+        if case .noFolder = stage { return screen.chrome?.notice }
+        return switch screen.content {
+        case .found(let found): found.title
+        case .finished(let finished): finished.title
+        case .examining, .writing, .permissions: nil
+        }
+    }
+
+    /// The window is closed.
+    func windowClosed() {
+        choosing?.cancel()
+        batch.shutDown()
+    }
+}
+
+extension BatchModel {
+    /// The batch of the program.
+    static func live(language: ReportLanguage) -> BatchModel {
+        let folder = BatchFolder(language: language)
+        return BatchModel(
+            worker: BatchBookWorker(), look: { BatchIntake.look($0) },
+            rules: Rules(
+                questions: { BatchQuestions.questions($0, included: $1) },
+                order: { BatchQuestions.order(for: $0, ticked: $1) },
+                names: { books in await OffMain.run { folder.names(for: books) } ?? [:] }),
+            folder: Folder(
+                checkSpace: { (parent, bytes) async throws(BatchFolderFailure) in
+                    let checked = await OffMain.run { () -> Result<Void, BatchFolderFailure> in
+                        do throws(BatchFolderFailure) {
+                            return .success(
+                                try BatchFolder.checkSpace(in: parent, needed: bytes + Executor.spareBytes))
+                        } catch { return .failure(error) }
+                    }
+                    try checked?.get()
+                },
+                create: { (parent) async throws(BatchFolderFailure) in
+                    try await BatchFolder.create(in: parent, date: Date(), language: language)
+                },
+                removeIfEmpty: { folder in _ = await OffMain.run { BatchFolder.removeIfEmpty(folder) } }))
+    }
+}
