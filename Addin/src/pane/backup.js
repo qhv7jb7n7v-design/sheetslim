@@ -21,16 +21,29 @@ export function copyAdvice({ isDirty, wasSaved, autoSave, isShared }) {
 }
 
 /**
- * The ways back after the clean-up, for the texts of the result. `false` means "do not promise it".
- * @param {{autoSave: boolean | null, isShared: boolean | null, wasSaved: boolean | null, hasOneUndo: boolean, areStylesTouched: boolean}} state
- *   `hasOneUndo`: ExcelApi 1.20, where the clean-up is one step of undo; `areStylesTouched`: at least one style may be gone
- * @returns {{undo: boolean, closeWithoutSaving: boolean, versionHistory: boolean}}
+ * Whether the workbook has been saved since the clean-up began to change it: `now` is what Excel says after a change of
+ * the pane. Excel for Mac always answers "not saved yet", so there `false` proves nothing.
  */
-export function waysBack({ autoSave, isShared, wasSaved, hasOneUndo, areStylesTouched }) {
+export const isFileCleaned = (before, now) => now.isDirty === false || (before.wasSaved === false && now.wasSaved === true);
+
+/** What the result knows of the workbook: as it is now, but the file on the disk is judged by the time before. */
+export const gateAfter = (before, now, isCleaned) => ({ ...now, wasSaved: before.wasSaved, isFileCleaned: isCleaned });
+
+/**
+ * The ways back after the clean-up, for the texts of the result. `false` means "do not promise it".
+ * @param {{autoSave: boolean | null, isShared: boolean | null, wasSaved: boolean | null, isFileCleaned?: boolean | null, hasOneUndo: boolean, areStylesTouched: boolean}} state
+ *   `hasOneUndo`: ExcelApi 1.20, where the clean-up is one step of undo; `areStylesTouched`: at least one style may be gone; `wasSaved` and
+ *   `isFileCleaned`: of `gateAfter`
+ * @returns {{undo: boolean, closeWithoutSaving: boolean, isFileCleaned: boolean, versionHistory: boolean}} `closeWithoutSaving`
+ *   only as long as the person has not saved the workbook, which the pane may not see: the words must say so.
+ *   `isFileCleaned`: they have, and the file on the disk is no way back
+ */
+export function waysBack({ autoSave, isShared, wasSaved, isFileCleaned: isCleaned, hasOneUndo, areStylesTouched }) {
   const isLive = autoSave !== false || isShared !== false;
   return {
     undo: hasOneUndo === true && areStylesTouched === false, // styles take the whole history of undo with them
-    closeWithoutSaving: !isLive && wasSaved === true,
+    closeWithoutSaving: !isLive && wasSaved === true && isCleaned !== true,
+    isFileCleaned: !isLive && isCleaned === true,
     versionHistory: isLive,
   };
 }

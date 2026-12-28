@@ -3,23 +3,16 @@ import { Backup } from '../backup.js';
 import { BOOK_LIMITS, readBook } from '../book-reader.js';
 import { checkUndone, heal } from '../heal.js';
 import { offeredTasks, readReport } from '../state.js';
+import { forgetMarks, newMark, putMark, takeMark } from './unfinished.js';
 
-/** Says only that a clean-up was not finished, nothing of the workbook. */
-const MARK = 'sheetslim.healing';
 const CHANGING = ['names', 'rows', 'styles'];
-/** The longest step of a workbook of the largest size takes less, if Excel answers. */
+/**
+ * How long a step may take before the pane says that it is slow. Excel for Windows needs about 30 seconds for a step of a
+ * workbook of 20 MB (trial D3), so the time grows with the size: 50 seconds there. It stays under the minute after which
+ * the clean-up gives up on a silent Excel.
+ */
 const QUIET_MS = 20_000;
-
-export function wasInterrupted(storage) {
-  try { return storage?.getItem(MARK) === '1'; } catch { return false; }
-}
-
-function mark(storage, isHealing) {
-  try {
-    if (isHealing) storage?.setItem(MARK, '1');
-    else storage?.removeItem(MARK);
-  } catch { /* the next opening of the pane says nothing, that is all */ }
-}
+const QUIET_MS_PER_BYTE = 30_000 / 20e6;
 
 const clock = () => {
   const now = new Date();
@@ -37,6 +30,7 @@ const clock = () => {
 export function makeServices({ Office, Excel, document, language, template, client, storage, window = { document, URL: globalThis.URL }, read = readBook, silenceMs, quietMs = QUIET_MS }) {
   let book = null;
   let backup = null; // the workbook as it was read last, until the next check
+  let size = 0; // of its export
 
   /** The bytes for the copy are ready before its button is on the screen. */
   const keep = async (blob) => {
@@ -58,7 +52,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
         book: (onChunk, stopped) => read({ office: Office, excel: Excel, limit: BOOK_LIMITS.check, keep: true, onChunk, signal: stopped }),
       });
       await keep(got.blob);
-      mark(storage, false);
+      size = got.size;
       return { report, size: got.size, time: clock() };
     },
 
@@ -66,6 +60,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
 
     async heal(job, { send, listen }) {
       const stop = new AbortController();
+      const mark = newMark();
       let answer = null;
       listen(({ kind, value }) => {
         if (kind === 'offer') backup.offer();
@@ -76,7 +71,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
       const hush = () => clearTimeout(quiet);
       const wait = () => {
         hush();
-        quiet = setTimeout(() => send({ type: 'heal.quiet' }), quietMs);
+        quiet = setTimeout(() => send({ type: 'heal.quiet' }), quietMs + size * QUIET_MS_PER_BYTE);
       };
       wait();
       const core = await client().catch((error) => { hush(); throw error; });
@@ -86,8 +81,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
         // What a new report would offer on the screen: the same way `job.offered` was made.
         listOf: (report) => offeredTasks(readReport(report)),
         onStage: (step) => {
-          // Before the first change, so that a pane that is closed now finds it the next time.
-          if (CHANGING.includes(step.stage)) mark(storage, true);
+          if (CHANGING.includes(step.stage)) putMark(storage, mark);
           send({ type: 'heal.stage', ...step });
           wait();
         },
@@ -101,10 +95,12 @@ export function makeServices({ Office, Excel, document, language, template, clie
           return value;
         },
       }).finally(hush);
-      mark(storage, false);
+      takeMark(storage, mark);
       const hasCopy = result.before !== null && await keep(result.before);
       return { result, time: clock(), hasCopy };
     },
+
+    forget: async () => forgetMarks(storage),
 
     grid: () => Excel.run(async (context) => {
       context.workbook.focus();

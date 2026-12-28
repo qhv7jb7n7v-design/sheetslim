@@ -193,12 +193,23 @@ test('the name of the workbook, from Excel or from its address', async () => {
 });
 
 /** An Excel with the mark "not saved yet" that its own export takes off, as on Windows. */
-function marked(isDirty, { bytes = noise(5_000), faults = {}, drops = true, refuses = 0 } = {}) {
+function marked(isDirty, { bytes = noise(5_000), faults = {}, drops = true, refuses = 0, whileOpening = () => {}, isDeaf = false } = {}) {
   const { office, log } = fakeOffice(bytes, faults);
-  const book = { isDirty, writes: 0, whenOpen: [], left: refuses };
+  const book = { isDirty, writes: 0, whenOpen: [], left: refuses, handlers: new Set() };
+  /** A person's edit; `isTold`: Excel says so. */
+  book.edit = (isTold = true) => {
+    book.isDirty = true;
+    if (isTold) for (const handler of book.handlers) handler({ worksheetId: 'A', address: 'B2', triggerSource: 'Unknown' });
+  };
+  const event = (queue) => ({ add(handler) {
+    if (isDeaf) throw new Error('no such event');
+    queue.push(() => book.handlers.add(handler));
+    return { remove: () => book.handlers.delete(handler) };
+  } });
   const { document } = office.context;
   const open = document.getFileAsync;
   document.getFileAsync = (type, options, done) => open(type, options, (answer) => {
+    whileOpening(book);
     if (drops && answer.status === 'succeeded') book.isDirty = false;
     done(answer);
   });
@@ -207,6 +218,7 @@ function marked(isDirty, { bytes = noise(5_000), faults = {}, drops = true, refu
       const queue = [];
       const seen = {};
       const workbook = {
+        worksheets: new Proxy({}, { get: () => event(queue) }),
         load(what) { assert.equal(what, 'isDirty'); queue.push(() => { seen.value = book.isDirty; }); },
         get isDirty() { return seen.value; },
         set isDirty(value) {
@@ -247,6 +259,27 @@ test('a file that opens after "Stop" drops the mark too, and it is put back', as
   await assert.rejects(reading, { code: 'stopped' });
   await pause(100);
   assert.deepEqual([at.book.isDirty, at.log.open], [true, 0]);
+});
+
+test('an edit while Excel prepares the file of a saved workbook: the mark is there afterwards', async () => {
+  const told = marked(false, { whileOpening: (book) => book.edit() });
+  await readBook({ ...told, limit: 1e6, closeMs: 30 });
+  assert.deepEqual([told.book.isDirty, told.book.writes, told.book.whenOpen], [true, 1, [1]], 'at once');
+  const late = marked(false, { whileOpening: (book) => { book.edit(false); setTimeout(() => { for (const handler of book.handlers) handler({ worksheetId: 'A', address: 'B2' }); }, 30); } });
+  await readBook({ ...late, limit: 1e6, closeMs: 60 });
+  assert.equal(late.book.isDirty, false);
+  await pause(100);
+  assert.equal(late.book.isDirty, true, 'Excel told of it after the end');
+  const deaf = marked(false, { isDeaf: true });
+  await readBook({ ...deaf, limit: 1e6, closeMs: 30 });
+  assert.equal(deaf.book.isDirty, true, 'nobody can tell: a needless question is better');
+  const stopped = marked(false, { faults: { open: 60 } });
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 20);
+  await assert.rejects(readBook({ ...stopped, limit: 1e6, signal: stop.signal, closeMs: 10 }), { code: 'stopped' });
+  await pause(100);
+  assert.equal(stopped.book.isDirty, true);
+  assert.deepEqual([told, late, deaf, stopped].map(({ book }) => book.handlers.size), [0, 0, 0, 0], 'nobody listens any more');
 });
 
 test('the mark is written only where it was and is gone: a write costs the history of undo', async () => {

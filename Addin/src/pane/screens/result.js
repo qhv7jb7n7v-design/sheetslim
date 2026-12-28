@@ -85,15 +85,21 @@ function saving({ ui, state, got, ways }, isUnchecked) {
   if (ways.versionHistory) return p(t(got.mayNotOpen ? 'panel.result.savedRisk' : 'panel.result.saved'), 'warn');
   // Nobody compared it, so nobody advises to save it.
   if (isUnchecked) return got.mayNotOpen ? p(t(ways.closeWithoutSaving ? 'panel.result.uncheckedRisk' : 'panel.opening.title'), 'warn') : null;
+  if (ways.isFileCleaned) return p(t(got.mayNotOpen ? 'panel.result.saveAgainRisk' : 'panel.result.saveAgain', { keys }), 'warn');
   if (!got.mayNotOpen) return p(t('panel.result.save', { keys }), 'warn');
   return p(ways.closeWithoutSaving ? t('panel.result.saveOther') : t('panel.result.saveNew', { keys }), 'warn');
 }
 
 /** Something else is different, and undo can still bring it back. */
 function early(it) {
-  const { ui, said } = it;
+  const { ui, said, ways } = it;
   const { t, p } = ui;
-  return [p(t('panel.early.text'), 'warn'), differences(it), ...keysBack(it, 'panel.early.do'), said.undone];
+  return [
+    p(t('panel.early.text'), 'warn'), differences(it), ...keysBack(it, 'panel.early.do'),
+    // With pictures of the Camera, Excel for Mac forgets its history of undo some seconds after the clean-up.
+    p(t(ways.closeWithoutSaving ? 'panel.early.close' : 'panel.early.copy')), ...savedBefore(it),
+    said.undone,
+  ];
 }
 
 /** Something else is different, and only the file or a copy brings it back. */
@@ -157,13 +163,20 @@ function keysBack({ ui, state, got, keys, said }, key) {
   ];
 }
 
-/** The file on the disk, the copy and the history of versions. */
-function copyBack({ ui, got, said, ways }, close) {
+/** «Save the Earlier Workbook…», if the pane still has it. */
+function savedBefore({ ui, got, said }) {
   const { t, p, el } = ui;
+  return got.hasCopy ? [el('div', { class: 'copy' }, ui.button(t('panel.result.before'), 'copy', { name: 'small' }), said.copy, p(t('panel.result.beforeNote'), 'dim'))] : [];
+}
+
+/** The file on the disk, the copy and the history of versions. */
+function copyBack(it, close) {
+  const { ui, got, ways } = it;
+  const { t, p } = ui;
   return [
     got.hasOtherEdits ? p(t('panel.result.otherEdits')) : null,
-    p(t(ways.versionHistory ? 'panel.result.backLive' : ways.closeWithoutSaving ? close : 'panel.result.backNew')),
-    got.hasCopy ? el('div', { class: 'copy' }, ui.button(t('panel.result.before'), 'copy', { name: 'small' }), said.copy, p(t('panel.result.beforeNote'), 'dim')) : null,
+    p(t(ways.versionHistory ? 'panel.result.backLive' : ways.isFileCleaned ? 'panel.result.backSaved' : ways.closeWithoutSaving ? close : 'panel.result.backNew')),
+    ...savedBefore(it),
     ways.versionHistory ? p(t('panel.result.versions')) : null,
   ];
 }

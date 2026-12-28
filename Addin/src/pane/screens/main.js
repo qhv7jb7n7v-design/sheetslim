@@ -7,7 +7,8 @@ import { languageOf, STRINGS, wording } from '../strings.js';
 import { PAGE } from './health.js';
 import { isSaved, openPage, readGate, readHost, readTheme } from './host.js';
 import { mount } from './pane.js';
-import { makeServices, wasInterrupted } from './services.js';
+import { makeServices } from './services.js';
+import { wasInterrupted } from './unfinished.js';
 
 /**
  * @param {object} page
