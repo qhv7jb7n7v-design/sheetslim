@@ -57,7 +57,8 @@
       "excel": [
         "address", "autoSave", "borders", "builtIn", "code", "color", "context", "fill", "font", "format", "formula",
         "getIsActiveCollabSession", "getItem", "getRange", "getSpecialCellsOrNullObject", "getUsedRangeOrNullObject",
-        "id", "isDirty", "isNullObject", "isReadOnly", "isSetSupported", "items", "load", "name", "names", "previouslySaved", "protected", "protection",
+        "id", "isDirty", "isNullObject", "isReadOnly", "isSetSupported", "items", "load", "name", "names", "onAdded", "onChanged", "onDeleted",
+        "onFormatChanged", "onNameChanged", "onVisibilityChanged", "previouslySaved", "protected", "protection",
         "readOnly", "remove", "requirements", "rowHeight", "rowHidden", "run", "scope", "style", "styles", "sync",
         "triggerSource", "value", "visibility", "visible", "workbook", "worksheetId", "worksheets"
       ],
