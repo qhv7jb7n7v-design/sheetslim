@@ -73,12 +73,13 @@ public struct HealCounts: Encodable, Sendable, Equatable {
 extension CheckReport {
     /// - Parameter asked: the tasks of the request, whatever was done of them.
     public static func make(
-        before: PreflightResult, after: PreflightResult, asked: HealTasks, language: ReportLanguage
+        before: PreflightResult, after: PreflightResult, asked: HealTasks, language: ReportLanguage,
+        progress: (@Sendable (HealProgress) -> Void)? = nil
     ) async throws(CancellationError) -> CheckReport {
         let ticked = HealRemoval(
             names: asked.names.map { .init($0.name, sheet: $0.sheet) }, styles: asked.styles,
             rows: asked.rows.map { .init(sheet: $0.sheet, first: $0.first, last: $0.last) })
-        let found = try await HealCheck.compare(before: before, after: after, ticked: ticked)
+        let found = try await HealCheck.compare(before: before, after: after, ticked: ticked, progress: progress)
         return CheckReport(found, asked: asked, sheets: after.context?.sheets, language: language)
     }
 

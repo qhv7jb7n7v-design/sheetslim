@@ -365,7 +365,7 @@ jobs:
           node --no-warnings Tools/wasm-compare.mjs --module wasm/xlcore.wasm --text wasm/wasmtext.wasm --native wasm/xlcore
       - name: The pane with the module
         if: ${{ !cancelled() && needs.wasm.result == 'success' }}
-        run: node --expose-gc --test Addin/test/pane-core.test.mjs
+        run: node --expose-gc --test Addin/test/pane-core.test.mjs Addin/test/wasi-module.test.mjs
         env:
           SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
       - name: What the policy of the page stops, in a real browser

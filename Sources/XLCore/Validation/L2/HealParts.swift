@@ -48,6 +48,7 @@ final class HealBook {
     let limits: ReadLimits
     let graph: PackageGraph
     private let opened: ZipPackage
+    private let ticker: HealTicker
 
     private(set) var roles: [String: Role] = [:]
     private var types = HealContentTypes()
@@ -68,28 +69,31 @@ final class HealBook {
     private static let wholeLimit = 128 << 20
     private static let headLimit = 64 << 10
 
-    init?(_ result: PreflightResult, side: BookSide) {
+    init?(_ result: PreflightResult, side: BookSide, _ ticker: HealTicker) {
         guard BookComparison.canRead(result), let opened = result.package as? ZipPackage, let context = result.context,
             let mainPart = result.format.mainPart
         else { return nil }
         self.side = side
         self.context = context
         self.opened = opened
+        self.ticker = ticker
         workbook = mainPart
         limits = context.limits
         graph = context.graph
-        package = Self.again(opened, limits, passes: 4)
+        package = Self.again(opened, limits, passes: 4, ticker)
     }
 
     /// The limit for the whole package holds for one pass. A part is read four times at most: its first tag, its bytes
     /// or its elements, and a sheet once more for the cells that differ.
-    private static func again(_ package: ZipPackage, _ limits: ReadLimits, passes: Int64) -> ZipPackage {
+    private static func again(
+        _ package: ZipPackage, _ limits: ReadLimits, passes: Int64, _ ticker: HealTicker
+    ) -> ZipPackage {
         ZipPackage(
             file: package.file, index: package.index, limits: limits,
-            budget: DecompressionBudget(limit: limits.maxTotalUncompressedBytes * passes))
+            budget: DecompressionBudget(limit: limits.maxTotalUncompressedBytes * passes) { ticker.tick() })
     }
 
-    var fresh: ZipPackage { Self.again(opened, limits, passes: 1) }
+    var fresh: ZipPackage { Self.again(opened, limits, passes: 1, ticker) }
 
     func name(of part: PartName) -> PartName? { package.index.entry(for: part)?.part }
     func role(of part: PartName) -> Role? { roles[part.asciiLowercased] }

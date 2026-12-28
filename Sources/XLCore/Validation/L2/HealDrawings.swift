@@ -57,21 +57,33 @@ enum HealShapes {
         return all > 0 && ofCells == all
     }
 
-    /// Two metafiles ([MS-EMF] 2.3) of one size, with one header and the same records one by one: the numbers inside
-    /// some of them are up to the moment.
+    /// Two metafiles of one size on the page and for one device. What is drawn may be more or less: a cell in the
+    /// picture may show today's date, and Excel draws all cameras of a workbook anew when a name goes. Whether the cells
+    /// are the same is told by the cells, and which of them the picture shows by its shape.
     static func isRedrawn(_ old: [UInt8], _ new: [UInt8]) -> Bool {
-        guard old.count == new.count, old.count >= 108, old[..<108] == new[..<108], old.starts(with: [1, 0, 0, 0]),
-            old[40..<44].elementsEqual(" EMF".utf8)
-        else { return false }
-        var index = 0
-        while old.count - index >= 8 {
-            guard old[index..<(index + 8)] == new[index..<(index + 8)], old[index + 7] < 0x40 else { return false }
-            // less than 2^30, whatever `Int` holds
-            let size = (4..<8).reduce(0) { $0 | Int(old[index + $1]) << (8 * ($1 - 4)) }
-            guard size >= 8, size.isMultiple(of: 4), size <= old.count - index else { return false }
-            index += size
+        guard isMetafile(old), isMetafile(new) else { return false }
+        // all of the header but the edges of what is drawn, the length and the numbers of records and handles
+        return [0..<8, 24..<48, 58..<108].allSatisfy { old[$0] == new[$0] }
+    }
+
+    /// Whole, record by record ([MS-EMF] 2.3), from the header (2.3.4.2) to the end (2.3.4.1).
+    private static func isMetafile(_ bytes: [UInt8]) -> Bool {
+        func number(_ place: Int) -> UInt32 {
+            (0..<4).reduce(0) { $0 | UInt32(bytes[place + $1]) << (8 * UInt32($1)) }
         }
-        return index == old.count
+        guard bytes.count >= 108, number(0) == 1, bytes[40..<44].elementsEqual(" EMF".utf8),
+            Int64(number(48)) == Int64(bytes.count)
+        else { return false }
+        var (index, records, last) = (0, UInt32(0), UInt32(0))
+        while bytes.count - index >= 8 {
+            last = number(index)
+            guard let size = Int(exactly: number(index + 4)), size >= 8, size.isMultiple(of: 4),
+                size <= bytes.count - index
+            else { return false }
+            index += size
+            records += 1
+        }
+        return index == bytes.count && last == 14 && records == number(52)
     }
 }
 

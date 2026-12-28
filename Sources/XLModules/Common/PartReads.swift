@@ -8,26 +8,39 @@ func forEachPart<Item: Sendable, Output: Sendable>(
     _ items: [Item], width: Int, _ body: @escaping @Sendable (Item) async throws -> Output
 ) async throws -> [Output] {
     try Task.checkCancellation()
-    return try await withThrowingTaskGroup(of: (Int, Output).self) { group in
-        var results = [Output?](repeating: nil, count: items.count)
-        var next = 0
-        func startNext() throws {
-            guard next < items.count else { return }
-            let index = next
-            let item = items[index]
-            next += 1
-            let added = group.addTaskUnlessCancelled {
-                try Task.checkCancellation()
-                return (index, try await body(item))
+    #if os(WASI)
+        // One thread. Every `await` that goes on at once is a deeper call there, in a group as in a loop: only a task
+        // that waits its turn anew gives the stack back.
+        var results: [Output] = []
+        results.reserveCapacity(items.count)
+        for item in items {
+            results.append(try await body(item))
+            await Task.yield()
+            try Task.checkCancellation()
+        }
+        return results
+    #else
+        return try await withThrowingTaskGroup(of: (Int, Output).self) { group in
+            var results = [Output?](repeating: nil, count: items.count)
+            var next = 0
+            func startNext() throws {
+                guard next < items.count else { return }
+                let index = next
+                let item = items[index]
+                next += 1
+                let added = group.addTaskUnlessCancelled {
+                    try Task.checkCancellation()
+                    return (index, try await body(item))
+                }
+                if !added { throw CancellationError() }
             }
-            if !added { throw CancellationError() }
+            for _ in 0..<max(width, 1) { try startNext() }
+            while let (index, output) = try await group.next() {
+                results[index] = output
+                try startNext()
+            }
+            try Task.checkCancellation()
+            return results.compactMap { $0 }
         }
-        for _ in 0..<max(width, 1) { try startNext() }
-        while let (index, output) = try await group.next() {
-            results[index] = output
-            try startNext()
-        }
-        try Task.checkCancellation()
-        return results.compactMap { $0 }
-    }
+    #endif
 }

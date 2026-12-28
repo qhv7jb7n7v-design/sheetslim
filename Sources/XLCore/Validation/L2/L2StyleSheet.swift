@@ -738,10 +738,12 @@ struct L2StyleMentions: Sendable {
     /// `HealCheck` reads the data of add-ins itself.
     var skips: Set<PartName> = []
 
-    init(_ package: ZipPackage, contentTypes: ContentTypes, limits: ReadLimits) {
+    init(
+        _ package: ZipPackage, contentTypes: ContentTypes, limits: ReadLimits, onUse: (@Sendable () -> Void)? = nil
+    ) {
         self.package = ZipPackage(
             file: package.file, index: package.index, limits: limits,
-            budget: DecompressionBudget(limit: limits.maxTotalUncompressedBytes))
+            budget: DecompressionBudget(limit: limits.maxTotalUncompressedBytes, onUse: onUse))
         self.contentTypes = contentTypes
         self.limits = limits
     }
@@ -771,37 +773,58 @@ struct L2StyleMentions: Sendable {
     func search(for removal: L2StyleRemoval) async throws(L2Error) -> Answer {
         guard !removal.texts.isEmpty else { return Answer() }
         let macros = L2StyleMacros(removal.spellings)
-        let answer: Result<Answer, L2Error> = await withTaskGroup(of: Result<PartAnswer, L2Error>.self) { group in
-            var waiting = package.index.parts.filter { !skips.contains($0) }[...]
-            func startNext() {
-                guard let part = waiting.popFirst() else { return }
-                group.addTask { look(through: part, for: removal, macros) }
-            }
-            for _ in 0..<Self.concurrentParts { startNext() }
-            var answer = Answer()
-            var ids: [L2StyleID: Int] = [:]
-            var (isAskedByText, hasMacros) = (false, false)
-            while let done = await group.next() {
-                switch done {
-                case .success(let found):
-                    if found.saysName { answer.isUsed = true }
-                    if found.asks.byFormula { answer.asksStyleName = true }
-                    if found.asks.byText { isAskedByText = true }
-                    if found.hasMacros { hasMacros = true }
-                    if found.isUnreadable { answer.unreadable.append(found.part) }
-                    ids.merge(found.ids, uniquingKeysWith: +)
-                case .failure(let error):
-                    group.cancelAll()
-                    return .failure(error)
+        let parts = package.index.parts.filter { !skips.contains($0) }
+        #if os(WASI)
+            // one thread, and every step of a group is a deeper call there
+            var total = Total()
+            for part in parts { total.add(try look(through: part, for: removal, macros).get()) }
+            return total.answer
+        #else
+            let read: Result<Total, L2Error> = await withTaskGroup(of: Result<PartAnswer, L2Error>.self) { group in
+                var waiting = parts[...]
+                var total = Total()
+                func startNext() {
+                    guard let part = waiting.popFirst() else { return }
+                    group.addTask { look(through: part, for: removal, macros) }
                 }
-                startNext()
+                for _ in 0..<Self.concurrentParts { startNext() }
+                while let done = await group.next() {
+                    switch done {
+                    case .success(let found): total.add(found)
+                    case .failure(let error):
+                        group.cancelAll()
+                        return .failure(error)
+                    }
+                    startNext()
+                }
+                return .success(total)
             }
+            return try read.get().answer
+        #endif
+    }
+
+    private struct Total: Sendable {
+        private var found = Answer()
+        private var ids: [L2StyleID: Int] = [:]
+        private var isAskedByText = false
+        private var hasMacros = false
+
+        mutating func add(_ part: PartAnswer) {
+            if part.saysName { found.isUsed = true }
+            if part.asks.byFormula { found.asksStyleName = true }
+            if part.asks.byText { isAskedByText = true }
+            if part.hasMacros { hasMacros = true }
+            if part.isUnreadable { found.unreadable.append(part.part) }
+            ids.merge(part.ids, uniquingKeysWith: +)
+        }
+
+        var answer: Answer {
+            var answer = found
             if isAskedByText, hasMacros { answer.asksStyleName = true }
             // one is that of the style itself
             if ids.values.contains(where: { $0 > 1 }) { answer.isUsed = true }
-            return .success(answer)
+            return answer
         }
-        return try answer.get()
     }
 
     /// What the package calls the part.

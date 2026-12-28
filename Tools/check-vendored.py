@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """The C sources of libxml2 and zlib in this repository are those of the official archives (ADR-0017).
 
-Tools/check-vendored.py                   every file has the sum its VERSION names, and no other file is there
+Tools/check-vendored.py                   every file has the sum its VERSION names, and no other file is there; the folder
+                                          as a whole, our own files and VERSION too, has the sum of PINNED below
 Tools/check-vendored.py --archives DIR    the archives in DIR have the sums of VERSION, every file is the one in them
 Tools/check-vendored.py --take DIR        takes the files out of the archives and writes their sums into VERSION
 
-An update: put the new archives into DIR, correct `version`, `source` and `sha256` in both VERSION files, --take DIR.
+An update: put the new archives into DIR, correct `version`, `source` and `sha256` in both VERSION files, --take DIR,
+and the sums it prints into PINNED: a changed library is a change of this script too, in plain sight of a review.
+libdeflate (ADR-0002) has no list of files here: only its folder is pinned, after the comparison of docs/licensing.md.
 Then `git add -f Sources/CXMLVendored`: .gitignore hides every folder named "private", and libxml2 has one.
 Nothing is downloaded and nothing of an archive is run. Runs as `python3 -I`.
 """
@@ -18,6 +21,13 @@ import sys
 import tarfile
 
 SOURCES = pathlib.Path(__file__).resolve().parent.parent / "Sources"
+
+# SHA-256 of `<SHA-256>  <path>` of every file in the folder, in the order of the paths.
+PINNED = {
+    "CXMLVendored": "c9d8b29210179d3fd6fc4e7e38590d9c116effed76b11781d4269fbe92d85ee7",
+    "CZlibVendored": "0d75d1f570baffa74f7c4637b0028aa13852f943a0aa6e267586b4a85d6f5aac",
+    "CLibdeflate": "1c80e2444456daa43a7e2c96ad96d484ce8e599f887567b6165df0447278b2c1",
+}
 
 # What the vendored libxml2 can do: the value of every @WITH_…@ of include/libxml/xmlversion.h.in.
 XML_ON = {"PUSH", "ISO8859X"}
@@ -147,6 +157,12 @@ LIBRARIES = [
 ]
 
 
+def folder_sum(root: pathlib.Path) -> str:
+    files = sorted(str(path.relative_to(root)) for path in root.rglob("*") if path.is_file() or path.is_symlink())
+    lines = [f"{hashlib.sha256((root / path).read_bytes()).hexdigest()}  {path}\n" for path in files]
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     action = parser.add_mutually_exclusive_group()
@@ -158,6 +174,12 @@ def main() -> None:
             library.take(options.take)
     folder = options.take or options.archives
     problems = [problem for library in LIBRARIES for problem in library.problems(folder)]
+    for name, pinned in PINNED.items():
+        found = folder_sum(SOURCES / name)
+        if options.take:
+            print(f'    "{name}": "{found}",')
+        elif found != pinned:
+            problems.append(f"{name}: the folder has the sum {found}, not the one of PINNED")
     if problems:
         sys.exit("\n".join(problems))
     for library in LIBRARIES:

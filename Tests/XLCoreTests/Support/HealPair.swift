@@ -88,12 +88,14 @@ struct HealPair {
     // MARK: comparison
 
     func report(ownAddIns: Set<String> = probes) async throws -> HealReport {
-        let (old, new) = (try file(before, oldBytes), try file(after, newBytes))
+        let (old, new) = try files()
         defer {
             for url in [old, new] { try? FileManager.default.removeItem(at: url) }
         }
         return try await Self.compare(old, new, ticked, ownAddIns: ownAddIns)
     }
+
+    func files() throws -> (old: URL, new: URL) { (try file(before, oldBytes), try file(after, newBytes)) }
 
     /// `Id` of the add-ins of the two probes: in these files it was theirs that Excel wrote down.
     static let probes: Set<String> = ["9a5b7c24-e2b4-48c1-86ff-d65e9b9cdbb1", "a8192eec-43ba-4b66-81c3-46849973b803"]

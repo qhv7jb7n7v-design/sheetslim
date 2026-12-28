@@ -20,7 +20,9 @@ Sources/XLCore/Content/RepairFolder.swift
 Sources/XLCore/Names/NameBody.swift
 Sources/XLCore/Optimize/PartTransformer.swift
 Sources/XLCore/Optimize/Rewrite.swift
-Sources/XLCore/Optimize/WritePipeline.swift"
+Sources/XLCore/Optimize/WritePipeline.swift
+Sources/XLCore/Validation/L2/L2StyleSheet.swift
+Sources/XLModules/Common/PartReads.swift"
 failed=0
 
 # "<file> <line> <module> <yes|no>" for every import below a folder, with any attributes, access level or kind:

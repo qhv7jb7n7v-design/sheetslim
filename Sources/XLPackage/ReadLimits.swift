@@ -49,13 +49,17 @@ public struct ReadLimits: Codable, Sendable {
 public final class DecompressionBudget: Sendable {
     private let limit: Int64
     private let consumed = Atomic<Int64>(0)
+    private let onUse: (@Sendable () -> Void)?
 
-    public init(limit: Int64) {
+    /// - Parameter onUse: called with every piece that is read, by whoever reads: a long reading can show that it lives.
+    public init(limit: Int64, onUse: (@Sendable () -> Void)? = nil) {
         self.limit = limit
+        self.onUse = onUse
     }
 
     /// Returns false once the limit is crossed; the caller marks the part limitExceeded.
     public func consume(_ bytes: Int64) -> Bool {
-        consumed.wrappingAdd(bytes, ordering: .relaxed).newValue <= limit
+        onUse?()
+        return consumed.wrappingAdd(bytes, ordering: .relaxed).newValue <= limit
     }
 }
