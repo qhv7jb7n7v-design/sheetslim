@@ -368,6 +368,13 @@ jobs:
         run: node --expose-gc --test Addin/test/pane-core.test.mjs
         env:
           SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
+      - name: The pane is built twice, both alike
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        run: |
+          set -euo pipefail
+          node Addin/build.mjs --module wasm/xlcore.wasm --out one
+          node Addin/build.mjs --module wasm/xlcore.wasm --out two > /dev/null
+          diff -r one two
 
   fixtures:
     name: Python reference checks of the fixtures
