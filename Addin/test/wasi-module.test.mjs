@@ -10,7 +10,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { MemFs } from '../src/worker/memfs.js';
+import { CoreClient } from '../src/pane/core-client.js';
 import { createWasi } from '../src/worker/wasi.js';
+import { spawner, workerSource } from './worker-harness.mjs';
 
 const modulePath = process.env.SHEETSLIM_WASM;
 const KEY = '00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f';
@@ -229,4 +231,33 @@ test('the check shows that it lives while it reads one sheet', { skip }, async (
   assert.deepEqual(steps.filter(({ phase }) => phase !== 'sheet'), quiet.steps);
   assert.ok(sheets.filter(({ done }) => done === 0).length > 10 && sheets.filter(({ done }) => done === 1).length > 10, 'many times in one sheet');
   assert.ok(sheets.every(({ done, total }, index) => done <= total && done >= (sheets[index - 1]?.done ?? 0)));
+});
+
+test('the client hears signs of life in the analysis and in the check', { skip }, async () => {
+  const module = await WebAssembly.compile(readFileSync(modulePath));
+  const book = new Blob([workbook({ sheets: 2, rows: 30_000 })]);
+  // every look at the clock is two seconds later than the one before, or never later
+  const hurry = 'let ahead = 0; performance.now = () => { ahead += 2_000; return ahead; };';
+  const still = 'performance.now = () => 1;';
+  const run = async (between) => {
+    const { spawn, log } = spawner();
+    const client = new CoreClient({ module, workerSource: workerSource(between) }, { spawn });
+    const steps = { panel: [], check: [] };
+    const common = { language: 'en' };
+    const panel = await client.examine({ ...common, book, extension: 'xlsx', onProgress: (step) => steps.panel.push(step) });
+    const check = await client.compare({ ...common, before: book, book, onProgress: (step) => steps.check.push(step) });
+    await Promise.all(log.threads);
+    return { steps, reports: [panel.report, check.report] };
+  };
+  const [quiet, loud] = [await run(still), await run(hurry)];
+  assert.deepEqual(loud.reports, quiet.reports);
+  for (const want of ['panel', 'check']) {
+    const isSheet = ({ phase }) => phase === 'sheet';
+    assert.equal(quiet.steps[want].some(isSheet), false);
+    assert.deepEqual(loud.steps[want].filter((step) => !isSheet(step)), quiet.steps[want], 'the other lines are as they were');
+    assert.ok(loud.steps[want].filter(isSheet).length > 20, want);
+  }
+  // the bar of the pane never goes back
+  const { panel } = loud.steps;
+  assert.ok(panel.every(({ done, total }, index) => total === panel[0].total && done >= (panel[index - 1]?.done ?? 0)));
 });
