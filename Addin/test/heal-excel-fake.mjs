@@ -270,7 +270,8 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
     },
   });
   const office = guard('Office', {
-    context: guard('Office.context', { requirements: guard('requirements', {
+    PlatformType: { Mac: 'Mac', PC: 'PC' },
+    context: guard('Office.context', { platform: 'Mac', requirements: guard('requirements', {
       isSetSupported: (set, version) => set === 'ExcelApi' && Number(version.split('.')[1]) <= api,
     }) }),
   });

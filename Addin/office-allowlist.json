@@ -33,11 +33,11 @@
   "files": {
     "src/pane/book-reader.js": {
       "excel": [
-        "Compressed", "Excel", "FileType", "Office", "closeAsync", "context", "document", "error", "getFileAsync",
-        "getSliceAsync", "isDirty", "load", "name", "run", "sliceCount", "status", "sync", "url", "value", "workbook"
+        "Compressed", "Excel", "FileType", "Mac", "Office", "PlatformType", "closeAsync", "context", "document", "error",
+        "getFileAsync", "getSliceAsync", "isDirty", "load", "name", "platform", "run", "sliceCount", "status", "sync", "url", "value", "workbook"
       ],
       "loads": ["isDirty", "name"],
-      "own": ["ask", "closeMs", "excel", "keep", "limit", "office", "onChunk", "parts", "silenceMs", "waitMs"],
+      "own": ["ask", "closeMs", "excel", "keep", "limit", "mac", "office", "onChunk", "other", "parts", "silenceMs", "waitMs"],
       "writes": ["data", "isDirty"],
       "sets": ["seen.add(print)"],
       "except": ["[]="]
