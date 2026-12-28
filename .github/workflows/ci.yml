@@ -351,7 +351,7 @@ jobs:
         run: node --version && Tools/check-addin.sh
       - name: Tests of the pane, without the module
         if: ${{ !cancelled() }}
-        run: node --expose-gc --test Addin/test
+        run: node --expose-gc --test "Addin/test/*.test.mjs"
       - name: The module of the job before
         if: ${{ !cancelled() && needs.wasm.result == 'success' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2

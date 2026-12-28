@@ -75,7 +75,7 @@ MACRO_CALL = re.compile(
     r"(?<![\w.])(?:_xl[a-z]*\.)*(?:FORMULA(?:\.(?:ARRAY|FILL|GOTO|CONVERT|REPLACE))?|(?:DEFINE|SET|DELETE|GET)\.NAME|GET\.DEF|"
     r"NAMES|LIST\.NAMES|APPLY\.NAMES|RUN|GOTO|SELECT|CONSOLIDATE|ASSIGN\.TO\.(?:OBJECT|TOOL)|"
     r"ON\.(?:KEY|TIME|DATA|RECALC|ENTRY|DOUBLECLICK|SHEET|WINDOW))\((?!\s*\"(?:[^\"]|\"\")*\"\s*\))", re.I)
-F_TEXT = re.compile(rb"<(?:[\w.\-]+:)?(?:f|formula|formula1|formula2|Fmla\w+|calculatedColumnFormula|totalsRowFormula)\b[^>]*>"
+F_TEXT = re.compile(rb"<(?:[\w.\-]+:)?(?:f|formula|formula1|formula2|Fmla\w+|calculatedColumnFormula|totalsRowFormula)\b[^>]*(?<!/)>"
                     rb"(?!\s*<[^/])([^<]*)<")                      # x14:formula1 only holds an xm:f, which is the formula
 # the address of a namespace is no mention: its alternative takes the declaration and gives two empty groups
 ATTR_VALUE = re.compile(rb"\sxmlns(?::[\w.\-]+)?\s*=\s*(?:\"[^\"]*\"|'[^']*')|=\s*(?:\"([^\"]*)\"|'([^']*)')")
