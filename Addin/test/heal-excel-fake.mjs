@@ -10,7 +10,7 @@ const failure = (code) => Object.assign(new Error(`Excel says: ${SECRET}`), { na
 export const SECRET = 'СЕКРЕТ';
 
 export const newBook = () => ({
-  book: 'Бюджет.xlsx', readOnly: false, autoSave: false, isDirty: true, wasSaved: true, isShared: false, isLocked: false,
+  book: 'Бюджет.xlsx', readOnly: false, autoSave: false, isDirty: true, wasSaved: true, isShared: false, isLocked: false, active: 'Данные',
   sheets: [
     { id: 'A', name: 'Данные', isLocked: false, visibility: 'Visible', data: [1, 2, 3], format: [10, 11, 12, 13, 14, 20, 21], cells: { A1: '1' } },
     { id: 'B', name: 'Свод', isLocked: false, visibility: 'Visible', data: [1], format: [5], cells: { A1: '=1' } },
@@ -31,10 +31,10 @@ export const newBook = () => ({
  * @param {object} model of `newBook`
  * @param {{api?: number, onSync?: (number: number, model: object, tell: (name: string, event: object) => void) => void,
  *   fail?: (number: number, ops: number) => (null | {code?: string, after: number, silent?: boolean}), refuse?: (kind: string, name: string) => boolean,
- *   deafTo?: string[]}} [options]
+ *   deafTo?: string[], lateMs?: number | null, onLate?: (tell: Function) => void}} [options] `lateMs`: when Excel tells of a clearing
  */
-export function healExcel(model, { api = 20, onSync = () => {}, fail = () => null, refuse = () => false, deafTo = [] } = {}) {
-  const log = { calls: [], syncs: 0, runs: [], forbidden: [], handlers: new Map(), changes: [] };
+export function healExcel(model, { api = 20, onSync = () => {}, fail = () => null, refuse = () => false, deafTo = [], lateMs = null, onLate = () => {} } = {}) {
+  const log = { calls: [], syncs: 0, runs: [], forbidden: [], handlers: new Map(), changes: [], opened: [] };
   const history = [];
   const untold = [];
   let isInGroup = false;
@@ -124,16 +124,15 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         (_, fields) => guard('NamedItem', fields), {
           getItemOrNullObject(name) {
             call('NamedItemCollection.getItemOrNullObject');
-            const isIt = (item) => item.name.toLowerCase() === name.toLowerCase();
-            const find = () => {
-              const active = sheet === null && model.active ? model.names.find((item) => item.sheet === model.active && isIt(item)) : null;
-              return active ?? list().find(isIt) ?? null;
-            };
+            const isIt = (item) => item.name.toUpperCase() === name.toUpperCase();
+            const find = () => list().find(isIt) ?? null;
+            // Excel for Mac 16.118: reading shows the name of the workbook, `delete` takes the namesake of the open sheet
+            const taken = () => (sheet === null && find() !== null && model.names.find((item) => item.sheet === model.active && isIt(item))) || find();
             const shown = () => {
               const item = find();
               return item && { ...item, scope: item.sheet === null ? 'Workbook' : 'Worksheet' };
             };
-            return object('NamedItem', shown, NAME, { delete: drop('NamedItem', find, () => model.names) }, true);
+            return object('NamedItem', shown, NAME, { delete: drop('NamedItem', taken, () => model.names) }, true);
           },
         });
     };
@@ -148,6 +147,11 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
       };
       const isFormatted = () => sheet().format.some(isIn);
       return object('Range', () => ({ rowHidden: false, style: isFormatted() ? null : 'Normal' }), ['rowHidden', 'style'], {
+        getUsedRangeOrNullObject(isOfValues) {
+          call(`Range.getUsedRangeOrNullObject(${isOfValues})`);
+          if (isOfValues !== true) throw new Forbidden('getUsedRange of formats');
+          return object('Range', () => ([...sheet().data, ...sheet().spill ?? []].some(isIn) ? { address } : null), ['address'], {}, true);
+        },
         getSpecialCellsOrNullObject(which) { call(`Range.getSpecialCellsOrNullObject(${which})`); return special(which); },
         format: object('RangeFormat', () => ({ rowHeight: 15 }), ['rowHeight'], {
           fill: object('RangeFill', () => ({ color: sheet().painted ? null : '#FFFFFF' }), ['color']),
@@ -170,8 +174,10 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
     const SHEET = ['id', 'name', 'visibility'];
     const sheetOf = (name, fields = {}) => {
       const find = () => model.sheets.find((sheet) => sheet.name === name) ?? (() => { throw failure('ItemNotFound'); })();
+      const own = object('Worksheet', find, SHEET);
       return guard('Worksheet', {
-        ...fields, names: namesOf(name),
+        load: own.load, get visibility() { return own.visibility; }, ...fields, names: namesOf(name),
+        activate() { call('Worksheet.activate'); later(() => { model.active = find().name; log.opened.push(model.active); }); },
         protection: object('WorksheetProtection', () => ({ protected: find().isLocked }), ['protected']),
         getRange(address) {
           call('Worksheet.getRange');
@@ -214,6 +220,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         }),
         worksheets: collection('WorksheetCollection', () => model.sheets, SHEET, (data, fields) => sheetOf(data.name, fields), {
           ...events, getItem(name) { call('WorksheetCollection.getItem'); return sheetOf(name); },
+          getActiveWorksheet() { call('WorksheetCollection.getActiveWorksheet'); return object('Worksheet', () => ({ name: model.active }), ['name']); },
         }),
       });
     const own = guard('RequestContext', {
@@ -223,7 +230,9 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         const ops = queue;
         queue = [];
         log.syncs += 1;
-        for (const [name, event] of untold.splice(0)) tell(name, event); // a moment after the clearing
+        const told = untold.splice(0);
+        if (lateMs === null) for (const [name, event] of told) tell(name, event); // a moment after the clearing
+        else if (told.length > 0) setTimeout(() => { onLate(tell); for (const [name, event] of told) tell(name, event); }, lateMs).unref();
         onSync(log.syncs, model, tell);
         await null;
         const fault = fail(log.syncs, ops.length);

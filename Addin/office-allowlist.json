@@ -8,12 +8,12 @@
     "abort", "aborted", "addEventListener", "assign", "buffer", "byteLength", "byteOffset", "catch", "charCodeAt", "code",
     "data", "digest", "entries", "every", "exec", "filter", "finally", "find", "first", "flatMap", "freeze", "get", "has",
     "includes", "index", "isArray", "isInteger", "isSafeInteger", "isView", "join", "keys", "last", "length", "map", "max",
-    "message", "min", "of", "padStart", "pop", "push", "race", "reduce", "removeEventListener", "replace", "replaceAll", "set",
+    "message", "min", "normalize", "of", "padStart", "parse", "pop", "push", "race", "reduce", "removeEventListener", "replace", "replaceAll", "set",
     "signal", "size", "slice", "some", "sort", "split", "start", "stringify", "subtle", "test", "then", "toLowerCase",
     "toUpperCase"
   ],
   "writes": ["checked", "disabled", "download", "hidden", "href", "onerror", "onmessage", "onmessageerror", "textContent"],
-  "changing": ["add", "clear", "delete"],
+  "changing": ["activate", "add", "clear", "delete"],
   "never": {
     "anywhere": [
       "eval", "Function", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection", "SharedWorker",
@@ -47,18 +47,21 @@
         "visibility", "workbook", "worksheets"
       ],
       "loads": ["visibility"],
-      "own": ["code", "excel", "sheet", "waitMs"]
+      "own": ["code", "excel", "sheet", "waitMs"],
+      "changes": {
+        "sheet.activate()": 1
+      }
     },
     "src/pane/heal-guard.js": {
       "excel": [
         "address", "autoSave", "borders", "builtIn", "code", "color", "context", "fill", "font", "format", "formula",
-        "getIsActiveCollabSession", "getItem", "getRange", "getSpecialCellsOrNullObject", "id", "isDirty", "isNullObject",
-        "isReadOnly", "isSetSupported", "items", "load", "name", "names", "previouslySaved", "protected", "protection",
+        "getIsActiveCollabSession", "getItem", "getRange", "getSpecialCellsOrNullObject", "getUsedRangeOrNullObject",
+        "id", "isDirty", "isNullObject", "isReadOnly", "isSetSupported", "items", "load", "name", "names", "previouslySaved", "protected", "protection",
         "readOnly", "remove", "requirements", "rowHeight", "rowHidden", "run", "scope", "style", "styles", "sync",
         "triggerSource", "value", "visibility", "visible", "workbook", "worksheetId", "worksheets"
       ],
       "loads": [
-        "autoSave", "bold", "color", "isDirty", "italic", "items/builtIn", "items/formula", "items/id", "items/name",
+        "address", "autoSave", "bold", "color", "isDirty", "italic", "items/builtIn", "items/formula", "items/id", "items/name",
         "items/scope", "items/style", "items/visibility", "items/visible", "name", "previouslySaved", "protected", "readOnly",
         "rowHeight", "rowHidden", "size", "style", "underline"
       ],
@@ -69,23 +72,25 @@
       "changes": {
         "add(async(event)=>{this.#hear(event);})": 1
       },
-      "sets": ["seen.add(key)"]
+      "sets": ["seen.add(key)", "this.#told.add(rows)"]
     },
     "src/pane/heal.js": {
       "excel": [
-        "Excel", "Office", "builtIn", "getItem", "getItemOrNullObject", "isNullObject", "load", "name", "names", "scope",
-        "styles", "visible", "workbook", "worksheets"
+        "Excel", "Office", "activate", "builtIn", "getActiveWorksheet", "getItem", "getItemOrNullObject", "isNullObject",
+        "load", "name", "names", "scope", "styles", "visibility", "visible", "workbook", "worksheets"
       ],
-      "loads": ["builtIn", "formula", "name", "scope", "visible"],
+      "loads": ["builtIn", "formula", "name", "scope", "visibility", "visible"],
       "own": [
-        "account", "ask", "batch", "before", "beforeChange", "blob", "book", "canHeal", "change", "client", "compare", "detail",
-        "differences", "end", "examine", "excel", "expectNothing", "expectOwn", "explain", "extension", "gate", "hasOneUndo",
+        "account", "already", "ask", "batch", "before", "beforeChange", "blob", "book", "canHeal", "change", "client", "compare", "detail",
+        "differences", "end", "examine", "excel", "expectNothing", "expectOwn", "explain", "hearOwn", "ownMs", "extension", "gate", "hasOneUndo",
         "heal", "id", "isEmpty", "isHidden", "isHopeless", "isLocked", "isReadOnly", "isSteady", "items", "language", "ledger",
         "limit", "listOf", "lists", "look", "mark", "mayGoOn", "moreDifferences", "needsScreen", "notRemoved", "notRemovedCounts", "offered",
         "office", "onCopy", "onStage", "range", "read", "reason", "removed", "report", "result", "rows", "run", "sheet",
-        "sheets", "silenceMs", "since", "step", "stop", "sync", "tasks", "values"
+        "sheets", "silenceMs", "since", "step", "stop", "sync", "tasks", "total", "values"
       ],
       "changes": {
+        "away.activate()": 1,
+        "back.activate()": 2,
         "item.delete()": 1,
         "style.delete()": 1,
         "asked.range.clear('RemoveHyperlinks')": 1

@@ -77,7 +77,10 @@ export function askRows(context, { sheet, first, last }) {
   const range = context.workbook.worksheets.getItem(sheet).getRange(`${first}:${last}`);
   const constants = range.getSpecialCellsOrNullObject('Constants');
   const formulas = range.getSpecialCellsOrNullObject('Formulas');
+  // what an array formula has spilled is neither a constant nor a formula to Excel (probe D1)
+  const values = range.getUsedRangeOrNullObject(true);
   const { format } = range;
+  values.load('address');
   range.load('rowHidden,style');
   format.load('rowHeight');
   format.fill.load('color');
@@ -87,7 +90,7 @@ export function askRows(context, { sheet, first, last }) {
     range,
     /** After `sync`. `look` is compared only with an earlier `look` of the same rows. Number formats are not in it. */
     read: () => ({
-      isEmpty: constants.isNullObject === true && formulas.isNullObject === true,
+      isEmpty: constants.isNullObject === true && formulas.isNullObject === true && values.isNullObject === true,
       look: JSON.stringify([
         range.rowHidden, range.style, format.rowHeight, format.fill.color,
         ...['name', 'size', 'bold', 'italic', 'underline', 'color'].map((key) => format.font[key]), ...format.borders.items.map(({ style }) => style),
@@ -108,10 +111,11 @@ export async function takeLists(context, sync, rows = []) {
   workbook.load('name,readOnly,autoSave,isDirty,previouslySaved');
   workbook.protection.load('protected');
   const session = workbook.getIsActiveCollabSession();
-  names.load('items/name,items/formula,items/visible,items/scope');
-  styles.load('items/name,items/builtIn');
   worksheets.load('items/id,items/name,items/visibility');
   await sync();
+  // all names at one moment: an undo between two requests would show only a half of what it has brought back
+  names.load('items/name,items/formula,items/visible,items/scope');
+  styles.load('items/name,items/builtIn');
   for (const sheet of worksheets.items) {
     sheet.names.load('items/name,items/formula,items/visible');
     sheet.protection.load('protected');
@@ -144,6 +148,22 @@ export const nameLook = ({ formula, visible }) => JSON.stringify([formula, visib
 
 /** What is known of a name of the list, undefined when Excel does not have it. */
 export const knownName = (lists, { name, sheet }) => lists.names.get(nameKey(sheet ?? null, name));
+
+/** Excel does not tell letter cases of names apart. */
+export const wordOf = (name) => name.normalize('NFKC').toUpperCase();
+
+/** Word of a name → titles of the sheets that have a name of their own with it. `gone`: names of sheets that are no more. */
+export function sheetsOfNames(lists, gone = new Set()) {
+  const left = new Set([...gone].map(({ sheet, name }) => nameKey(sheet, name)));
+  const holders = new Map();
+  for (const key of lists.names.keys()) {
+    const [sheet, name] = JSON.parse(key);
+    if (sheet === null || left.has(key)) continue;
+    const word = wordOf(name);
+    holders.set(word, [...holders.get(word) ?? [], sheet]);
+  }
+  return holders;
+}
 
 /** Changes go to the file, and maybe to other people, at once. What Excel does not say counts as "yes". */
 export const isLive = ({ gate }) => gate.autoSave !== false || gate.isShared !== false;
@@ -226,6 +246,7 @@ export function inBoth(ticked, listed) {
 
 const LAST_COLUMN = 16_384;
 const STOP_MS = 5_000;
+const OWN_MS = 1_500;
 const EVENTS = ['onChanged', 'onFormatChanged', 'onAdded', 'onDeleted', 'onNameChanged', 'onVisibilityChanged'];
 
 /** `B5`, `C2:D9`, `5:9`, `C:D`, several with commas → rectangles; null: not understood. */
@@ -251,6 +272,8 @@ export class Edits {
   #heard = [];
   #batches = new Map(); // context → its handlers
   #own = []; // rows the pane itself has cleared: Excel tells of their format without saying who did it
+  #told = new Set(); // which of them it has told of
+  #allTold = () => {};
   #isOver = false;
 
   /** @param {object} excel @param {object} how as `inExcel` takes it @returns {Promise<void>} rejects when Excel is silent */
@@ -287,6 +310,10 @@ export class Edits {
     const areas = areasOf(address);
     const own = triggerSource === undefined && areas !== null
       && areas.every((area) => this.#own.some((rows) => rows.sheet === worksheetId && holds(rows, area)));
+    if (own) {
+      for (const rows of this.#own) if (rows.sheet === worksheetId && areas.some((area) => holds(rows, area))) this.#told.add(rows);
+      if (this.#isAllTold) this.#allTold();
+    }
     if (own && areas.every(({ left, right }) => left === 1 && right === LAST_COLUMN)) return;
     // a part of a row the pane has just cleared: maybe its own work in other words. The export still to come shows it
     this.#heard.push({ sheet: worksheetId, areas, isDoubtful: own });
@@ -294,6 +321,20 @@ export class Edits {
 
   /** The events of a clearing may come after it. */
   expectOwn(sheet, { first, last }) { this.#own.push({ sheet, left: 1, right: LAST_COLUMN, top: first, bottom: last }); }
+
+  /**
+   * Waits, not for long, until Excel has told of every clearing. In a large workbook it does so only when it has nothing
+   * else to do, and an export asked for at once would come first: the pane would take its own work for somebody's.
+   */
+  async hearOwn(longestMs = OWN_MS) {
+    if (this.#isAllTold) return;
+    let timer;
+    await new Promise((resolve) => { this.#allTold = resolve; timer = setTimeout(resolve, longestMs); });
+    clearTimeout(timer);
+    this.#allTold = () => {};
+  }
+
+  get #isAllTold() { return this.#own.every((rows) => this.#told.has(rows)); }
 
   /** Called before an export: what comes later is not in it, so it counts whoever did it. An undo clears rows too. */
   expectNothing() { this.#own = []; }

@@ -24,7 +24,7 @@ async function run({ model = newBook(), ticks = ['names', 'styles', 'rows'], exc
   const stages = [];
   const begun = performance.now();
   const result = await heal({
-    client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, offered, tasks: lines,
+    client: brain.client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, ownMs: 5, offered, tasks: lines,
     onCopy: async (question) => { asked.push(question); return onCopy ? onCopy(asked.length, model, question) : 'without'; },
     ...more, onStage: (step) => { stages.push(step); more.onStage?.(step, model, at); },
   });
@@ -256,7 +256,7 @@ test('batches of many: each is asked for before it is changed', async () => {
   }
   const { result, stages } = await run({ model });
   assert.deepEqual([result.outcome, result.removed.names, result.removed.styles], ['done', 1_241, 1_239]);
-  assert.deepEqual(stages.filter(({ stage }) => stage === 'names').map(({ done }) => done), [0, 500, 1_000, 1_241]);
+  assert.deepEqual(stages.filter(({ stage }) => stage === 'names').map(({ done }) => done), [0, 1, 1, 501, 1_001, 1_241]);
 });
 
 test('the core or the reading fails, or answers "failed"', async () => {
@@ -389,6 +389,17 @@ test('the events of our own clearing do not count as an edit', async () => {
   assert.deepEqual([other.result.outcome, other.brain.log.reads], ['done', 4], 'the same rows of another sheet are not ours');
 });
 
+test('Excel tells of our own clearing late, as it does in a large workbook: not an edit, and undo is promised', async () => {
+  const { result, brain } = await run({ model: saved(), ticks: ['rows'], excel: { lateMs: 30 }, ownMs: 1_000 });
+  assert.deepEqual([result.outcome, result.canUndo, result.hasOtherEdits, brain.log.reads], ['done', true, false, 2]);
+  // it never tells: no more than one short wait, and nothing else changes
+  const silent = await run({ model: saved(), ticks: ['rows'], excel: { lateMs: 60_000 } });
+  assert.deepEqual([silent.result.outcome, silent.result.canUndo], ['done', true]);
+  // somebody's edit during the wait is an edit
+  const both = await run({ model: saved(), ticks: ['rows'], excel: { lateMs: 30, onLate: (tell) => tell('onChanged', { worksheetId: 'B', address: 'C3', source: 'Local', triggerSource: 'Unknown' }) }, ownMs: 1_000 });
+  assert.deepEqual([both.result.canUndo, both.result.hasOtherEdits], [false, true]);
+});
+
 test('an edit Excel tells of right before the change: read again, so that it does not look like ours', async () => {
   let reads = 0;
   let left = 3; // two requests are of the reading, the third is the last look before the change
@@ -481,7 +492,7 @@ test('the calls to Excel are these', async () => {
   assert.deepEqual([...calls].sort(), [
     'EventHandlerResult.remove', 'NamedItem.delete', 'NamedItem.load(name,formula,visible,scope)', 'NamedItemCollection.getItemOrNullObject',
     'NamedItemCollection.load(items/name,items/formula,items/visible)', 'NamedItemCollection.load(items/name,items/formula,items/visible,items/scope)',
-    'Range.clear(RemoveHyperlinks)', 'Range.getSpecialCellsOrNullObject(Constants)', 'Range.getSpecialCellsOrNullObject(Formulas)', 'Range.load(rowHidden,style)',
+    'Range.clear(RemoveHyperlinks)', 'Range.getSpecialCellsOrNullObject(Constants)', 'Range.getSpecialCellsOrNullObject(Formulas)', 'Range.getUsedRangeOrNullObject(true)', 'Range.load(address)', 'Range.load(rowHidden,style)',
     'RangeBorderCollection.load(items/style)', 'RangeFill.load(color)', 'RangeFont.load(name,size,bold,italic,underline,color)', 'RangeFormat.load(rowHeight)', 'RequestContext.sync', 'Style.delete', 'Style.load(name,builtIn)',
     'StyleCollection.getItemOrNullObject', 'StyleCollection.load(items/name,items/builtIn)', 'Workbook.getIsActiveCollabSession',
     'Workbook.load(name,readOnly,autoSave,isDirty,previouslySaved)', 'WorkbookProtection.load(protected)', 'Worksheet.getRange',
@@ -523,7 +534,7 @@ async function runWrapped(options, onAnswer) {
   const lines = offered.filter(({ id }) => (options.ticks ?? ['names', 'styles', 'rows']).includes(id));
   const tasks = Object.fromEntries(Object.keys(EMPTY).map((kind) => [kind, lines.flatMap((line) => line.tasks[kind])]));
   const result = await heal({
-    client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, offered, tasks: lines, onCopy: async () => 'without',
+    client, read: brain.read, excel: at.excel, office: at.office, extension: 'xlsx', language: 'ru', silenceMs: 400, ownMs: 5, offered, tasks: lines, onCopy: async () => 'without',
   });
   sane({ result, at, tasks });
   return { result, at, model, brain };
@@ -725,10 +736,75 @@ test('edited after the rows were cleared: one step of undo is not promised', asy
   }
 });
 
-test('a name of the active sheet that answers for the name of the workbook is not deleted', async () => {
+/** A name of the workbook goes, its namesake on a sheet stays: nobody ticked it. */
+const withNamesake = (sheets) => {
+  const model = newBook();
+  for (const sheet of sheets) model.names.push({ sheet, name: `${SECRET}_2`, formula: '=Данные!$A$1', visible: true, unused: false });
+  return model;
+};
+
+test('Excel deletes the namesake of the open sheet: the name of the workbook goes while another sheet is open', async () => {
+  for (const active of ['Данные', 'Свод']) {
+    const { result, at } = await run({ model: { ...withNamesake(['Свод']), active }, ticks: ['names'] });
+    assert.deepEqual([result.outcome, result.removed.names, at.model.active], ['done', 7, active]);
+    assert.deepEqual(at.model.names.filter(({ name }) => name === `${SECRET}_2`).map(({ sheet }) => sheet), ['Свод']);
+    assert.deepEqual(at.log.opened, ['Данные', active], 'and the same sheet is open again');
+  }
+});
+
+test('letter cases of names are one word, and a hidden sheet cannot be opened', async () => {
+  const model = { ...withNamesake(['Свод']), active: 'Свод' };
+  model.names.at(-1).name = `${SECRET.toLowerCase()}_2`;
+  assert.deepEqual((await run({ model, ticks: ['names'] })).result.outcome, 'done');
+  const hidden = { ...withNamesake(['Свод']), active: 'Свод' };
+  hidden.sheets[0].visibility = 'Hidden';
+  const { result, at } = await run({ model: hidden, ticks: ['names'] });
+  assert.deepEqual([result.outcome, result.detail, result.kept.names.length, at.log.opened], ['partly', 'refused', 1, []]);
+});
+
+test('two small letters of one capital are one word', async () => {
+  const model = { ...newBook(), active: 'Свод' };
+  model.names.push({ sheet: null, name: 'ΟΔΟΣ', formula: '=#REF!', visible: true, unused: true }, { sheet: 'Свод', name: 'οδοσ', formula: '=Данные!$A$1', visible: true, unused: false });
+  const { result, at } = await run({ model, ticks: ['names'] });
+  assert.deepEqual([result.outcome, at.model.names.filter(({ name }) => name.toUpperCase() === 'ΟΔΟΣ').map(({ sheet }) => sheet)], ['done', ['Свод']]);
+});
+
+test('Excel refuses a name while another sheet is open: the sheet of the person is open again', async () => {
+  const { result, at } = await run({ model: { ...withNamesake(['Свод']), active: 'Свод' }, ticks: ['names'], excel: { refuse: (kind, name) => kind === 'NamedItem' && name === `${SECRET}_2` } });
+  assert.deepEqual([result.outcome, result.kept.names.length, at.model.active], ['partly', 1, 'Свод']);
+});
+
+test('the sheet to open is hidden, or gets a namesake, right before: the name stays', async () => {
+  for (const spoil of [
+    (model) => { model.sheets[0].visibility = 'Hidden'; },
+    (model) => { model.names.push({ sheet: 'Данные', name: `${SECRET}_2`, formula: '=1', visible: true, unused: false }); },
+  ]) {
+    let isDone = false;
+    const { at } = await run({ model: { ...withNamesake(['Свод']), active: 'Свод' }, ticks: ['names'], excel: {
+      onSync: (_, model) => { if (!isDone && !model.names.some(({ name, unused }) => unused && name !== `${SECRET}_2`)) { isDone = true; spoil(model); } },
+    } });
+    assert.ok(isDone);
+    assert.ok(at.model.names.some(({ sheet, name }) => sheet === null && name === `${SECRET}_2`));
+    assert.equal(at.model.active, 'Свод');
+  }
+});
+
+test('every sheet has a namesake: the name of the workbook is left, the others go', async () => {
+  const { result, at } = await run({ model: { ...withNamesake(['Свод', 'Данные']), active: 'Свод' }, ticks: ['names'] });
+  assert.deepEqual([result.outcome, result.detail, result.kept.names.map(({ name }) => name), result.removed.names], ['partly', 'refused', [`${SECRET}_2`], 6]);
+  assert.equal(at.model.names.filter(({ name }) => name === `${SECRET}_2`).length, 3);
+});
+
+test('a namesake that goes by its own task is no hindrance', async () => {
   const { result, at } = await run({ model: { ...newBook(), active: 'Свод' }, ticks: ['names'] });
-  assert.deepEqual([result.outcome, result.detail, result.kept.names.map(({ sheet }) => sheet ?? null)], ['partly', 'changed', [null]]);
-  assert.equal(at.log.changes.filter(({ item }) => item.sheet === 'Свод').length, 1, 'only by its own task');
+  assert.deepEqual([result.outcome, at.log.opened], ['done', []]);
+  assert.equal(at.log.changes.filter(({ item }) => item.sheet === 'Свод').length, 1);
+});
+
+test('rows filled by an array formula since the list are not empty', async () => {
+  const model = saved();
+  const { result, at } = await run({ model, ticks: ['rows'], core: { onRead: (number, now) => { if (number === 1) now.sheets[0].spill = [12]; } } });
+  assert.ok(!at.log.changes.some(({ kind, item }) => kind === 'Range' && item.first <= 12 && item.last >= 12), result.outcome);
 });
 
 test('"Stop" while the screen of the copy waits, and a screen that never answers', async () => {

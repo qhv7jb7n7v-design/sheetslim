@@ -1,5 +1,6 @@
 // The only file of the pane that changes the open workbook, by three calls: `NamedItem.delete`, `Style.delete` and
-// `Range.clear('RemoveHyperlinks')` (design 9.1, sections 1 and 5 to 7; ADR-0016).
+// `Range.clear('RemoveHyperlinks')` (design 9.1, sections 1 and 5 to 7; ADR-0016). It may also open another sheet for a
+// moment, see `#removeNames`.
 //
 // The lists go by the lines of the screen. `tasks`, `offered` and the answer of `listOf` are arrays of `{id, tasks}`:
 //   [{ id: 'names', tasks: { names: [{ name, sheet, isHidden }], styles: [], rows: [] } }, { id: 'plain', tasks: … }, …]
@@ -14,7 +15,7 @@ import { copyAdvice } from './backup.js';
 import { BOOK_LIMITS, readBook } from './book-reader.js';
 import {
   Edits, ExcelError, allOf, askRows, countOf, healSupport, inBoth, inExcel, isLive, isNothing, knownName, linesOf, nameLook, noTasks,
-  sameLines, takeLists, whatChanged,
+  sameLines, sheetsOfNames, takeLists, whatChanged, wordOf,
 } from './heal-guard.js';
 
 const BATCH = 500;
@@ -71,6 +72,7 @@ class Refusal extends Error {
  * @param {object} [options.office]
  * @param {object} [options.excel]
  * @param {number} [options.silenceMs] how long Excel may be silent, once for the whole clean-up; a minute
+ * @param {number} [options.ownMs] how long to wait for Excel's word of our own clearing
  * @param {typeof readBook} [options.read]
  * @returns {Promise<HealResult>}
  *
@@ -289,6 +291,7 @@ class Healing {
     const mark = this.#edits.mark;
     const first = await lists();
     if (first.isReadOnly && this.#areAllLeft) throw new Refusal('readOnly');
+    await this.#edits.hearOwn(this.#o.ownMs);
     this.#edits.expectNothing();
     const { report, read } = await this.#o.client.examine({
       extension: this.#o.extension, language: this.#o.language, signal,
@@ -380,21 +383,80 @@ class Healing {
     return whatChanged(state.lists, lists) ?? (this.#edits.since(state.mark) ? 'changed' : null);
   }
 
-  #removeNames(context, sync, known, names) {
-    return this.#remove({
-      step: 'names', items: names, sync, batch: BATCH, ledger: this.#ledger.names,
+  /**
+   * Excel for Mac takes the wrong one of two names with the same word: `delete` of the workbook's name removes the name of
+   * the sheet that is open now, although reading shows the right one (probe D1). So names of sheets go first, and a
+   * workbook's name that still has a namesake goes while a sheet without one is open, all in one request.
+   */
+  async #removeNames(context, sync, known, names) {
+    const { workbook } = context;
+    const { worksheets } = workbook;
+    const ledger = this.#ledger.names;
+    const isOfBook = ({ sheet }) => sheet === undefined || sheet === null;
+    const total = names.length;
+    for (const task of names) ledger.set(task, 'left');
+    const ask = (collection, scope) => (task) => {
+      const item = collection(task).getItemOrNullObject(task.name);
+      item.load('name,formula,visible,scope');
+      const isSame = () => item.name === task.name && item.scope === scope && item.visible === !task.isHidden
+        && nameLook(item) === knownName(known, task);
+      return { change: () => item.delete(), read: () => (item.isNullObject ? 'gone' : isSame()) };
+    };
+    const own = names.filter((task) => !isOfBook(task));
+    const work = { step: 'names', sync, batch: BATCH, ledger, total };
+    if (own.length > 0) await this.#remove({ ...work, items: own, ask: ask((task) => worksheets.getItem(task.sheet).names, 'Worksheet') });
+    if (this.#error) return;
+
+    const gone = new Set(own.filter((task) => ledger.get(task) === 'gone'));
+    const holders = sheetsOfNames(known, gone);
+    const askBook = ask(() => workbook.names, 'Workbook');
+    const [alone, paired] = [[], []];
+    for (const task of names.filter(isOfBook)) (holders.has(wordOf(task.name)) ? paired : alone).push(task);
+    if (alone.length > 0) await this.#remove({ ...work, items: alone, ask: askBook, already: own.length });
+    if (this.#error || paired.length === 0) return;
+
+    const free = new Map(paired.map((task) => [task, [...known.sheets]
+      .find(([title, { visibility }]) => visibility === 'Visible' && !holders.get(wordOf(task.name)).includes(title))?.[0]]));
+    const possible = paired.filter((task) => free.get(task) !== undefined);
+    if (possible.length < paired.length) this.#isRefused = true; // every sheet that can be opened has a namesake
+    if (possible.length === 0) return;
+    const open = worksheets.getActiveWorksheet();
+    open.load('name');
+    try { await sync(); } catch (error) {
+      if (error.isHopeless) this.#error = this.#errorOf('names', error);
+      this.#isRefused = true; // a sheet we could not come back to: these names stay
+      return;
+    }
+    await this.#remove({
+      ...work, items: possible, already: own.length + alone.length,
       ask: (task) => {
-        const { workbook } = context;
-        const all = task.sheet === undefined || task.sheet === null ? workbook.names : workbook.worksheets.getItem(task.sheet).names;
-        const item = all.getItemOrNullObject(task.name);
-        item.load('name,formula,visible,scope');
-        // a name of the active sheet may answer to the same word (as `Workbook.Names` does in VBA)
-        const scope = all === workbook.names ? 'Workbook' : 'Worksheet';
-        const isSame = () => item.name === task.name && item.scope === scope && item.visible === !task.isHidden
-          && nameLook(item) === knownName(known, task);
-        return { change: () => item.delete(), read: () => (item.isNullObject ? 'gone' : isSame()) };
+        const asked = askBook(task);
+        // asked again: hidden since, it would not open, and a namesake made since would go instead
+        const away = worksheets.getItem(free.get(task));
+        away.load('visibility');
+        const namesake = away.names.getItemOrNullObject(task.name);
+        namesake.load('name');
+        return {
+          read: () => {
+            const answer = asked.read();
+            return answer === true ? away.visibility === 'Visible' && namesake.isNullObject : answer;
+          },
+          change: () => {
+            away.activate();
+            asked.change();
+            const back = worksheets.getItem(open.name);
+            back.activate();
+          },
+        };
       },
     });
+    if (possible.every((task) => ledger.get(task) === 'gone')) return;
+    // an error in the middle leaves the other sheet open
+    try {
+      const back = worksheets.getItem(open.name);
+      back.activate();
+      await sync();
+    } catch { /* the names are what matters */ }
   }
 
   #clearRows(context, sync, lists, rows, mark) {
@@ -425,9 +487,10 @@ class Healing {
    * left alone if it is no longer what the list says. After an error Excel keeps an unknown part of the batch: what is
    * still there is tried one by one.
    * @param {{step: string, items: any[], sync: () => Promise<void>, batch: number, ledger: Map<any, string>,
-   *   ask: (item: any) => {change: () => void, read: () => boolean | 'gone'}, mayGoOn?: () => boolean, beforeChange?: () => void}} work
+   *   ask: (item: any) => {change: () => void, read: () => boolean | 'gone'}, mayGoOn?: () => boolean, beforeChange?: () => void,
+   *   already?: number, total?: number}} work `already` of `total` were done by an earlier call of the same step
    */
-  async #remove({ step, items, sync, batch, ledger, ask, mayGoOn = () => true, beforeChange = () => {} }) {
+  async #remove({ step, items, sync, batch, ledger, ask, mayGoOn = () => true, beforeChange = () => {}, already = 0, total = items.length }) {
     for (const item of items) ledger.set(item, 'left');
     const askAll = (list) => list.map((item) => [item, ask(item)]);
     const sorted = (asked) => asked.filter(([item, now]) => {
@@ -439,7 +502,7 @@ class Healing {
     const isLeft = ([item]) => ledger.get(item) !== 'gone';
     let done = 0;
     let refusals = 0;
-    this.#say(step, 0, items.length);
+    this.#say(step, already, total);
     try {
       let asked = askAll(items.slice(0, batch));
       await sync();
@@ -482,7 +545,7 @@ class Healing {
           await sync();
         }
         done = Math.min(items.length, at + batch);
-        this.#say(step, done, items.length);
+        this.#say(step, already + done, total);
       }
     } catch (error) {
       if (error.code !== 'edited') this.#isUndoWhole = false;
