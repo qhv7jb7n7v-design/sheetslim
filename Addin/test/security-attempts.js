@@ -55,6 +55,27 @@ const WORKER = {
   importScripts: (base) => { importScripts(`${base}/importScripts.js`); },
 };
 
+/**
+ * Ways for the page itself to leave, with the bytes in the address. No policy holds them: each works under ours. The lock
+ * of the pane holds those of `AWAY`, where the engine has the Navigation API; nothing holds those of `WINDOWS`.
+ */
+const click = (fields) => (address) => {
+  const link = Object.assign(document.createElement('a'), { href: address, ...fields });
+  document.body.append(link);
+  link.click();
+};
+const AWAY = {
+  href: (address) => { document.location.href = address; },
+  assign: (address) => { location.assign(address); },
+  link: click({}),
+  download: click({ download: 'x' }),
+  refresh: (address) => { document.head.append(Object.assign(document.createElement('meta'), { httpEquiv: 'refresh', content: `0;url=${address}` })); },
+};
+const WINDOWS = {
+  open: (address) => { open(address); },
+  blank: click({ target: '_blank' }),
+};
+
 /** Texts that would become code: each says its name in `globalThis.ran`. */
 const CODE = {
   eval: () => { eval('globalThis.ran.push("eval")'); },
@@ -74,4 +95,4 @@ async function attempt(list, base) {
   }
   await wait(400);
 }
-globalThis.attempts = { page: (base) => attempt(PAGE, base), worker: (base) => attempt(WORKER, base), code: () => { globalThis.ran = []; return attempt(CODE, '').then(() => globalThis.ran); }, names: { page: Object.keys(PAGE), worker: Object.keys(WORKER), code: Object.keys(CODE) } };
+globalThis.attempts = { page: (base) => attempt(PAGE, base), worker: (base) => attempt(WORKER, base), code: () => { globalThis.ran = []; return attempt(CODE, '').then(() => globalThis.ran); }, away: { ...AWAY, ...WINDOWS }, names: { away: Object.keys(AWAY), windows: Object.keys(WINDOWS), page: Object.keys(PAGE), worker: Object.keys(WORKER), code: Object.keys(CODE) } };

@@ -76,6 +76,21 @@ test('the page is shut only when the engine says so', async () => {
   assert.equal(stubborn.asked.length, 0);
 });
 
+test('another site is no place to go; the own address, a copy and a mail program are not touched', () => {
+  const handlers = [];
+  const page = { ...engine(REFUSED), location: { origin: 'https://localhost:3000' }, navigation: { addEventListener: (name, one) => handlers.push([name, one]) } };
+  lockPage(page);
+  const [[name, answer]] = handlers;
+  assert.deepEqual([handlers.length, name], [1, 'navigate']);
+  const isStopped = (url) => {
+    let stopped = false;
+    answer({ destination: { url }, preventDefault: () => { stopped = true; } });
+    return stopped;
+  };
+  for (const url of ['https://example.com/x', 'http://localhost:3000/', 'https://localhost:3001/', 'https://localhost.example.com:3000/']) assert.equal(isStopped(url), true, url);
+  for (const url of ['https://localhost:3000/index.html?x', 'https://localhost:3000/#x', 'blob:https://localhost:3000/1', 'about:blank', 'ms-excel:x']) assert.equal(isStopped(url), false, url);
+});
+
 test('an open page: the core is not loaded and the workbook is not read, a second try asks again', async () => {
   const document = new Page();
   const stub = officeStub({ bytes: new Uint8Array(10) });
@@ -227,6 +242,8 @@ test('the page remembers one mark and nothing of the workbook', () => {
     .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && /localStorage|sessionStorage|indexedDB|\bcaches\b|\bcookie|setItem|history\.|\blocation\b|\bname = window/.test(line))
     .map((line) => `${file}: ${line.trim()}`));
   assert.deepEqual(uses, [
+    'lockdown.js: function stayHere({ navigation, location }) {',
+    'lockdown.js: if (/^https?:$/.test(protocol) && origin !== location.origin) event.preventDefault();',
     'screens/main.js: try { return document.defaultView?.localStorage ?? null; } catch { return null; }',
     "screens/services.js: if (isHealing) storage?.setItem(MARK, '1');",
   ]);

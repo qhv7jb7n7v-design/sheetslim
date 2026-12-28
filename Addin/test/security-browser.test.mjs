@@ -124,9 +124,10 @@ after(async () => {
   rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
 });
 
-async function run(expression) {
+async function run(expression, more = {}) {
   const { result, exceptionDetails } = await send('Runtime.evaluate', {
     expression, awaitPromise: true, returnByValue: true, allowUnsafeEvalBlockedByCSP: false, // or the tools would lift the policy
+    ...more,
   });
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
   return result.value;
@@ -151,7 +152,7 @@ const inWorker = (source, body) => run(`new Promise((done, failed) => {
 })`);
 const sorted = (list) => [...new Set(list)].sort();
 
-test('the page: no way to another address, and each of them works without the policy', options, async () => {
+test('the page: no request to another address, and each of them works without the policy', options, async () => {
   await go('/open.html');
   await run(`attempts.page(${JSON.stringify(foreign)})`);
   // the engine of the tests takes no icon and no manifest, and no page may have a Worker from elsewhere: nothing is proved
@@ -225,6 +226,52 @@ test('the lock of the page: the policy is proved, a page without one is refused,
   assert.equal(await run(lock), 'shut');
   assert.deepEqual([await run(call), await run('typeof WebTransport')], ['TypeError', 'undefined']);
   assert.deepEqual([came, packets], [[], []]);
+});
+
+test('leaving the page: no policy holds it; the lock holds the page, but not a new window', options, async () => {
+  const lock = "import('/lockdown.js').then(({ lockPage }) => { lockPage(globalThis); })";
+  await go('/shut.html');
+  const { away, windows } = await run('attempts.names');
+  const comes = async (name, isLocked) => {
+    await go('/shut.html');
+    if (isLocked) await run(lock);
+    // a page that leaves takes the answer with it
+    await run(`void attempts.away[${JSON.stringify(name)}](${JSON.stringify(foreign)} + '/away-' + 'secret')`, { userGesture: true }).catch(() => {});
+    for (let i = 0; i < 20 && !came.includes('away-secret'); i += 1) await new Promise((done) => { setTimeout(done, 25); });
+    return came.includes('away-secret');
+  };
+  for (const name of [...away, ...windows]) assert.equal(await comes(name, false), true, `${name}, the policy alone`);
+  for (const name of away) assert.equal(await comes(name, true), false, `${name}, with the lock`);
+  // Known and said in 9.3: when this changes, so does the text there.
+  for (const name of windows) assert.equal(await comes(name, true), true, `${name}, with the lock`);
+
+  // What the pane needs goes on: the window for the copy, and the page itself anew.
+  await go('/shut.html');
+  await run(lock);
+  assert.equal(await run(`(() => {
+    let isStopped = null;
+    navigation.addEventListener('navigate', (event) => { isStopped = event.defaultPrevented; });
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['x'])), download: 'x' });
+    document.body.append(link);
+    link.click();
+    return isStopped;
+  })()`, { userGesture: true }), false);
+});
+
+test('WebRTC of an empty frame: neither the policy nor the lock holds it', options, async () => {
+  await go('/shut.html');
+  await run("import('/lockdown.js').then(({ lockPage }) => lockPage(globalThis)())");
+  assert.equal(await run(`(async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const peer = new frame.contentWindow.RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${stun?.address().port}' }] });
+    peer.createDataChannel('x');
+    await peer.setLocalDescription(await peer.createOffer());
+    await new Promise((done) => setTimeout(done, 1000));
+    return 'called';
+  })()`), 'called');
+  // Known and said in 9.3, as above. The list of calls does not let a frame into the code of the pane.
+  assert.ok(packets.length > 0);
 });
 
 /** The pane with the real modules: the reader, the client, a Worker from a blob: and a core. */

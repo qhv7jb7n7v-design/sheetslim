@@ -1,26 +1,27 @@
 {
   "about": [
     "What the pane may ask of Excel and of the page: design 9.1, section 9; ADR-0016. Checked by Tools/check-addin.sh.",
-    "files: only these hold objects of Excel. `excel`: names of Office.js after a dot; `loads`: what `load` may ask for; `own`: fields of the pane itself; `changes`: the only calls that change the workbook or listen to it, word for word, and how many times each stands there; `sets`: the same words for a Set or a Map; `writes`: fields that are written; `except`: what is forbidden elsewhere.",
+    "files: only these hold objects of Excel. `excel`: names of Office.js after a dot; `loads`: what `load` may ask for; `own`: fields of the pane itself; `changes`: the only calls that change the workbook or listen to it, word for word, and how many times each stands there; `sets`: the same words for a Set, a Map, an array of bytes or a text; `exact`: calls and links that take an address out, word for word; `writes`: fields that are written; `except`: what is forbidden elsewhere.",
     "A new name of Office.js here is a decision, not a formality: does it change the workbook, does it carry something out of it?"
   ],
   "language": [
     "abort", "aborted", "addEventListener", "assign", "buffer", "byteLength", "byteOffset", "catch", "charCodeAt", "code",
     "data", "digest", "entries", "every", "exec", "filter", "finally", "find", "first", "flatMap", "freeze", "get", "has",
     "includes", "index", "isArray", "isInteger", "isSafeInteger", "isView", "join", "keys", "last", "length", "map", "max",
-    "message", "min", "normalize", "of", "padStart", "parse", "pop", "push", "race", "reduce", "removeEventListener", "replace", "replaceAll", "set",
+    "message", "min", "normalize", "of", "padStart", "parse", "pop", "push", "race", "reduce", "removeEventListener", "replace",
     "signal", "size", "slice", "some", "sort", "split", "start", "stringify", "subtle", "test", "then", "toLowerCase",
     "toUpperCase"
   ],
-  "writes": ["checked", "disabled", "download", "hidden", "href", "onerror", "onmessage", "onmessageerror", "textContent"],
-  "changing": ["activate", "add", "clear", "delete"],
+  "writes": ["checked", "disabled", "download", "hidden", "onerror", "onmessage", "onmessageerror", "textContent"],
+  "changing": ["activate", "add", "clear", "delete", "replaceAll", "set"],
+  "exact": ["openBrowserWindow", "openPage"],
   "never": {
     "anywhere": [
       "eval", "Function", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection", "SharedWorker",
-      "importScripts", "fetch", "Worker", "DOMParser", "Reflect", "Proxy"
+      "importScripts", "fetch", "Worker", "DOMParser", "Reflect", "Proxy", "location", "navigation"
     ],
     "afterDot": [
-      "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "srcdoc", "write", "writeln", "sendBeacon",
+      "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "srcdoc", "contentWindow", "contentDocument", "createElementNS", "setAttributeNS", "setAttributeNode", "write", "writeln", "sendBeacon",
       "save", "close", "calculate", "breakLinks", "unprotect", "protect", "settings", "bindings", "customXmlParts",
       "createWorkbook", "insertWorksheetsFromBase64", "setSelectedDataAsync", "insert", "copyFrom", "moveTo", "replaceAllAsync",
       "autoFill", "autofitRows", "autofitColumns", "merge", "unmerge", "setDirty", "addAsync", "setAsync", "saveAsync",
@@ -72,7 +73,11 @@
       "changes": {
         "add(async(event)=>{this.#hear(event);})": 1
       },
-      "sets": ["seen.add(key)", "this.#told.add(rows)"]
+      "sets": [
+        "seen.add(key)", "this.#told.add(rows)", "lists.names.set(nameKey(sheet,item.name),nameLook(item))",
+        "lists.sheets.set(sheet.name,{id:sheet.id,isLocked:sheet.protection.protected!==false,visibility:sheet.visibility})",
+        "holders.set(word,[...holders.get(word)??[],sheet])", "address.replaceAll('$','')", "this.#batches.set(context,handlers)"
+      ]
     },
     "src/pane/heal.js": {
       "excel": [
@@ -95,7 +100,13 @@
         "style.delete()": 1,
         "asked.range.clear('RemoveHyperlinks')": 1
       },
-      "sets": ["working.add(excel)", "working.delete(excel)"]
+      "sets": [
+        "working.add(excel)", "working.delete(excel)", "ledger.set(task,'left')", "ledger.set(item,'left')", "ledger.set(item,'gone')",
+        "ledger.set(item,status)", "this.#ledger.names.set(task,knownName(lists,task)===undefined?'gone':'left')",
+        "this.#ledger.styles.set(name,lists.styles.has(name)?'left':'gone')"
+      ],
+      "exact": ["open('names')", "open('styles')"],
+      "except": ["open"]
     },
     "src/pane/screens/host.js": {
       "excel": [
@@ -104,7 +115,8 @@
         "platform", "previouslySaved", "readOnly", "requirements", "run", "sync", "ui", "url", "value", "workbook"
       ],
       "loads": ["autoSave", "isDirty", "previouslySaved", "readOnly"],
-      "own": []
+      "own": [],
+      "exact": ["openPage(Office,address)", "Office.context.ui.openBrowserWindow(address)"]
     },
     "src/pane/screens/main.js": {
       "excel": ["Excel", "Office", "context", "displayLanguage", "onReady"],
@@ -115,6 +127,7 @@
         "storage"
       ],
       "writes": ["check"],
+      "exact": ["openPage(Office,PAGE)", "open({Office,Excel:globalThis.Excel,document})"],
       "except": ["[]="]
     },
     "src/pane/screens/services.js": {
@@ -129,7 +142,14 @@
     },
     "src/pane/lockdown.js": {
       "addresses": ["https://sheetslim.invalid/"],
-      "except": ["fetch", "RTCPeerConnection", "WebTransport", ".call"]
+      "except": ["fetch", "RTCPeerConnection", "WebTransport", ".call", "globalThis", "location", "navigation"]
+    },
+    "src/pane/backup.js": {
+      "exact": ["href=this.#link.url"],
+      "except": ["globalThis"]
+    },
+    "src/pane/screens/dom.js": {
+      "except": ["createElement", "setAttribute", "open"]
     },
     "src/pane/core-client.js": {
       "writes": ["timer"],
@@ -140,18 +160,20 @@
       "except": ["[]="]
     },
     "src/pane/screens/health.js": {
-      "addresses": ["https://", "https://github.com/qhv7jb7n7v-design/sheetslim/releases"]
+      "addresses": ["https://", "https://github.com/qhv7jb7n7v-design/sheetslim/releases"],
+      "except": ["open"]
     },
     "src/worker/main.js": {
-      "except": [".call"]
+      "except": [".call", "self[]"]
     },
     "src/worker/memfs.js": {
       "writes": ["length"],
+      "exact": ["open(folder,path,how)"],
       "except": ["[]=", "write"]
     },
     "src/worker/wasi.js": {
       "writes": ["position", "proc_exit"],
-      "except": ["[]=", "write"]
+      "except": ["[]=", "write", "open", ".open"]
     }
   }
 }

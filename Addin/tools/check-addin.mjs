@@ -14,6 +14,11 @@ const PUNCTUATION = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&
 const ASSIGNS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '&&=', '||=', '??=', '&=', '|=', '^=', '<<=', '>>=', '>>>=', '++', '--']);
 /** Read before the names: a call through any of these is a call of a name nobody sees. */
 const ROUNDABOUT = new Set(['call', 'apply', 'bind']);
+/** The window under its names: what is taken from it by a key, or handed on whole, is taken unseen. */
+const WINDOWS = new Set(['globalThis', 'window', 'self', 'defaultView']);
+/** Elements and attributes that load something or lead somewhere. */
+const LEADING = /^(?:iframe|frame|frameset|object|embed|portal|meta|base|form|script|link)$/i;
+const HARMLESS = /^(?:aria-[a-z]+|class|data-theme|lang|value)$/;
 
 /** @returns {{kind: 'name' | 'text' | 'number' | 'sign' | 'pattern', text: string, line: number}[]} without comments */
 export function tokens(source) {
@@ -127,6 +132,7 @@ export function checkCode(file, source, rules) {
   const addresses = new Set([...(own.addresses ?? [])]);
   const changes = new Map(Object.entries(own.changes ?? {}).map(([call, times]) => [call, { times, seen: 0 }]));
   const changing = new Set(rules.changing);
+  const exact = new Set(own.exact ?? []);
 
   list.forEach((token, i) => {
     const [before, next, after] = [list[i - 1], list[i + 1], list[i + 2]];
@@ -145,12 +151,32 @@ export function checkCode(file, source, rules) {
       if (isMember && neverMember.has(word) && !except.has(word)) say(token, `.${word} is never used in the pane`);
       if (['Office', 'Excel'].includes(word) && !isExcel) say(token, `${word}: this file has nothing to ask of Excel`);
       if (word === 'import' && next?.text === '(') say(token, 'import() of code');
+      if (word === 'open' && !isMember) {
+        const isKey = next?.text === ':' && ['{', ','].includes(before?.text);
+        const isKnown = next?.text === '(' ? before?.text === 'function' || exact.has(`open${bracket(list, i + 1)}`) : isKey || except.has('open');
+        if (!isKnown) say(token, 'open: a window with an address of its own');
+      }
+      if (word === 'open' && isMember && !except.has('.open')) say(token, '.open: a window with an address of its own');
+      if (WINDOWS.has(word) && ['[', '?.['].includes(`${next?.text}${next?.text === '?.' ? after?.text : ''}`) && !except.has(`${word}[]`)) say(token, `${word}[…]: something of the window is taken by a key`);
+      if (word === 'globalThis' && !['.', '?.', '['].includes(next?.text) && !except.has(word)) say(token, 'globalThis is handed on whole');
+      if (rules.exact.includes(word)) {
+        const call = next?.text === '(' ? `${chain(list, i)}${bracket(list, i + 1)}` : null;
+        if (call === null ? !['{', ','].includes(before?.text) || ![',', '}'].includes(next?.text) : !exact.has(call)) say(token, `${call ?? word}: an address goes out only in the calls of the list`);
+      }
+      if (word === 'href' && (ASSIGNS.has(next?.text) || next?.text === ':')) {
+        const value = list.slice(i + 2, list.findIndex((one, at) => at > i && one.kind === 'sign' && [';', ',', '}'].includes(one.text))).map(({ text }) => text).join('');
+        if (next.text !== '=' || !exact.has(`href=${value}`)) say(token, `href ${next.text} ${value}: only the addresses of the list`);
+      }
+      if (['createElement', 'el'].includes(word) && next?.text === '(' && before?.text !== 'function') {
+        if (after?.kind === 'text' ? LEADING.test(after.text) || list[i + 3]?.text === '+' : word === 'createElement' && !except.has(word)) say(token, `${word}: an element that may lead elsewhere`);
+      }
+      if (word === 'setAttribute' && !except.has(word) && !(after?.kind === 'text' && HARMLESS.test(after.text) && list[i + 3]?.text === ',')) say(token, 'setAttribute: not one of the harmless attributes');
       if (isMember && !word.startsWith('#')) {
         if (ROUNDABOUT.has(word) && !except.has(`.${word}`)) say(token, `.${word}: a call that hides what is called`);
         if (isExcel && !names.has(word) && !changing.has(word)) say(token, `.${word} is not on the list`);
-        if (ASSIGNS.has(next?.text) && list[i - 2]?.text !== 'this' && !writes.has(word)) say(token, `.${word} ${next.text}: a property is written`);
+        if (ASSIGNS.has(next?.text) && list[i - 2]?.text !== 'this' && word !== 'href' && !writes.has(word)) say(token, `.${word} ${next.text}: a property is written`);
         if (['++', '--'].includes(list[startOf(list, i) - 1]?.text) && list[i - 2]?.text !== 'this' && !writes.has(word)) say(token, `.${word}: a property is written`);
-        if (word === 'assign' && isExcel && !['this', '{', 'new'].includes(after?.text)) say(token, 'Object.assign writes the properties of something that may be of Excel');
+        if (word === 'assign' && isExcel && (next?.text !== '(' || !['this', '{', 'new'].includes(after?.text))) say(token, 'Object.assign writes the properties of something that may be of Excel');
         if (word === 'load' && isExcel && next?.text === '(') {
           if (after?.kind !== 'text' || list[i + 3]?.text !== ')') say(token, 'load: the names must stand in one plain text');
           else for (const path of after.text.split(',')) if (!loads.has(path.trim())) say(token, `load of ${path.trim()} is not on the list`);
@@ -179,7 +205,7 @@ export function checkCode(file, source, rules) {
       for (const key of keysOf(list, i)) {
         const word = key.text;
         if (key.kind === 'sign') say(key, 'something is taken by a key');
-        else if (changing.has(word) || (neverMember.has(word) && !except.has(word))) say(key, `{ ${word} } is never taken out`);
+        else if (word === 'assign' || changing.has(word) || (neverMember.has(word) && !except.has(word))) say(key, `{ ${word} } is never taken out`);
         else if (!names.has(word)) say(key, `{ ${word} } is not on the list`);
       }
     }
@@ -258,6 +284,8 @@ export function checkPage(file, source, rules) {
   }
   if (/<script\b/gi[Symbol.match](text)?.length !== rules.scripts.length) wrong.push(`${file}: another number of scripts`);
   if (/<style\b|<[^>]*\s(?:style|on[a-z]+)\s*=/i.test(text)) wrong.push(`${file}: a style or a handler in the page`);
+  if (/<meta\b[^>]*http-equiv/gi[Symbol.match](text)?.length !== 1) wrong.push(`${file}: a meta that is an order to the browser`);
+  if (/\shref\s*=\s*["']?\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(text)) wrong.push(`${file}: an address of another site`);
   if (/<(?:iframe|object|embed|base|form)\b/i.test(text)) wrong.push(`${file}: an element that brings in something else`);
   return wrong;
 }

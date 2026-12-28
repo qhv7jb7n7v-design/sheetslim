@@ -35,11 +35,25 @@ const CALLS = {
     'Object.assign(range, { values });',
     'const { settings } = workbook;', 'const { delete: gone } = item;', 'const { workbook: { settings: s } } = context;', 'function f({ calculate }) { calculate(); }',
     'const { getUsedRange } = sheet;', 'const { [what]: g } = item;', 'const f = (a, { save }) => save();', 'for (const { protection } of sheets) f(protection);', 'let a; ({ save: a } = workbook);', 'Reflect.get(item, what)();', 'const g = item.delete; g();',
+    "range.set({ name: 'x', visibility: 'VeryHidden' });", 'const { set } = range; set({});', "range.set({ values });", "range['set']({});", 'const { assign } = Object; assign(range, {});', 'const f = Object.assign; f(range, {});',
+    "open('n' + x);",
   ],
-  'heal-guard.js': ['item.delete();', "range.clear('RemoveHyperlinks');", 'workbook.settings;', 'worksheets.add("x");', "range.load('values');", "range.load('rowHidden,values');"],
-  'navigate.js': ["sheet.visibility = 'Visible';", 'sheet.delete();', 'range.clear();', 'context.workbook.save();'],
-  'screens/host.js': ['context.workbook.save();', 'Office.context.document.settings.saveAsync();', 'Office.context.document.setSelectedDataAsync("x");'],
+  'heal-guard.js': [
+    "range.set({ formulas: [['=1']], values: [[1]] });", "sheet.getRange('A:Z').replaceAll('1', '2', {});", "sheet.replaceAll('1', '2', {});", 'lists.names.set(sheet, item);',
+    'item.delete();', "range.clear('RemoveHyperlinks');", 'workbook.settings;', 'worksheets.add("x");', "range.load('values');", "range.load('rowHidden,values');"],
+  'navigate.js': ["sheet.getRange('A:Z').replaceAll('1', '2', {});", "sheet.getRange('A1').set({ values: [[1]] });", "sheet.visibility = 'Visible';", 'sheet.delete();', 'range.clear();', 'context.workbook.save();'],
+  'screens/host.js': [
+    'Office.context.ui.openBrowserWindow(address + name);', 'Office.context.ui.openBrowserWindow?.(name);', 'const { openBrowserWindow } = Office.context.ui; openBrowserWindow(x);', 'const f = openPage; f(Office, x);',
+    'context.workbook.save();', 'Office.context.document.settings.saveAsync();', 'Office.context.document.setSelectedDataAsync("x");'],
+  'screens/health.js': ['open(`https://${x}`);', 'a.href = PAGE + x;', "const a = Object.assign(document.createElement('a'), { href: PAGE + x });"],
+  'screens/main.js': ['openPage(Office, PAGE + x);', 'open(PAGE + x);', "import { openPage as f } from './host.js';"],
+  'screens/dom.js': ["document.createElement('iframe').contentWindow;", "el('iframe');", 'node.href = x;'],
+  'backup.js': ['link.href = x;', 'link.href = this.#link.url + x;', 'location.assign(x);'],
   'state.js': [
+    "document.location.href = 'ht' + x;", 'location = x;', 'location.assign(x);', "window['loc' + 'ation'] = x;", 'document.defaultView.location.replace(x);', 'navigation.navigate(x);', 'const { location: l } = window;',
+    'open(x);', 'const f = open; f(x);', 'window.open(x);', 'window?.open(x);', 'const { open: f } = globalThis;', 'const w = globalThis; w[x](y);',
+    "globalThis['fet' + 'ch'](x);", "globalThis?.['fet' + 'ch'](x);", 'self[name](x);', 'document.defaultView[name](x);',
+    'a.href = x;', "a.setAttribute('href', x);", 'a.setAttribute(name, x);', "a.setAttribute('hr' + 'ef', x);", "a.setAttributeNS(null, 'href', x);", "document.createElement('iframe');", "document.createElement('meta');", 'document.createElement(tag);', "document.createElement('ifr' + 'ame');",
     'eval("1");', 'new Function("1")();', 'node.innerHTML = "x";', 'node.insertAdjacentHTML("beforeend", x);', 'fetch("/x");', "globalThis['fetch']('/x');", 'Excel.run(() => {});', 'Office.context;',
     'new WebSocket(x);', 'navigator.sendBeacon(x);', 'import("./x.js");', 'const a = "https://example.com/x";', 'const a = `//example.com/${x}`;', "const a = '\\u0068ttps://example.com';", 'document.write(x);',
   ],
@@ -59,7 +73,9 @@ test('the page: another script, a line of code in it, a softer policy, a style f
   for (const [file, change] of [
     ['index.html', page('</head>', '<script src="https://example.com/x.js"></script></head>')], ['index.html', page('</body>', '<script>1</script></body>')],
     ['index.html', page("connect-src 'self'", "connect-src 'self' https://example.com")], ['index.html', page('<div id="pane">', '<div id="pane" onclick="x()">')],
-    ['index.html', page('</body>', '<iframe src="x"></iframe></body>')], ['pane.css', (text) => `${text}\n@import "x.css";`], ['pane.css', (text) => `${text}\na { background: url(//example.com/x); }`],
+    ['index.html', page('</body>', '<iframe src="x"></iframe></body>')],
+    ['index.html', page('</head>', '<meta http-equiv="refresh" content="0;url=x"></head>')], ['index.html', page('</body>', '<a href="//example.com/x">x</a></body>')],
+    ['pane.css', (text) => `${text}\n@import "x.css";`], ['pane.css', (text) => `${text}\na { background: url(//example.com/x); }`],
   ]) assert.ok(withLine(file, change, checkFolder).length > 0, file);
 });
 

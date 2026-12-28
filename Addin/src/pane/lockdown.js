@@ -17,6 +17,18 @@ function takeAway(page) {
   return UNCOVERED.filter((name) => page[name] !== undefined);
 }
 
+/**
+ * A policy stops requests, not a page that leaves for another address with something in it. Where the engine asks before
+ * leaving (the Navigation API), the answer to another site is no. What stays open: a new window, another frame, an engine
+ * without this API. So this holds back a mistake, not somebody else's code (9.3).
+ */
+function stayHere({ navigation, location }) {
+  navigation?.addEventListener('navigate', (event) => {
+    const { protocol, origin } = new URL(event.destination.url);
+    if (/^https?:$/.test(protocol) && origin !== location.origin) event.preventDefault();
+  });
+}
+
 /** Resolves when the engine itself says that the policy has stopped a request to a foreign address. */
 async function provePolicy({ document, fetch }, waitMs) {
   let listener;
@@ -46,6 +58,7 @@ async function provePolicy({ document, fetch }, waitMs) {
  */
 export function lockPage(page = globalThis, { waitMs = WAIT_MS } = {}) {
   const left = takeAway(page);
+  stayHere(page);
   let proof = null;
   return () => {
     if (left.length > 0) return Promise.reject(new CoreError('load', `the page still has ${left.join(', ')}`));
