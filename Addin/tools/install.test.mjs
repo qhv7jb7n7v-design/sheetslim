@@ -90,6 +90,13 @@ const install = (home, ...args) => {
   });
   return { status, output: stdout + stderr };
 };
+/** What Addin/build.mjs leaves, without the pages. */
+const panel = (which, site = MANIFESTS[which].site) => {
+  const folder = mkdtempSync(join(scratch, "panel "));
+  writeFileSync(join(folder, "index.html"), "page");
+  writeFileSync(join(folder, "manifest.xml"), render(manifest("manifest.template.xml"), { ...MANIFESTS[which], site }));
+  return folder;
+};
 const newHome = () => {
   const home = mkdtempSync(join(scratch, "home "));
   const documents = join(home, "Library/Containers/com.microsoft.Excel/Data/Documents");
@@ -98,25 +105,26 @@ const newHome = () => {
 
 test("install, install again, another address, remove", () => {
   const { home, documents, wef } = newHome();
-  assert.equal(install(home).status, 1, "no Excel yet");
+  const [working, trial] = [panel(0), panel(1)];
+  assert.equal(install(home, "--panel", working).status, 1, "no Excel yet");
   mkdirSync(documents, { recursive: true });
 
-  assert.equal(install(home, "--dry-run").status, 0);
+  assert.equal(install(home, "--panel", working, "--dry-run").status, 0);
   assert.equal(existsSync(wef), false);
 
   const target = join(wef, "sheetslim-manifest.xml");
-  const first = install(home);
+  const first = install(home, "--panel", working);
   assert.equal(first.status, 0, first.output);
   for (const part of [target, MANIFESTS[0].id, "ReadWriteDocument", `${MANIFESTS[0].site}/index.html`]) {
     assert.ok(first.output.includes(part), part);
   }
   assert.equal(readFileSync(target, "utf8"), manifest("manifest.xml"));
 
-  assert.equal(install(home, "--url", "https://example.org/panel").status, 0);
+  assert.equal(install(home, "--panel", panel(0, "https://example.org/panel")).status, 0);
   const changed = readFileSync(target, "utf8");
   assert.equal(changed, render(manifest("manifest.template.xml"), { ...MANIFESTS[0], site: "https://example.org/panel" }));
 
-  assert.equal(install(home, "--dev").status, 0);
+  assert.equal(install(home, "--panel", trial).status, 0);
   writeFileSync(join(wef, "other.xml"), "other");
   assert.deepEqual(readdirSync(wef).sort(), ["other.xml", "sheetslim-manifest.dev.xml", "sheetslim-manifest.xml"]);
 
@@ -137,8 +145,8 @@ test("files that are not ours are left alone", () => {
   writeFileSync(behind, manifest("manifest.dev.xml"));
   symlinkSync(behind, link);
 
-  assert.equal(install(home).status, 1);
-  assert.equal(install(home, "--dev", "--url", "https://example.org").status, 1);
+  assert.equal(install(home, "--panel", panel(0)).status, 1);
+  assert.equal(install(home, "--panel", panel(1)).status, 1);
   assert.equal(install(home, "--remove").status, 0);
   assert.equal(readFileSync(foreign, "utf8"), "<Id>someone else</Id>");
   assert.ok(lstatSync(link).isSymbolicLink());
@@ -148,15 +156,15 @@ test("files that are not ours are left alone", () => {
 test("wrong arguments of the installer change nothing", () => {
   const { home, wef } = newHome();
   mkdirSync(wef, { recursive: true });
-  for (const url of ["http://a.b", "https://a.b/", "https://a.b/|x", 'https://a.b"', "https://a.b\nx", "https://a.b/&"]) {
-    assert.equal(install(home, "--url", url).status, 1, url);
-  }
-  for (const args of [["--url"], ["--url", ""], ["--folder"], ["--what"], ["--remove", "--dev"]]) {
+  const [good, foreign, empty] = [panel(1), panel(1), mkdtempSync(join(scratch, "empty "))];
+  writeFileSync(join(foreign, "manifest.xml"), "  <Id>someone else</Id>");
+  for (const folder of [foreign, empty, join(scratch, "missing")]) assert.equal(install(home, "--panel", folder).status, 1, folder);
+  for (const args of [["--panel"], ["--panel", ""], ["--folder"], ["--what"], ["--remove", "--panel", good]]) {
     assert.equal(install(home, ...args).status, 64, args.join(" "));
   }
-  assert.equal(install(home, "--folder", join(home, "missing")).status, 1);
+  assert.equal(install(home, "--panel", good, "--folder", join(home, "missing")).status, 1);
   assert.deepEqual(readdirSync(wef), []);
-  assert.equal(install(home, "--folder", wef).status, 0, "--folder works");
+  assert.equal(install(home, "--panel", good, "--folder", wef).status, 0, "--folder works");
 });
 
 test("the server gives out its folder and nothing else", async (context) => {
@@ -228,6 +236,36 @@ test("the server gives out its folder and nothing else", async (context) => {
   });
   const elsewhere = Object.values(networkInterfaces()).flat().filter((one) => !one.internal && one.family === "IPv4");
   for (const host of ["::1", ...elsewhere.map((one) => one.address)]) assert.ok(await refused(host), host);
+});
+
+test("the installer knows the ids", () => {
+  const script = readFileSync(join(tools, "install-mac.sh"), "utf8");
+  assert.deepEqual(all(script, /^(?:main|dev)_id="([^"]*)"$/gm), MANIFESTS.map(({ id }) => id));
+});
+
+test("the kit for a Mac installs and serves its own page", () => {
+  const kits = mkdtempSync(join(scratch, "kits "));
+  const pack = (...args) => spawnSync("node", [join(tools, "kit-mac.mjs"), "--out", kits, ...args], { encoding: "utf8" });
+  assert.match(pack("--panel", panel(0, "https://example.org")).stderr, /not built for/);
+  const made = pack("--panel", panel(1));
+  assert.equal(made.status, 0, made.stderr);
+  const kit = join(kits, "SheetSlim-Mac");
+  assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["README.txt", "install-mac.sh", "page", "page/index.html", "page/manifest.xml", "serve.mjs"]);
+  assert.ok(existsSync(kit + ".zip"));
+  assert.match(pack("--panel", panel(1)).stderr, /already there/);
+
+  const { home, documents, wef } = newHome();
+  mkdirSync(documents, { recursive: true });
+  const run = (...args) => spawnSync("bash", [join(kit, "install-mac.sh"), ...args], { encoding: "utf8", env: { ...process.env, HOME: home } });
+  assert.equal(run().status, 0);
+  assert.equal(readFileSync(join(wef, "sheetslim-manifest.dev.xml"), "utf8"), manifest("manifest.dev.xml"));
+  assert.equal(run("--remove").status, 0);
+  assert.deepEqual(readdirSync(wef), []);
+
+  // The certificate may lie beside the kit, but not in it. The openssl of macOS is enough.
+  const serve = (folder, ...args) => spawnSync("node", [join(kit, "serve.mjs"), "--cert-dir", folder, "--cert-only", ...args], { encoding: "utf8" });
+  assert.equal(serve(join(kit, "certificates")).status, 1);
+  assert.equal(serve(join(kits, "certificates"), ...(process.platform === "darwin" ? ["--openssl", "/usr/bin/openssl"] : [])).status, 0);
 });
 
 test("the server refuses a certificate folder in the repository and an empty root", () => {

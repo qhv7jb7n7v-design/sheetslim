@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // HTTPS server for the panel of the add-in during development. Node only, no packages.
-// Listens on 127.0.0.1 and gives out files of one folder, by default Addin/dist. The
+// Listens on 127.0.0.1 and gives out files of one folder: "page" beside this script, else Addin/dist. The
 // certificate is created with openssl outside the repository; this script does NOT make
 // the system trust it: that is a step for the owner (Addin/README.md).
 import { execFileSync } from "node:child_process";
@@ -14,8 +14,10 @@ import { parseArgs } from "node:util";
 
 const ADDRESS = "127.0.0.1";
 const DAYS = 30;
-const addin = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const repository = resolve(addin, "..");
+const here = dirname(fileURLToPath(import.meta.url));
+const isKit = existsSync(join(here, "page")); // tools/kit-mac.mjs
+const panel = isKit ? join(here, "page") : resolve(here, "../dist");
+const repository = isKit ? here : resolve(here, "../..");
 const settings = process.platform === "win32"
   ? process.env.LOCALAPPDATA ?? homedir()
   : join(homedir(), "Library", "Application Support");
@@ -45,7 +47,7 @@ function options() {
   try {
     return parseArgs({
       options: {
-        root: { type: "string", default: join(addin, "dist") },
+        root: { type: "string", default: panel },
         "cert-dir": { type: "string", default: join(settings, "SheetSlim-addin-dev") },
         port: { type: "string", default: "3000" }, // 0: any free one
         openssl: { type: "string", default: "openssl" },
@@ -118,7 +120,7 @@ function realPath(folder) {
 
 function certificate(folder, openssl) {
   const inside = relative(realpathSync.native(repository), realPath(folder));
-  if (!inside.startsWith("..") && !isAbsolute(inside)) fail("the certificate must not lie in the repository");
+  if (!inside.startsWith("..") && !isAbsolute(inside)) fail("the certificate must not lie in the repository or in the kit");
   process.umask(0o077);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
 
@@ -165,11 +167,11 @@ if (!/^[0-9]+$/.test(values.port) || wanted > 65535) fail("wrong port", 64);
 
 const { certPath, keyPath, validTo, created } = certificate(resolve(values["cert-dir"]), values.openssl);
 console.log(`${created ? "Created" : "Using"} the certificate ${certPath}, valid until ${validTo}`);
-if (created) console.log("Excel opens the panel only after you make this certificate trusted by hand: see Addin/README.md.");
+if (created) console.log("Excel opens the panel only after you make this certificate trusted by hand: see README.");
 if (values["cert-only"]) process.exit(0);
 
 const rootPath = resolve(values.root);
-if (!existsSync(join(rootPath, "index.html"))) fail(`no index.html in ${rootPath}: build the panel or give --root`);
+if (!existsSync(join(rootPath, "index.html"))) fail(`no index.html in ${rootPath}: build the panel (Addin/build.mjs) or give --root`);
 const root = realpathSync.native(rootPath);
 
 const hosts = new Set();

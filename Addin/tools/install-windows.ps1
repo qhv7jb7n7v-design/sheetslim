@@ -39,7 +39,8 @@ function Get-ManifestInfo([string]$Path) {
     return [pscustomobject]@{ Path = $Path; Id = $id; Page = $page; Name = $app['DisplayName'].GetAttribute('DefaultValue') }
 }
 
-# Which manifests: the given one; the one of a page put next to the script; those of the repository.
+# Which manifests: the given one; the one of a page put next to the script; the built panel
+# of the repository, Addin\dist. To remove, both ids are taken from the repository.
 $beside = Join-Path $PSScriptRoot 'page\manifest.xml'
 $addin = Split-Path -Parent $PSScriptRoot
 if ($Manifest) {
@@ -49,7 +50,10 @@ if ($Manifest) {
 } elseif ($Remove) {
     $files = @((Join-Path $addin 'manifest.dev.xml'), (Join-Path $addin 'manifest.xml'))
 } else {
-    $files = @(Join-Path $addin 'manifest.dev.xml')
+    $files = @(Join-Path $addin 'dist\manifest.xml')
+    if (-not (Test-Path -LiteralPath $files[0] -PathType Leaf)) {
+        Stop-SheetSlim 'Нет собранной панели: сначала Addin\build.mjs / No built panel: run Addin\build.mjs first.'
+    }
 }
 $manifests = @()
 foreach ($file in $files) {

@@ -10,10 +10,11 @@
 - **Удаление стилей отменить нельзя**, и прежняя история отмены при этом пропадает. Сначала сохраните копию. Пробуйте на копиях, а не на рабочих книгах.
 - Установка без сайта – **только для своих проб**. Ей нужны свой сервер и доверенный сертификат на каждом компьютере, новый каждые 30 дней. Другим людям её не раздавать: для них будет сайт после ревью безопасности.
 
-**Состояние:** установка на Mac проверена на подставной папке, в живом Excel – ещё нет. Скрипты для Windows не запускались вообще. Самой панели пока нет: папку `dist/` создаст сборка (`build.mjs`), до неё сервер не запустится и кнопка ничего не покажет.
+**Состояние:** установка на Mac проверена на подставной папке, в живом Excel – ещё нет. Скрипты для Windows не запускались вообще. Собранная панель с настоящим модулем проверена в Chromium с поддельным Excel.
 
 | Файл | Что это |
 | --- | --- |
+| `build.mjs` | сборка панели в папку `dist/` |
 | `manifest.xml` | рабочее описание: адрес опубликованной панели |
 | `manifest.dev.xml` | пробное описание «SheetSlim (dev)»: всегда `https://localhost:3000`. Свой `Id`, может стоять рядом с рабочим |
 | `manifest.template.xml` | образец, из которого сделаны оба. Править его, а не их |
@@ -21,6 +22,19 @@
 | `office-allowlist.json` | что панель может спросить у Excel; новое имя – решение, а не формальность. Проверка: `Tools/check-addin.sh` |
 | `tools/` | сервер, установка, проверки |
 | `tools/d0/` | набор для пробы на Windows |
+| `tools/kit-mac.mjs` | архив для Mac: собранная панель, сервер, установка, инструкция |
+
+## Порядок
+
+1. **Модуль.** `Tools/build-wasm.sh xlcore.wasm` или файл из артефакта `xlcore-wasm` задания `wasm` в CI. Для выпуска – только из CI.
+2. **Сборка.** `node Addin/build.mjs --module xlcore.wasm` → `Addin/dist`. Печатает список файлов и их SHA-256; две сборки одного коммита с одним модулем равны побайтно.
+3. **Сервер и сертификат**, 4. **установка** – ниже, свои для Mac и Windows. Обе берут готовую `Addin/dist`.
+
+Чтобы поставить панель на Mac без репозитория: `node Addin/tools/kit-mac.mjs --out ПАПКА` делает `SheetSlim-Mac.zip` с инструкцией. На том Mac нужен Node.
+
+В `dist/` лежат `index.html`, `manifest.xml`, `icons/` и папка версии (`1.5.0/`): страницы, `core.js` с суммой модуля, `worker.js` одним файлом, `xlcore.wasm` и `xlcore.json` (`version`, `sha256`, `bytes`). Для `localhost` описание пробное, «SheetSlim (dev)»; с `--site https://…` – рабочее.
+
+**Сайт** собирает `.github/workflows/addin-site.yml`, только по кнопке. Он ничего не публикует: выкладка закрыта до ревью безопасности и решения владельца.
 
 ## Поменять адрес сайта
 
@@ -30,7 +44,7 @@
 node Addin/tools/make-manifests.mjs
 ```
 
-На сайте по этому адресу должны лежать `index.html` и папка `icons/`. Адрес записан внутри установленного описания: если он сменится, надстройку ставят заново. `Id` не менять никогда.
+На сайт кладут содержимое `dist/`, собранной с тем же `--site`. Адрес записан внутри установленного описания: если он сменится, надстройку ставят заново. `Id` не менять никогда.
 
 ## Mac
 
@@ -39,12 +53,12 @@ node Addin/tools/make-manifests.mjs
 1. **Сервер.** `node Addin/tools/serve.mjs` – отдаёт `Addin/dist` на `https://localhost:3000`, только этому Mac. Другая папка – `--root`. Окно не закрывать, остановить – Ctrl+C.
 2. **Сертификат, один раз.** Сервер создаёт его в `~/Library/Application Support/SheetSlim-addin-dev/` на 30 дней. Доверенным его делаете вы: откройте `localhost-cert.pem` в «Связке ключей», «Доверие» → «Всегда доверять». Сертификат от пробной панели подойдёт, пока не истёк.
 3. Проверка: `https://localhost:3000` открывается в Safari без предупреждения.
-4. **Установка.** `Addin/tools/install-mac.sh --dev`. Скрипт напишет, какой файл и куда положил. Заранее посмотреть, ничего не записывая: добавить `--dry-run`. macOS может спросить, можно ли Терминалу обращаться к данным других программ.
+4. **Установка.** `Addin/tools/install-mac.sh`. Скрипт напишет, какой файл и куда положил. Заранее посмотреть, ничего не записывая: добавить `--dry-run`. macOS может спросить, можно ли Терминалу обращаться к данным других программ.
 5. Перезапустить Excel, открыть книгу. Кнопка SheetSlim – на вкладке «Главная»; если её нет – «Главная» → «Надстройки».
 
-Рабочее описание ставится той же командой без `--dev`; сервер и сертификат ему не нужны, когда панель лежит на сайте. Проверить на другом адресе: `--url https://…`.
+Другая собранная папка – `--panel ПАПКА`. Панели, собранной для сайта, сервер и сертификат не нужны.
 
-**Обновить.** Изменились только страницы – закрыть и открыть панель. Изменилось описание или значки – поставить ещё раз и перезапустить Excel; если видно старое, очистить кэш.
+**Обновить.** Собрать заново. Изменились только страницы – закрыть и открыть панель. Изменилось описание или значки – поставить ещё раз и перезапустить Excel; если видно старое, очистить кэш.
 
 **Убрать.** `Addin/tools/install-mac.sh --remove`, перезапустить Excel. Скрипт удаляет только два своих файла и сверяет их `Id`; чужие надстройки не трогает. Потом, если больше не нужно: удалить сертификат `localhost` из «Связки ключей» и папку `SheetSlim-addin-dev`.
 
@@ -61,6 +75,8 @@ node Addin/tools/make-manifests.mjs
 | `install-windows.ps1` | создаёт сертификат `localhost` в личном хранилище пользователя (30 дней, ключ не выгружается), кладёт рядом файл `sheetslim-localhost.cer` и записывает путь к описанию в `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`. Посмотреть заранее: `-WhatIf` |
 | `serve-windows.ps1` | отдаёт папку панели на `https://localhost:3000`, только этому компьютеру. Остановить – Q |
 | `install-windows.ps1 -Remove` | убирает запись реестра, доверие, сертификат с ключом и файл `.cer`. Чужие записи и сертификаты не трогает |
+
+Собранная папка `Addin\dist` должна лежать на этом компьютере (сборке нужен Node, её можно принести готовой).
 
 1. `.\Addin\tools\install-windows.ps1`
 2. **Доверенным сертификат делаете вы**: дважды щёлкнуть `sheetslim-localhost.cer` → «Установить сертификат» → «Текущий пользователь» → «Поместить все сертификаты в следующее хранилище» → «Доверенные корневые центры сертификации» → «Готово» → «Да».
@@ -95,10 +111,12 @@ node Addin/tools/make-manifests.mjs
 ## Проверки без Excel
 
 ```
-node --test Addin/tools/install.test.mjs Addin/tools/windows.test.mjs
+node --test Addin/tools/install.test.mjs Addin/tools/windows.test.mjs Addin/test/build.test.mjs
 ```
 
-Ничего не устанавливают. Первый: описания, значки, установка и удаление на подставной папке, сервер для Mac. Второй только читает скрипты Windows и собирает набор пробы: PowerShell он не запускает. Нужны Node, `bash`, `openssl`, `zip`.
+Ничего не устанавливают. Первый: описания, значки, установка и удаление на подставной папке, сервер и набор для Mac. Третий – сборка. Второй только читает скрипты Windows и собирает набор пробы: PowerShell он не запускает. Нужны Node, `bash`, `openssl`, `zip`.
+
+Собранная папка с настоящим модулем: `SHEETSLIM_PANE=Addin/dist SHEETSLIM_CHROMIUM=… node --test Addin/test/pane-browser.test.mjs` и `SHEETSLIM_WASM=xlcore.wasm node --expose-gc --test Addin/test/pane-core.test.mjs`.
 
 ---
 
@@ -112,22 +130,36 @@ The add-in opens a panel in Excel that shows the health of the open workbook and
 - **Removing styles cannot be undone**, and the earlier undo history goes with it. Save a copy first. Try it on copies, not on workbooks you work with.
 - Installing without a site is **only for your own trials**. It takes a server and a trusted certificate on every computer, a new one every 30 days. Do not hand it out: other people will get a site after the security review.
 
-**State:** the Mac installation has been tested on a made-up folder, not in a live Excel yet. The Windows scripts have never been run. The panel itself is not here yet: the build (`build.mjs`) will make the `dist/` folder; until then the server does not start and the button has nothing to show.
+**State:** the Mac installation has been tested on a made-up folder, not in a live Excel yet. The Windows scripts have never been run. The built panel with the real module has been tested in Chromium with a pretended Excel.
 
 | File | What it is |
 | --- | --- |
+| `build.mjs` | builds the panel into `dist/` |
 | `manifest.xml` | the working manifest, with the address of the published panel |
 | `manifest.dev.xml` | the manifest for testing, "SheetSlim (dev)", always `https://localhost:3000`. It has its own `Id` and can stand next to the working one |
 | `manifest.template.xml` | the template of both. Edit this one, not them |
 | `icons/` | made from the icon of the app by `tools/make-icons.sh` |
 | `tools/` | the servers, the installers, the tests |
 | `tools/d0/` | the kit of the trial on Windows |
+| `tools/kit-mac.mjs` | the archive for a Mac: the built panel, the server, the installer, instructions |
+
+## The order
+
+1. **Module.** `Tools/build-wasm.sh xlcore.wasm`, or the file from the artifact `xlcore-wasm` of the job `wasm` in the CI. For a release, only the one of the CI.
+2. **Build.** `node Addin/build.mjs --module xlcore.wasm` → `Addin/dist`. It prints the files with their SHA-256; two builds of one commit with one module are the same to the byte.
+3. **Server and certificate**, 4. **installing**: below, for Mac and for Windows. Both take the built `Addin/dist`.
+
+For a Mac without the repository, `node Addin/tools/kit-mac.mjs --out DIR` makes `SheetSlim-Mac.zip` with instructions in Russian. That Mac needs Node.
+
+`dist/` holds `index.html`, `manifest.xml`, `icons/` and a folder of the version (`1.5.0/`): the pages, `core.js` with the sum of the module, `worker.js` in one file, `xlcore.wasm` and `xlcore.json` (`version`, `sha256`, `bytes`). For `localhost` the manifest is the one for testing, "SheetSlim (dev)"; with `--site https://…` it is the working one.
+
+**The site** is built by `.github/workflows/addin-site.yml`, by hand only. It publishes nothing: that is closed until the security review and the decision of the owner.
 
 ## Changing the address of the site
 
 It is written in one place: the `SITE` line of `tools/make-manifests.mjs` (now `https://localhost:3000`, the address is not chosen yet). Then run `node Addin/tools/make-manifests.mjs`.
 
-The site must have `index.html` and the `icons/` folder at that address. The address is inside the installed manifest: when it changes, the add-in has to be installed again. Never change the `Id`.
+The site gets the contents of a `dist/` built with the same `--site`. The address is inside the installed manifest: when it changes, the add-in has to be installed again. Never change the `Id`.
 
 ## Mac
 
@@ -136,12 +168,12 @@ Run the commands from the root of the repository. Node and `openssl` are needed.
 1. **Server.** `node Addin/tools/serve.mjs` serves `Addin/dist` at `https://localhost:3000`, to this Mac only. `--root` takes another folder. Keep the window open; Ctrl+C stops it.
 2. **Certificate, once.** The server makes one in `~/Library/Application Support/SheetSlim-addin-dev/` for 30 days. Trusting it is up to you: open `localhost-cert.pem` in Keychain Access, Trust → Always Trust.
 3. Check that `https://localhost:3000` opens in Safari without a warning.
-4. **Install.** `Addin/tools/install-mac.sh --dev`. The script says which file it put where. Add `--dry-run` to see that first without writing anything. macOS may ask whether Terminal may access data of other apps.
+4. **Install.** `Addin/tools/install-mac.sh`. The script says which file it put where. Add `--dry-run` to see that first without writing anything. macOS may ask whether Terminal may access data of other apps.
 5. Restart Excel and open a workbook. The SheetSlim button is on the Home tab; if not, look in Home → Add-ins.
 
-The same command without `--dev` installs the working manifest; it needs no server or certificate once the panel is on the site. `--url https://…` tries another address.
+Another built folder: `--panel DIR`. A panel built for a site needs no server or certificate.
 
-**Update.** If only the pages changed, close and open the panel. If the manifest or the icons changed, install again and restart Excel; if the old one is still there, clear the cache.
+**Update.** Build again. If only the pages changed, close and open the panel. If the manifest or the icons changed, install again and restart Excel; if the old one is still there, clear the cache.
 
 **Remove.** `Addin/tools/install-mac.sh --remove`, then restart Excel. The script removes only its own two files, after checking their `Id`, and leaves other add-ins alone. When you no longer need them, delete the `localhost` certificate from Keychain Access and the `SheetSlim-addin-dev` folder.
 
@@ -158,6 +190,8 @@ Windows PowerShell 5.1 is enough, and Windows has it. No administrator, no downl
 | `install-windows.ps1` | makes a `localhost` certificate in the personal store of the user (30 days, the key cannot be exported), puts `sheetslim-localhost.cer` next to itself and writes the path of the manifest to `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`. `-WhatIf` shows the steps first |
 | `serve-windows.ps1` | serves the folder of the panel at `https://localhost:3000`, to this computer only. Q stops it |
 | `install-windows.ps1 -Remove` | removes the registry value, the trust, the certificate with its key and the `.cer` file. Leaves the values and certificates of others alone |
+
+The built folder `Addin\dist` has to be on this computer (building takes Node; a ready one can be brought).
 
 1. `.\Addin\tools\install-windows.ps1`
 2. **Trusting the certificate is up to you**: double-click `sheetslim-localhost.cer` → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities → Finish → Yes.
@@ -191,4 +225,6 @@ A trial page is any folder with one manifest that leads to `https://localhost:30
 
 ## Tests without Excel
 
-`node --test Addin/tools/install.test.mjs Addin/tools/windows.test.mjs` installs nothing. The first checks the manifests, the icons, installing and removing on a made-up folder, and the Mac server. The second only reads the Windows scripts and packs a trial kit; it does not run PowerShell. They need Node, `bash`, `openssl` and `zip`.
+`node --test Addin/tools/install.test.mjs Addin/tools/windows.test.mjs Addin/test/build.test.mjs` installs nothing. The first checks the manifests, the icons, installing and removing on a made-up folder, the server and the kit for a Mac; the third the build. The second only reads the Windows scripts and packs a trial kit; it does not run PowerShell. They need Node, `bash`, `openssl` and `zip`.
+
+The built folder with the real module: `SHEETSLIM_PANE=Addin/dist SHEETSLIM_CHROMIUM=… node --test Addin/test/pane-browser.test.mjs` and `SHEETSLIM_WASM=xlcore.wasm node --expose-gc --test Addin/test/pane-core.test.mjs`.

@@ -1,0 +1,98 @@
+name: Site of the add-in
+
+# Builds the site of the pane for Excel and keeps it as an artifact. NOTHING IS PUBLISHED: the site opens only after its
+# security review and the word of the owner (design 9.1, section 9; task D4). Until then there is no right to Pages here,
+# and `publish` is a closed door: without the variable ADDIN_SITE_PUBLISH it does not run, with it it fails.
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Address the manifest leads to, no slash at the end
+        required: true
+        default: https://localhost:3000
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    # the same as the job `wasm` of ci.yml: the compiler and the SDK change in both files together
+    name: The core as WebAssembly
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 45
+    env:
+      SDK_URL: https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz
+      SDK_SHA256: 01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734
+      XLOPT_VENDORED_LIBS: "1"
+    steps:
+      - name: Python for the checks of the module
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Swift SDK for WebAssembly
+        run: swift --version && swift sdk install "$SDK_URL" --checksum "$SDK_SHA256"
+      - name: The module, its size and its paths
+        run: Tools/build-wasm.sh wasm/xlcore.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: xlcore-site-module
+          path: wasm/xlcore.wasm
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    name: The site, twice, and its tests
+    needs: module
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xlcore-site-module
+          path: wasm
+      - name: What the pane may use (ADR-0016)
+        run: Tools/check-addin.sh
+      - name: Two builds, the same bytes
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          set -euo pipefail
+          mkdir site
+          node Addin/build.mjs --module wasm/xlcore.wasm --site "$SITE" --out site/panel | tee site/SHA256SUMS
+          node Addin/build.mjs --module wasm/xlcore.wasm --site "$SITE" --out second > /dev/null
+          diff -r site/panel second
+      - name: The build, and the pane with its module
+        run: node --expose-gc --test Addin/test/build.test.mjs Addin/test/pane-core.test.mjs
+        env:
+          SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: addin-site
+          path: site/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish — closed until the review of the site
+    needs: build
+    if: ${{ vars.ADDIN_SITE_PUBLISH == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Not yet
+        run: |
+          echo "::error::Publishing is not written yet: it waits for the review of the site and the word of the owner (D4)."
+          exit 1
+
+  nothing-published:
+    name: Without the variable nothing was published
+    needs: publish
+    if: ${{ always() && vars.ADDIN_SITE_PUBLISH != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The job `publish` was skipped
+        env:
+          RESULT: ${{ needs.publish.result }}
+        run: test "$RESULT" = skipped
