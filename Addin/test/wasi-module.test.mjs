@@ -1,12 +1,11 @@
 // The real core over the files in memory against the same core over the disk (`node:wasi`): one book, one report,
-// however the bytes were cut. The module is not in the repository, so its path is given:
-//   SHEETSLIM_WASM=<probe.wasm> node --test Addin/test/wasi-module.test.mjs
-// Its command line is that of the spike: `<program> <book> <key: 64 hex>`, the report on stdout.
+// however the bytes were cut. The module is not in the repository, Tools/build-wasm.sh makes it:
+//   SHEETSLIM_WASM=<xlcore.wasm> node --test Addin/test/wasi-module.test.mjs
 // SHEETSLIM_BOOKS names other folders of books (separated by `:`).
 import assert from 'node:assert/strict';
-import { closeSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { extname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MemFs } from '../src/worker/memfs.js';
@@ -25,31 +24,33 @@ function books() {
     .map((entry) => join(entry.parentPath, entry.name)));
 }
 
+const request = (book) => JSON.stringify({ schema: 1, want: 'report', extension: extname(book).slice(1), key: KEY });
+
 async function fromDisk(module, book, folder) {
   const { WASI } = await import('node:wasi');
-  const path = join(folder, 'stdout');
-  const [stdout, stderr] = [openSync(path, 'w'), openSync(join(folder, 'stderr'), 'w')];
+  for (const name of ['in', 'out']) {
+    rmSync(join(folder, name), { recursive: true, force: true });
+    mkdirSync(join(folder, name));
+  }
+  writeFileSync(join(folder, 'in/request.json'), request(book));
+  copyFileSync(book, join(folder, 'in/book'));
   const wasi = new WASI({
-    version: 'preview1', args: ['core', `/in/${basename(book)}`, KEY], env: {},
-    preopens: { '/in': dirname(book) }, stdout, stderr, returnOnExit: true,
+    version: 'preview1', args: ['xlcore'], preopens: { '/in': join(folder, 'in'), '/out': join(folder, 'out') },
+    stdout: 2, returnOnExit: true,
   });
   const code = wasi.start(await WebAssembly.instantiate(module, wasi.getImportObject()));
-  closeSync(stdout);
-  closeSync(stderr);
-  return { code, report: readFileSync(path) };
+  return { code, report: readFileSync(join(folder, 'out/response.json')) };
 }
 
 async function fromChunks(module, book, size) {
   const fs = new MemFs();
+  fs.addInput('request.json', [new TextEncoder().encode(request(book))]);
   const bytes = readFileSync(book);
-  const input = fs.addInput(basename(book));
+  const input = fs.addInput('book');
   for (let at = 0; at < bytes.length; at += size) input.append(Uint8Array.from(bytes.subarray(at, at + size)));
-  const parts = [];
-  const wasi = createWasi({
-    fs, args: ['core', `/in/${basename(book)}`, KEY], stdout: (piece) => parts.push(piece),
-  });
+  const wasi = createWasi({ fs });
   const code = wasi.start(await WebAssembly.instantiate(module, wasi.imports));
-  return { code, report: Buffer.concat(parts), unsupported: [...wasi.unsupported] };
+  return { code, report: Buffer.concat(fs.outputChunks('response.json') ?? []), unsupported: [...wasi.unsupported] };
 }
 
 test('the core gives the same report from chunks of any size as from the disk', {

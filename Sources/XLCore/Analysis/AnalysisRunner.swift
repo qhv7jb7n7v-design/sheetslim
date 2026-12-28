@@ -40,16 +40,19 @@ public struct AnalysisRunner: Sendable {
 
     /// Throws only `CancellationError`; a failure of a module becomes `ModuleStatus.failed` and a finding.
     /// No partial snapshot is returned.
+    ///
+    /// - Parameter name: what the workbook is called, if not as the file: its extension counts, and the report has it.
     public func run(
-        _ file: URL, progress: (@Sendable (AnalysisEvent) -> Void)? = nil
+        _ file: URL, named name: String? = nil, progress: (@Sendable (AnalysisEvent) -> Void)? = nil
     ) async throws -> AnalysisResult {
         try Task.checkCancellation()
+        let named = name.map { URL(filePath: $0) } ?? file
         let handle: ReadOnlyFile?
         let gate: PreflightResult
         do throws(FileOpenError) {
             let opened = try ReadOnlyFile(url: file)
             handle = opened
-            gate = preflight(opened, fileExtension: file.pathExtension, limits: limits, log: log)
+            gate = preflight(opened, fileExtension: named.pathExtension, limits: limits, log: log)
         } catch {
             handle = nil
             gate = rejected(error, log: log)
@@ -57,7 +60,7 @@ public struct AnalysisRunner: Sendable {
         try Task.checkCancellation()
         progress?(.preflightFinished(gate.policy.displayVerdict))
         // the same descriptor as Preflight and the analyzers: the hash is of the file they read
-        let facts = try FileFacts.read(handle, url: file)
+        let facts = try FileFacts.read(handle, url: named)
         let modules = try await analyze(gate, progress: progress)
         // an analyzer that does not look at cancellation must not turn a cancelled run into a report
         try Task.checkCancellation()

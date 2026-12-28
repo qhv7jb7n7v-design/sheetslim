@@ -7,6 +7,7 @@ var products: [Product] = [
     .library(name: "XLModules", targets: ["XLModules"]),
     .library(name: "XLReport", targets: ["XLReport"]),
     .executable(name: "xlopt", targets: ["xlopt"]),
+    .executable(name: "xlcore", targets: ["PaneCore"]),
 ]
 
 // Tests that compare with the inflate and the XML of the Foundation of macOS, on purpose: not the code under test.
@@ -73,6 +74,13 @@ var targets: [Target] = [
     .executableTarget(
         name: "xlopt",
         dependencies: ["XLCore", "XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")]),
+    // the core as a program for the pane in Excel, built for WebAssembly as `xlcore` (design 9.1, section 3). A target
+    // of that name would share its folder and its module with XLCore on a disk that does not tell the case of letters.
+    .executableTarget(
+        name: "PaneCore",
+        dependencies: [
+            "XLCore", "XLModules", "XLPackage", "XLReport", .product(name: "Crypto", package: "swift-crypto"),
+        ]),
     .testTarget(
         name: "XLModulesTests",
         dependencies: ["XLModules", "XLReport", .product(name: "Crypto", package: "swift-crypto")],

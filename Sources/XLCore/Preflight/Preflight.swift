@@ -6,14 +6,19 @@
 
 /// Opens the file read-only, decides what it is (F-01) and reads what every analyzer needs (ADR-0007, §6).
 /// It does not check for cancellation: only headers and metadata parts are read. The caller checks after it.
-public func preflight(_ file: URL, limits: ReadLimits, log: any CoreLog) async -> PreflightResult {
+///
+/// - Parameter name: what the workbook is called, if not as the file: its extension counts.
+public func preflight(
+    _ file: URL, named name: String? = nil, limits: ReadLimits, log: any CoreLog
+) async -> PreflightResult {
     let handle: ReadOnlyFile
     do throws(FileOpenError) {
         handle = try ReadOnlyFile(url: file)
     } catch {
         return rejected(error, log: log)
     }
-    return preflight(handle, fileExtension: file.pathExtension, limits: limits, log: log)
+    let named = name.map { URL(filePath: $0) } ?? file
+    return preflight(handle, fileExtension: named.pathExtension, limits: limits, log: log)
 }
 
 /// The answer about a file that did not open.

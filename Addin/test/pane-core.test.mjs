@@ -1,53 +1,51 @@
 // The way of a real workbook: a fake Excel, the reader, the client, a Worker and the real core, with the memory it takes.
-// The module is not in the repository:
-//   SHEETSLIM_WASM=<probe.wasm> SHEETSLIM_BOOK=<book.xlsx> node --expose-gc --test Addin/test/pane-core.test.mjs
-// The module of the spike knows no requests: its command line is `core <book> <key>`, its answer the JSON report on
-// stdout. So a few lines between wasi.js and main.js turn one into the other, and the shape of the answer is not checked.
+// The module is not in the repository: Tools/build-wasm.sh makes it.
+//   SHEETSLIM_WASM=<xlcore.wasm> node --expose-gc --test Addin/test/pane-core.test.mjs
+// SHEETSLIM_BOOK=<book.xlsx>: another workbook than the one of the fixtures.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { extname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { readBook } from '../src/pane/book-reader.js';
 import { CoreClient } from '../src/pane/core-client.js';
 import { fakeOffice } from './excel-file-fake.mjs';
 import { spawner, workerSource } from './worker-harness.mjs';
 
-const { SHEETSLIM_WASM: modulePath, SHEETSLIM_BOOK: bookPath } = process.env;
-const KEY = '00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f';
+const fixture = (name) => fileURLToPath(new URL(`../../Tests/Fixtures/${name}`, import.meta.url));
+const { SHEETSLIM_WASM: modulePath, SHEETSLIM_BOOK: bookPath = fixture('heal/link-0.xlsx') } = process.env;
+const skip = modulePath ? false : 'SHEETSLIM_WASM is not set';
 const MB = 1e6;
+const NOTHING = { names: [], styles: [], rows: [] };
 
-const BRIDGE = `
-  const createCoreWasi = createWasi;
-  createWasi = ({ fs, ...options }) => {
-    fs.input.files.set('book.xlsx', fs.input.files.get('book'));
-    const answer = fs.open(fs.output, 'response.json', { write: true, create: true });
-    return createCoreWasi({ ...options, fs, args: ['core', '/in/book.xlsx', '${KEY}'], stdout: (bytes) => answer.write(answer.size, [bytes]) });
-  };
-`;
+const compiled = () => WebAssembly.compile(readFileSync(modulePath));
 
-/** The same module over the disk. */
-async function fromDisk(module) {
+/** The same request over the disk and the WASI of Node. */
+async function fromDisk(module, request, files) {
   const { WASI } = await import('node:wasi');
   const folder = mkdtempSync(join(tmpdir(), 'sheetslim-pane-'));
   try {
-    execFileSync('cp', [bookPath, join(folder, 'book.xlsx')]);
-    const out = openSync(join(folder, 'stdout'), 'w');
-    const wasi = new WASI({ version: 'preview1', args: ['core', '/in/book.xlsx', KEY], preopens: { '/in': dirname(join(folder, 'x')) }, stdout: out });
-    wasi.start(await WebAssembly.instantiate(module, wasi.getImportObject()));
-    closeSync(out);
-    return readFileSync(join(folder, 'stdout'));
+    for (const name of ['in', 'out']) mkdirSync(join(folder, name));
+    writeFileSync(join(folder, 'in/request.json'), JSON.stringify(request));
+    for (const [name, path] of Object.entries(files)) copyFileSync(path, join(folder, 'in', name));
+    const wasi = new WASI({
+      version: 'preview1', args: ['xlcore'], preopens: { '/in': join(folder, 'in'), '/out': join(folder, 'out') },
+      stdout: 2, returnOnExit: true,
+    });
+    assert.equal(wasi.start(await WebAssembly.instantiate(module, wasi.getImportObject())), 0);
+    return JSON.parse(readFileSync(join(folder, 'out/response.json'), 'utf8'));
   } finally { rmSync(folder, { recursive: true, force: true }); }
 }
 
 test('a real workbook through the pane, twice, and the memory of it', {
-  skip: modulePath && bookPath ? false : 'SHEETSLIM_WASM or SHEETSLIM_BOOK is not set',
+  skip,
 }, async (t) => {
-  const module = await WebAssembly.compile(readFileSync(modulePath));
+  const module = await compiled();
   const bytes = readFileSync(bookPath);
-  const expected = await fromDisk(module);
+  const extension = extname(bookPath).slice(1);
+  const expected = await fromDisk(module, { schema: 1, want: 'panel', extension, language: 'en' }, { book: bookPath });
   const { spawn, log: workers } = spawner();
   const done = [];
   const overhear = (source) => {
@@ -61,7 +59,7 @@ test('a real workbook through the pane, twice, and the memory of it', {
     });
     return made;
   };
-  const client = new CoreClient({ module, workerSource: workerSource(BRIDGE) }, { spawn: overhear });
+  const client = new CoreClient({ module, workerSource: workerSource() }, { spawn: overhear });
   const memory = async () => {
     await pause(300);
     globalThis.gc?.();
@@ -78,8 +76,9 @@ test('a real workbook through the pane, twice, and the memory of it', {
     let afterReading = 0;
     let kept = null;
     const from = performance.now();
-    await client.examine({
-      extension: 'xlsx', language: 'en',
+    const steps = [];
+    const { report } = await client.examine({
+      extension, language: 'en', onProgress: (step) => steps.push(step),
       book: async (onChunk, signal) => {
         const read = await readBook({ office, limit: 1e9, keep: true, onChunk, signal });
         log.slices.length = 0; // Excel lets go of its file
@@ -87,9 +86,10 @@ test('a real workbook through the pane, twice, and the memory of it', {
         kept = read.blob;
         return read;
       },
-    }).then(() => assert.fail('the report of the spike is not a panel report'), (error) => assert.equal(error.code, 'badAnswer', String(error)));
+    });
     const answer = done.pop();
-    assert.ok(Buffer.concat(answer.parts).equals(expected), 'the same report as from the disk');
+    assert.deepEqual(report, expected, 'the same report as from the disk');
+    assert.ok(steps.length > 1 && steps.at(-1).done === steps.at(-1).total);
     assert.deepEqual([answer.code, answer.unsupported, log.open], [0, [], 0]);
     assert.equal(kept.size, bytes.length);
     const ms = performance.now() - from;
@@ -103,4 +103,25 @@ test('a real workbook through the pane, twice, and the memory of it', {
   clearInterval(sampling);
   assert.equal(workers.alive, 0);
   t.diagnostic(JSON.stringify({ bookMB: Math.round(bytes.length / MB), baseMB: Math.round(start.rss / MB), lines }));
+});
+
+test('a clean-up is checked against the workbook before it', { skip }, async () => {
+  const { spawn } = spawner();
+  const client = new CoreClient({ module: await compiled(), workerSource: workerSource() }, { spawn });
+  const [before, after] = ['heal/link-0.xlsx', 'heal/link-healed.xlsx'].map((name) => new Blob([readFileSync(fixture(name))]));
+  const { report: { treatments } } = await client.examine({ book: before, extension: null, language: 'ru' });
+  const tasks = Object.fromEntries(Object.keys(NOTHING).map((kind) => [kind, treatments.flatMap((one) => one.tasks[kind])]));
+  const { report } = await client.compare({ before, book: after, tasks, language: 'ru' });
+  assert.deepEqual(report, JSON.parse(readFileSync(fixture('Report/panel/check.link.ru.json'), 'utf8')));
+  const same = await client.compare({ before, book: before, language: 'ru' });
+  assert.equal(same.report.result, 'asPlanned');
+  const unasked = await client.compare({ before, book: after, language: 'ru' });
+  assert.equal(unasked.report.result, 'different');
+});
+
+test('what is no workbook is an answer, not a failure', { skip }, async () => {
+  const { spawn } = spawner();
+  const client = new CoreClient({ module: await compiled(), workerSource: workerSource() }, { spawn });
+  const { report } = await client.examine({ book: new Blob(['no workbook']), extension: 'xlsx', language: 'en' });
+  assert.equal(report.health.kind, 'refused');
 });

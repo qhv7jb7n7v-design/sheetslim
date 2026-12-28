@@ -8,8 +8,8 @@ cd "$(dirname "$0")/.."
 allowed="Foundation Synchronization Dispatch Crypto CXML CZlib CLibdeflate"
 platform="Darwin Glibc Musl WASILibc" # only in Sources/<target>/Platform/ and xlopt, each under an `#if canImport` of its own
 images="ImageIO CoreGraphics" # only in XLModules, under `#if canImport(ImageIO)`: the pictures the anonymizer draws
-wasm="XLPackage XLCore XLModules XLReport" # what is compiled for WebAssembly, without the whole Foundation
-text=Sources/XLPackage/Platform/WASIText.swift # what these four take from Foundation beside FoundationEssentials
+wasm="XLPackage XLCore XLModules XLReport PaneCore" # what is compiled for WebAssembly, without the whole Foundation
+text=Sources/XLPackage/Platform/WASIText.swift # what these take from Foundation beside FoundationEssentials
 # Where else the code of WebAssembly may differ; nothing in Sources/ but these and the choice of Foundation asks for it
 differ="$text
 Sources/XLPackage/Platform/FileProtection.swift
@@ -90,6 +90,7 @@ check_target XLCore "XLPackage"
 check_target XLModules "XLPackage XLCore"
 check_target XLReport "XLPackage XLCore XLModules"
 check_target xlopt "XLPackage XLCore XLModules XLReport"
+check_target PaneCore "XLPackage XLCore XLModules XLReport"
 
 # Design 9.1, section 2: the module of the pane is the same core. A place that differs is a place of the list above, and
 # what is not supported there is an error, not the end of the program.

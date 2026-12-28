@@ -89,7 +89,9 @@ jobs:
     # No toolchain is used here, so the image's Xcode does not matter. Queue time on scarce macOS runners
     # does not count against timeout-minutes; the limit covers the run itself (≈ 5 min).
     name: macOS 15 — run the release files
-    needs: macos
+    needs: [macos, wasm]
+    # A module that does not build must not keep the files of the app from their check: only its step is left out then.
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -160,6 +162,16 @@ jobs:
           print("\n".join(failed))
           sys.exit(1 if failed or checked < 100 else 0)
           PY
+      - name: The module of the add-in
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xlcore-wasm
+          path: wasm
+      - name: The add-in reports what the released xlopt does, byte for byte
+        # the libraries, the texts and the numbers of the module are not those of this program (ADR-0017)
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        run: node --no-warnings Tools/wasm-compare.mjs --module wasm/xlcore.wasm --xlopt unpacked/cli/xlopt
       - name: Launch the app, then open a workbook in it
         run: |
           set -euo pipefail
@@ -289,6 +301,73 @@ jobs:
         env:
           XLOPT_TIME_SCALE: "4"
           WITHOUT_ICONV: ${{ matrix.without_iconv }}
+
+  wasm:
+    # The core of the pane in Excel (design 9.1, sections 2 and 9). The module of a release is the one built here: on a
+    # Mac swift-crypto takes in the whole Foundation.
+    name: WebAssembly — build the core of the add-in
+    runs-on: ubuntu-latest
+    # The compiler and the SDK are of one version, to the last digit; both are changed together.
+    container: swift:6.4.4@sha256:0000000000000000000000000000000000000000000000000000000000000000  # TO FILL IN
+    timeout-minutes: 45
+    env:
+      SDK_URL: https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz
+      SDK_SHA256: "0000000000000000000000000000000000000000000000000000000000000000"  # TO FILL IN, from swift.org
+      XLOPT_VENDORED_LIBS: "1"
+    steps:
+      - name: Python for the checks of the module
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Swift SDK for WebAssembly
+        run: swift --version && swift sdk install "$SDK_URL" --checksum "$SDK_SHA256"
+      - name: The module, its size and its paths
+        run: Tools/build-wasm.sh wasm/xlcore.wasm
+      - name: The check of its texts
+        run: Tools/build-wasm.sh wasm/wasmtext.wasm wasmtext
+      - name: The same program for this machine
+        # it runs in the next job, where there is no Swift
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift build -c release -Xswiftc -static-stdlib --scratch-path .build-native --product xlcore
+          cp "$(swift build -c release -Xswiftc -static-stdlib --scratch-path .build-native --show-bin-path)/xlcore" wasm/xlcore
+      - name: Keep the module
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: xlcore-wasm
+          path: wasm/
+          if-no-files-found: error
+          retention-days: 7
+
+  addin:
+    name: The add-in — the pane, and the module against the core
+    needs: wasm
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: What the pane may use (ADR-0016)
+        run: node --version && Tools/check-addin.sh
+      - name: Tests of the pane, without the module
+        if: ${{ !cancelled() }}
+        run: node --expose-gc --test Addin/test
+      - name: The module of the job before
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xlcore-wasm
+          path: wasm
+      - name: The module against the same core built for this machine
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        run: |
+          chmod +x wasm/xlcore
+          node --no-warnings Tools/wasm-compare.mjs --module wasm/xlcore.wasm --text wasm/wasmtext.wasm --native wasm/xlcore
+      - name: The pane with the module
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        run: node --expose-gc --test Addin/test/pane-core.test.mjs
+        env:
+          SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
 
   fixtures:
     name: Python reference checks of the fixtures
