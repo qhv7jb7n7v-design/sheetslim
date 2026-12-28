@@ -91,7 +91,7 @@ async function whole(model = fresh(), { storage = new Map(), excel = {}, panel =
   };
   const document = new Page();
   const store = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => { storage.set(key, value); }, removeItem: (key) => { storage.delete(key); } };
-  const pane = open({ Office, Excel: fake.excel, document }, { client: async () => client, storage: store });
+  const pane = open({ Office, Excel: fake.excel, document }, { client: async () => client, storage: store, locked: async () => {} });
   const root = document.getElementById('pane');
   await settle(2);
   return {

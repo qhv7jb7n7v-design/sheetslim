@@ -106,7 +106,7 @@
       "loads": [],
       "own": [
         "check", "client", "defaultView", "describe", "document", "documentElement", "extension", "getElementById",
-        "interrupted", "language", "localStorage", "name", "place", "removeAttribute", "send", "services", "setAttribute",
+        "interrupted", "language", "localStorage", "locked", "name", "place", "removeAttribute", "send", "services", "setAttribute",
         "storage"
       ],
       "writes": ["check"],
@@ -121,6 +121,10 @@
         "read", "removeItem", "report", "result", "send", "setBook", "setItem", "silenceMs", "stage", "storage", "tasks",
         "template", "total", "value", "window"
       ]
+    },
+    "src/pane/lockdown.js": {
+      "addresses": ["https://sheetslim.invalid/"],
+      "except": ["fetch", "RTCPeerConnection", "WebTransport", ".call"]
     },
     "src/pane/core-client.js": {
       "writes": ["timer"],

@@ -1,6 +1,7 @@
 // The page in Excel: Office.js, the words and the pane put together. `client` (the core) comes from the build
 // (D1); without it, «Check» says that the check could not be loaded.
 import { describeBook } from '../book-reader.js';
+import { lockPage } from '../lockdown.js';
 import { showPlace } from '../navigate.js';
 import { languageOf, STRINGS, wording } from '../strings.js';
 import { PAGE } from './health.js';
@@ -12,6 +13,8 @@ import { makeServices, wasInterrupted } from './services.js';
  * @param {object} page
  * @param {object} [more]
  * @param {() => Promise<import('../core-client.js').CoreClient>} [more.client] the core, loaded when it is first needed
+ * @param {() => Promise<void>} [more.locked] ends well when the page is known to be shut; before that the core is not
+ *   loaded, and so the workbook is not read
  * @param {Partial<import('./pane.js').Services>} [more.services] instead of those made here
  * @param {() => Promise<{name: string | null, extension: string | null}>} [more.describe] what the workbook is called;
  *   never fails
@@ -20,7 +23,7 @@ import { makeServices, wasInterrupted } from './services.js';
  */
 export function open({ Office, Excel, document }, {
   client = null, services = {}, describe = () => describeBook({ office: Office, excel: Excel }), storage = storageOf(document),
-  interrupted = wasInterrupted(storage),
+  interrupted = wasInterrupted(storage), locked = lockPage(document.defaultView),
 } = {}) {
   const words = wording(languageOf(Office.context.displayLanguage ?? ''));
   document.documentElement.setAttribute('lang', words.language);
@@ -39,7 +42,7 @@ export function open({ Office, Excel, document }, {
   };
   const jobs = { gate: () => readGate(Excel), page: async () => openPage(Office, PAGE), show: (job) => showPlace(job.place, { excel: Excel }), ...services };
   if (client) {
-    const own = makeServices({ Office, Excel, document, language: words.language, template: STRINGS[words.language]['panel.copy.fileName'], client, storage });
+    const own = makeServices({ Office, Excel, document, language: words.language, template: STRINGS[words.language]['panel.copy.fileName'], client: async () => { await locked(); return client(); }, storage });
     for (const [name, service] of Object.entries(own)) jobs[name] ??= service;
   }
   if (jobs.check) {

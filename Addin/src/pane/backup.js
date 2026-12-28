@@ -43,7 +43,7 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$|\s)/i;
 /** Without what macOS or Windows does not take in a name, and without the marks that turn the text around. */
 function plainName(text) {
   return text
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '')
     .replace(/[\\/:*?"<>|]/g, '_').toWellFormed().trim();
 }
 

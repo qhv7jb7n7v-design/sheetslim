@@ -6,7 +6,7 @@ import { createWasi } from './wasi.js';
 
 const NETWORK = [
   'fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'importScripts',
-  'RTCPeerConnection', 'BroadcastChannel', 'Worker', 'SharedWorker', 'indexedDB', 'caches', 'cookieStore',
+  'RTCPeerConnection', 'BroadcastChannel', 'Worker', 'SharedWorker', 'indexedDB', 'caches', 'cookieStore', 'FontFace', 'Notification',
 ];
 const MAX_EVENTS = 10_000;
 const MAX_LINE = 1_000;
