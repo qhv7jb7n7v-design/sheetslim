@@ -48,8 +48,9 @@ struct HealMacros: Equatable {
 
     // MARK: the project
 
+    /// At most four bytes. More than `Int` holds where it has 32 bits is past the end of any stream too.
     private static func number(_ bytes: some Collection<UInt8>) -> Int {
-        bytes.reversed().reduce(0) { $0 << 8 | Int($1) }
+        Int(clamping: bytes.reversed().reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
     }
 
     private static func units(_ bytes: [UInt8]) -> [UInt16] {
@@ -219,8 +220,9 @@ private struct CompoundStreams {
 
     private func sector(_ number: UInt32) -> [UInt8]? {
         guard number <= Self.lastSector, Int64(number) < Int64(bytes.count) else { return nil }
-        let start = (Int(number) + 1) * sectorSize
-        guard start + sectorSize <= bytes.count else { return nil }
+        let end = (Int64(number) + 2) * Int64(sectorSize)
+        guard end <= Int64(bytes.count) else { return nil }
+        let start = Int(end) - sectorSize
         return Array(bytes[start..<(start + sectorSize)])
     }
 

@@ -109,10 +109,11 @@ struct HealStyles {
                     HealCanonical.append(attribute.value, to: &shows)
                     continue
                 }
-                guard let number = Int(attribute.value), number >= 0 else { return nil }
+                let number = Int(attribute.value) ?? -1
+                guard place == 0 || number >= 0 else { return nil }
                 switch place {
                 case 0:
-                    guard let id = UInt32(exactly: number) else { return nil }
+                    guard let id = UInt32(attribute.value) else { return nil }
                     inUse.insert(id)
                     let code = id < Self.firstOwnCode ? nil : codes[id]
                     guard id < Self.firstOwnCode || code != nil else { return nil }

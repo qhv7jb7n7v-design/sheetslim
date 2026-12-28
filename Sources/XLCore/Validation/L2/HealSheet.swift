@@ -540,13 +540,13 @@ final class HealSheetReader: XMLTagHandler {
         }
         let fallback = fallback
         guard fallback != cell.style else { return }
-        if !isHeightFixed, styles.looks.line(cell.style) != 0,
-            styles.looks.line(cell.style) != styles.looks.line(fallback)
+        if !isHeightFixed, styles.looks.line(FileInt(cell.style)) != 0,
+            styles.looks.line(FileInt(cell.style)) != styles.looks.line(FileInt(fallback))
         {
             row.isHeldUp = true
         }
-        let own = styles.looks.look(cell.style)
-        guard own != styles.looks.look(fallback) else { return }
+        let own = styles.looks.look(FileInt(cell.style))
+        guard own != styles.looks.look(FileInt(fallback)) else { return }
         if let run = lookRun, run.last + 1 == column, run.look == own {
             lookRun?.last = column
         } else {
