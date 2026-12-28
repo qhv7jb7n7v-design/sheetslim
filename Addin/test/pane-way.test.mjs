@@ -255,7 +255,7 @@ test('the undo brings all of it back', async () => {
   await it.press('Отменено, проверить', 'Всё вернулось');
 });
 
-test('the pane is closed during a clean-up: the next one says so, until a check', async () => {
+test('the pane is closed during a clean-up: the next one says so, a check of any workbook does not hide it, and the person can', async () => {
   const storage = new Map();
   const it = await whole(fresh(), { storage, excel: { onSync: (_, model) => { if (model.names.length < 9) throw new Error('the page is gone'); } } });
   let mark = null;
@@ -265,12 +265,34 @@ test('the pane is closed during a clean-up: the next one says so, until a check'
   await it.toChoice('names');
   await it.press('Вылечить');
   for (let i = 0; i < 200 && mark === null; i += 1) await settle(2);
-  assert.deepEqual(mark, ['sheetslim.healing', '1'], 'nothing of the workbook');
+  assert.equal(mark[0], 'sheetslim.healing');
+  assert.match(mark[1], /^\d+-\d+$/, 'nothing of the workbook');
   delete storage.delete;
   const next = await whole(fresh(), { storage });
   assert.match(next.text(), /В прошлый раз панель закрыли во время лечения/);
-  await next.press('Проверить книгу', 'Есть что подлечить');
+  await next.toChoice('names');
+  await next.press('Вылечить', 'Лечение закончено');
+  assert.equal(storage.get(mark[0]), mark[1], 'the end of another clean-up is not the end of that one');
+  const last = await whole(fresh(), { storage });
+  await last.press('Больше не напоминать');
+  await settle();
   assert.equal(storage.size, 0);
+});
+
+test('how long a step may take grows with the workbook', async () => {
+  const { Office, Excel } = officeStub();
+  const after = async (size) => {
+    let isOver = false;
+    const client = { examine: async () => ({ report: {}, read: { blob: new Blob(['x']), size } }) };
+    const services = makeServices({ Office, Excel, document: new Page(), language: 'ru', template: '{book}', client: () => (isOver ? new Promise(() => {}) : client), storage: null, quietMs: 5 });
+    await services.check({ book: { name: 'x', extension: 'xlsx' } }, { signal: new AbortController().signal, send() {} });
+    isOver = true;
+    const events = [];
+    services.heal({ tasks: [{ id: 'a', tasks: { ...NONE, styles: ['a'] } }], offered: [] }, { send: ({ type }) => events.push(type), listen() {} }).catch(() => {});
+    await settle(60);
+    return events.includes('heal.quiet');
+  };
+  assert.deepEqual([await after(1000), await after(20e6)], [true, false]);
 });
 
 test('a storage that is forbidden changes nothing', () => {

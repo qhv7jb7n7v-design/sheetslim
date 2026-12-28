@@ -44,6 +44,7 @@ export function stop(ui, state) {
       old: () => [back],
       changed: () => [ui.button(t('panel.stop.changed.go'), 'see', { name: 'primary' })],
       failed: () => [back, ui.button(t('panel.again'), 'check')],
+      notCompared: () => [back, ui.button(t('panel.again'), 'check')],
     }[kind]?.() ?? again,
   };
 }

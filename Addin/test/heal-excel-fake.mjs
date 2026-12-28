@@ -1,6 +1,6 @@
 // An Excel that can be cleaned up, and a core that knows what should go. As the probe A1 saw Excel: it keeps no
 // protection, is silent about most edits, keeps what was done before an error, and the deletion of a style ends the
-// history of undo. `isDirty` is always true, as there. An error in a group: what an undo does then is not known, so the
+// history of undo. `isDirty` is true from the first change on (there it always is). An error in a group: what an undo does then is not known, so the
 // history here ends. Everything the pane may not call falls here, and so does every assignment.
 
 export class Forbidden extends Error {}
@@ -39,7 +39,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
   const untold = [];
   let isInGroup = false;
   const contexts = new WeakSet();
-  const undoable = () => structuredClone({ names: model.names, sheets: model.sheets });
+  const undoable = () => structuredClone({ names: model.names, sheets: model.sheets, isDirty: model.isDirty });
   const tell = (name, event) => { for (const handler of log.handlers.get(name) ?? []) handler(event); };
 
   /** Only these fields, readable only after they were loaded; nothing can be assigned. */
@@ -112,6 +112,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
         if (item === null) throw failure('ItemNotFound');
         if (refuse(kind, item.name)) throw failure('AccessDenied');
         all().splice(all().indexOf(item), 1);
+        model.isDirty = true;
         log.changes.push({ kind, item: structuredClone(item), sync: log.syncs });
         if (kind === 'Style') history.length = 0;
       });
@@ -164,6 +165,7 @@ export function healExcel(model, { api = 20, onSync = () => {}, fail = () => nul
           later(() => {
             if (refuse('Range', address)) throw failure('AccessDenied');
             sheet().format = sheet().format.filter((row) => !isIn(row));
+            model.isDirty = true;
             log.changes.push({ kind: 'Range', item: { sheet: sheet().name, first, last }, hadData: sheet().data.some(isIn), sync: log.syncs });
             const event = { worksheetId: sheet().id, address, source: 'Local' };
             untold.push(['onChanged', { ...event, triggerSource: 'ThisLocalAddin' }], ['onFormatChanged', event]);

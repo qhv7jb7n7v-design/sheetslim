@@ -233,6 +233,7 @@ const SCREENS = {
   resultLive: [endedAs(`{ ${LIVE} }`), 2, {}, HEAL],
   resultOld: [endedAs(), 2, OLD, HEAL],
   resultNew: [endedAs('{ gate: { autoSave: false, isShared: false, isDirty: true, wasSaved: false } }'), 2, {}, HEAL],
+  resultSaved: [endedAs('{ gate: { autoSave: false, isShared: false, isDirty: false, wasSaved: true, isFileCleaned: true } }'), 2, {}, HEAL],
   resultLeft: [endedAs(`{ outcome: 'partly', detail: 'refused', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],
   resultEdited: [endedAs(`{ outcome: 'different', detail: 'late', isEdited: true, ${DIFFERENT} }`), 2, {}, HEAL],
   resultHalf: [endedAs(`{ outcome: 'partly', detail: 'error', check: { result: 'partlyDone', notRemoved: ${KEPT} } }`), 2, {}, HEAL],

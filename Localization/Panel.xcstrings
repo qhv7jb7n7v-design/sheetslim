@@ -835,13 +835,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close the workbook without saving and open the file from the disk, or the copy if you saved one. The panel itself cannot bring anything back."
+            "value": "If you have not saved the workbook since the clean-up began, close it without saving and open the file from the disk. If you have, open the copy. The panel itself cannot bring anything back."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закройте книгу без сохранения и откройте файл с диска или копию, если вы её сохранили. Панель сама вернуть ничего не может."
+            "value": "Если после начала лечения вы не сохраняли книгу, закройте её без сохранения и откройте файл с диска. Если сохраняли, откройте копию. Панель сама вернуть ничего не может."
           }
         }
       }
@@ -2283,6 +2283,22 @@
         }
       }
     },
+    "panel.progress.keepOpen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not close the panel until the check is over. Otherwise Excel may close the workbook without asking about edits you have not saved."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не закрывайте панель до конца проверки. Иначе Excel может потом закрыть книгу и не спросить о несохранённых правках."
+          }
+        }
+      }
+    },
     "panel.progress.looking": {
       "localizations": {
         "en": {
@@ -2352,13 +2368,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To get everything back, close the workbook without saving: the file on the disk is as it was. What is not in it remains only in the copy, if you saved one."
+            "value": "If you have not saved the workbook since the clean-up began, you can get everything back: close it without saving, and the earlier file stays on the disk. What was not in that file, and everything if you have saved already, only a copy brings back."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чтобы вернуть всё, закройте книгу без сохранения: файл на диске прежний. То, чего в нём нет, останется только в копии, если вы её сохранили."
+            "value": "Если после начала лечения вы не сохраняли книгу, вернуть всё можно: закройте её без сохранения, и на диске останется прежний файл. Чего в том файле не было, вернёт только копия. Если уже сохранили, тоже поможет только она."
           }
         }
       }
@@ -2408,6 +2424,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ уже не поможет: стили убраны."
+          }
+        }
+      }
+    },
+    "panel.result.backSaved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook seems to have been saved after the clean-up began, so the file on the disk is no longer the earlier one. Only a copy will take you back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Похоже, после начала лечения книгу сохранили, и прежнего файла на диске уже нет. Вернуться можно только к копии."
           }
         }
       }
@@ -2722,6 +2754,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Книга ещё не сохранена. Посмотрите на главные листы и сохраните её: %1$@."
+          }
+        }
+      }
+    },
+    "panel.result.saveAgain": {
+      "comment": "Arguments: keys",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook seems to have been saved during the clean-up. Look at the main sheets and save it once more: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Похоже, книгу сохранили, пока шло лечение. Посмотрите на главные листы и сохраните её ещё раз: %1$@."
+          }
+        }
+      }
+    },
+    "panel.result.saveAgainRisk": {
+      "comment": "Arguments: keys",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook seems to have been saved during the clean-up, and Excel may not open this file later. Do not close the workbook until you have corrected the cause, then save it once more: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Похоже, книгу сохранили, пока шло лечение, а Excel может потом не открыть этот файл. Не закрывайте книгу, пока не исправите причину, а потом сохраните её ещё раз: %1$@."
           }
         }
       }
@@ -3213,6 +3279,22 @@
         }
       }
     },
+    "panel.start.interruptedEnough": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do Not Remind Me"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше не напоминать"
+          }
+        }
+      }
+    },
     "panel.start.more": {
       "localizations": {
         "en": {
@@ -3562,6 +3644,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не хватило памяти"
+          }
+        }
+      }
+    },
+    "panel.stop.notCompared.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a clean-up the panel compares the workbook with what there was, to see that nothing else is gone. We tried it beforehand, and it did not work with this workbook. So we did not begin."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После лечения панель сравнивает книгу с прежней: не пропало ли что-нибудь нужное. Мы попробовали это заранее, и с этой книгой сравнение не получилось. Поэтому лечить мы не стали."
+          }
+        }
+      }
+    },
+    "panel.stop.notCompared.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workbook cannot be cleaned up safely"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасно вылечить эту книгу не получится"
           }
         }
       }

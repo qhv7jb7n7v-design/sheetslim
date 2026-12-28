@@ -11,7 +11,7 @@
 //
 // Styles go last, after a clean comparison, because nothing brings them back. Excel keeps what was done before an error,
 // so every item is accounted for: gone, left or not known.
-import { copyAdvice } from './backup.js';
+import { copyAdvice, gateAfter, isFileCleaned } from './backup.js';
 import { BOOK_LIMITS, readBook } from './book-reader.js';
 import {
   Edits, ExcelError, allOf, askRows, countOf, healSupport, inBoth, inExcel, isLive, isNothing, knownName, linesOf, nameLook, noTasks,
@@ -105,7 +105,8 @@ class Refusal extends Error {
  * @property {object | null} report the last `PanelReport`
  * @property {Blob | null} before the workbook before the first change
  * @property {{before: number | null, after: number | null}} size of the two exports
- * @property {object | null} gate what Excel last said of the workbook, as `copyAdvice` and `waysBack` take it
+ * @property {object | null} gate what Excel last said of the workbook, as `copyAdvice` takes it; after a change of `gateAfter`,
+ *   as `waysBack` does
  * @property {{step: string, code: string, size?: number, limit?: number} | null} error for a log: codes, nothing of the workbook
  */
 export async function heal(options) {
@@ -159,6 +160,7 @@ class Healing {
   #isUndoWhole = true;
   #isRefused = false; // Excel did not give away an item
   #isSilent = false;
+  #isSaved = false; // by the person, after our first change: the file on the disk is a cleaned one
   #error = null;
 
   constructor(options) {
@@ -216,7 +218,8 @@ class Healing {
       if (state.lists.isLocked) throw new Refusal('changed', 'protected');
       if (!sameLines(this.#o.offered, listed)) throw new Refusal('changed', 'list');
 
-      const hasChanged = copy !== null && !(await this.#isSameBook(copy, state));
+      const isCompared = copy !== null && (await this.#isSameBook(copy, state));
+      const hasChanged = copy !== null && !isCompared;
       const advice = copyAdvice(state.lists.gate);
       if (hasChanged || (advice.needsScreen && !isAsked) || (isLive(state.lists) && !knowsLive)) {
         // "Save again?" without another reason: the file on the disk was good enough and is not any more
@@ -228,6 +231,9 @@ class Healing {
         copy = answer === 'copied' ? state : null;
         continue; // the person was away from the pane: always read again
       }
+
+      // styles go for good: that this workbook can be compared at all is found out before, not after
+      if (!hasFirst && !isCompared && !(await this.#isSameBook(state, state))) throw new CompareError();
 
       const tasks = inBoth(this.#lines, listed);
       const miss = hasFirst ? await this.#namesAndRows(state, tasks) : await this.#styles(state, tasks.styles);
@@ -249,15 +255,12 @@ class Healing {
     try { return await Promise.race([onCopy(question), stopped]); } finally { signal.removeEventListener('abort', stop); }
   }
 
-  /** A comparison that cannot be made does not vouch for the copy. */
+  /** A comparison that cannot be made says nothing of the copy and would say nothing of the clean-up: a refusal. */
   async #isSameBook(copy, state) {
-    try {
-      const { report } = await this.#compare(copy, state, noTasks(), this.#o.signal);
-      return isClean(report);
-    } catch (error) {
-      if (this.#isStopped) throw error;
-      return false;
-    }
+    this.#say('before'); // a new piece of work, for those who watch how long one takes
+    const { report } = await this.#compare(copy, state, noTasks(), this.#o.signal);
+    if (report.result === 'failed') throw new CompareError();
+    return isClean(report);
   }
 
   /** An export with lists around it that agree. */
@@ -290,6 +293,7 @@ class Healing {
     this.#say(stage);
     const mark = this.#edits.mark;
     const first = await lists();
+    this.#noteSaving(first);
     if (first.isReadOnly && this.#areAllLeft) throw new Refusal('readOnly');
     await this.#edits.hearOwn(this.#o.ownMs);
     this.#edits.expectNothing();
@@ -303,6 +307,11 @@ class Healing {
     const change = whatChanged(first, second);
     this.#now = { lists: second, report, blob: read.blob, size: read.size, mark, change, isSteady: change === null && !this.#edits.since(mark) };
     return this.#now;
+  }
+
+  /** `lists` were taken from Excel just now, before an export: that may drop "not saved yet" by itself. */
+  #noteSaving(lists) {
+    if (!this.#areAllLeft && isFileCleaned(this.#before.lists.gate, lists.gate)) this.#isSaved = true;
   }
 
   #compare(before, now, tasks, signal) {
@@ -347,6 +356,7 @@ class Healing {
       await this.#inExcel(async (context, sync) => {
         // the rows too: an undo brings their format back, and Excel may not tell of it
         const lists = await takeLists(context, sync, this.#tasks.rows);
+        this.#noteSaving(lists);
         miss = this.#missOf(state, lists);
         if (miss !== null) return;
         hasBegun = true;
@@ -615,7 +625,9 @@ class Healing {
       const { report } = await this.#compare(this.#before, state, tasks, undefined);
       if (report.result === 'failed') throw new CompareError(); // its counts mean nothing
       this.#check = report;
-      return state;
+      // the bytes have been compared, and nobody needs them: the next export comes into the place of this one
+      this.#now = { ...state, blob: null };
+      return this.#now;
     } catch (error) {
       this.#check = null;
       this.#error ??= this.#errorOf(stage, error);
@@ -705,7 +717,7 @@ class Healing {
       areStylesTouched: this.#areStylesTouched,
       check: this.#check, report: outcome === 'unchecked' ? null : this.#now.report,
       before: this.#before.blob, size: { before: this.#before.size, after: outcome === 'unchecked' ? null : this.#now.size },
-      gate: this.#now.lists.gate, error: this.#error,
+      gate: gateAfter(this.#before.lists.gate, this.#now.lists.gate, this.#isSaved), error: this.#error,
     }, this.#kept());
   }
 

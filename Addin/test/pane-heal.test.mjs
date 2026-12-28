@@ -39,7 +39,7 @@ async function healing({ system = 'mac', canUndo = true, language = 'ru', gate =
 const ended = (result, options = {}) => healing({ ...options, heal: async () => ({ result, time: '14:40', hasCopy: result?.before instanceof Blob }) });
 const KEYS = /⌘Z|Ctrl\+Z/;
 const SAME = 'всё как было';
-const CLOSE = 'Чтобы вернуть всё, закройте книгу без сохранения';
+const CLOSE = 'Если после начала лечения вы не сохраняли книгу, вернуть всё можно';
 const early = () => healed('ru', { outcome: 'different', detail: 'early', canUndo: true, areStylesTouched: false, check: { result: 'different', differences: [difference()] } });
 
 test('every answer of the clean-up has a screen, and none promises too much', async () => {
@@ -52,7 +52,7 @@ test('every answer of the clean-up has a screen, and none promises too much', as
   };
   const NONE = { names: [], styles: [], rows: [] };
   const kept = { names: [{ name: 'a', isHidden: false }], styles: ['b', 'c'], rows: [] };
-  const GATES = [{ autoSave: false, isShared: false, isDirty: true, wasSaved: true }, { autoSave: false, isShared: false, isDirty: true, wasSaved: false }, { autoSave: true, isShared: false, isDirty: false, wasSaved: true }, null];
+  const GATES = [{ autoSave: false, isShared: false, isDirty: true, wasSaved: true }, { autoSave: false, isShared: false, isDirty: true, wasSaved: false }, { autoSave: true, isShared: false, isDirty: false, wasSaved: true }, { autoSave: false, isShared: false, isDirty: true, wasSaved: true, isFileCleaned: true }, null];
   const cases = [];
   for (const [outcome, details] of Object.entries(DETAILS)) {
     for (const detail of details) for (const reason of outcome === 'refused' ? REASONS : [null]) for (const canUndo of outcome === 'refused' ? [false] : [true, false]) {
@@ -95,9 +95,10 @@ test('every answer of the clean-up has a screen, and none promises too much', as
     assert.equal(text.includes(SAME), isClean, name);
     if (!isClean && !(outcome === 'different' && isEdited)) assert.notEqual(it.title(), 'Лечение закончено', name);
     if (!canUndo) assert.ok(!/стили мы не тронули/.test(text), name);
-    assert.equal(text.includes(CLOSE), !isLive && gate.wasSaved && !['early', 'late'].includes(kind), name);
-    if (isLive) assert.ok(!/Не сохраняйте эту книгу|ещё не сохранена|Закройте книгу без сохранения/.test(text), name);
-    if (gate?.wasSaved === false) assert.ok(!/акройте книгу без сохранения|файл на диске прежний/.test(text), name);
+    assert.equal(text.includes(CLOSE), !isLive && gate.wasSaved && !gate.isFileCleaned && !['early', 'late'].includes(kind), name);
+    if (isLive) assert.ok(!/Не сохраняйте эту книгу|ещё не сохранена|акройте её без сохранения/.test(text), name);
+    if (gate?.wasSaved === false || gate?.isFileCleaned) assert.ok(!/акройте её без сохранения/.test(text), name);
+    if (gate?.isFileCleaned) assert.ok(kind === 'early' || /прежнего файла на диске уже нет/.test(text), name);
     assert.equal(Boolean(it.button('Сохранить прежнюю книгу…')), kind !== 'early', name);
     assert.equal(it.button('Проверить заново') === undefined, ['early', 'late'].includes(kind), name);
   }

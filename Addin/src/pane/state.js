@@ -19,9 +19,9 @@ const NO = {
 
 /** The screens of a clean-up that did not begin (`panel.stop.*`), and what a person can do on them. */
 const RETRY = ['editing', 'busy', 'running', 'memory', 'network'];
-const CHECK = ['readOnly', 'failed'];
+const CHECK = ['readOnly', 'failed', 'notCompared'];
 /** The screen for the code of an error before the first change. One that is not here is `failed`. */
-const FAILED = { tooLarge: 'memory', outOfMemory: 'memory', load: 'network', excel: 'busy', unavailable: 'old' };
+const FAILED = { tooLarge: 'memory', outOfMemory: 'memory', load: 'network', excel: 'busy', unavailable: 'old', notCompared: 'notCompared' };
 
 /** The words for every reason to stop before the styles. */
 const STOPPED = {
@@ -365,8 +365,9 @@ function beforeAfter(kind, removed, old, now) {
  * @typedef {{system: 'mac' | 'other', canRead: boolean, canHeal: boolean, canUndo: boolean, canFocusGrid: boolean}} Host
  *   canHeal: ExcelApi 1.14; canUndo: 1.20; canFocusGrid: ExcelApiDesktop 1.1
  * @typedef {{name: string | null, extension: string | null, isSaved: boolean}} Book extension: lower case, without the dot
- * @typedef {{readOnly: boolean, autoSave: boolean | null, isShared: boolean | null, isDirty: boolean | null, wasSaved: boolean | null}} Gate
- *   the names of `backup.js`; null: Excel did not say, which counts as the worse answer
+ * @typedef {{readOnly: boolean, autoSave: boolean | null, isShared: boolean | null, isDirty: boolean | null, wasSaved: boolean | null, isFileCleaned: boolean | null}} Gate
+ *   the names of `backup.js`; null: Excel did not say, which counts as the worse answer. After a clean-up `wasSaved` speaks
+ *   of the time before it, and `isFileCleaned` says that the file on the disk is a cleaned one
  */
 
 /** Before the first event `opened`. */
@@ -428,6 +429,7 @@ const ANSWERS = new Map([
   ['page.done', ['page']],
   ['page.failed', ['page']],
   ['copy.done', ['copy']],
+  ['forget.done', ['forget']],
   ['heal.copy', ['heal']],
   ['heal.stage', ['heal']],
   ['heal.quiet', ['heal']],
@@ -457,6 +459,11 @@ const ON = {
   book(state, { book }) {
     return state.screen.name === 'start' ? { ...state, book: { ...book } } : state;
   },
+  /** «Do not remind me»: a check does not take the warning off, nobody knows whether it is the same workbook. */
+  forget(state) {
+    return state.screen.name === 'start' && state.screen.interrupted ? begin(state, { kind: 'forget' }, { screen: { ...state.screen, interrupted: false } }) : state;
+  },
+  'forget.done': (state) => ({ ...state, job: null }),
   /** Before the first byte: what is open now. It may have been saved as another file since the pane was opened. */
   'check.book'(state, { book }) {
     const next = { ...state, book: { ...book } };
@@ -664,7 +671,7 @@ function canCheck({ name, kind, over }) {
 /** What Excel says of the workbook. What it did not say is null. */
 function readGate(raw) {
   if (typeof raw !== 'object' || raw === null) return null;
-  const facts = ['autoSave', 'isShared', 'isDirty', 'wasSaved'].map((key) => [key, typeof raw[key] === 'boolean' ? raw[key] : null]);
+  const facts = ['autoSave', 'isShared', 'isDirty', 'wasSaved', 'isFileCleaned'].map((key) => [key, typeof raw[key] === 'boolean' ? raw[key] : null]);
   return { readOnly: raw.readOnly === true, ...Object.fromEntries(facts) };
 }
 

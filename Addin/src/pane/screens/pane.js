@@ -25,6 +25,7 @@ const STEPS = ['health', 'choose', 'result'];
  * @property copy opens the save window with the workbook as it was read last; called from the click itself
  * @property {(job, tools: {send: (event) => void, listen: (hear: (word) => void) => void}) => Promise<object>} heal
  *   Sends `heal.copy` and `heal.stage`, hears `state.word`, gives back `{result, time, hasCopy}` of `heal.done`
+ * @property forget lets go of the marks of the clean-ups that were cut off
  * @property grid gives the keys to the grid of Excel
  * @property undone gives back `{check}`: the workbook now against the one before the clean-up
  */
@@ -37,6 +38,7 @@ const ENDS = {
   gate: [(gate) => ({ type: 'gate.done', gate }), () => ({ type: 'gate.failed' })],
   show: [(outcome) => ({ type: 'show.done', outcome }), () => ({ type: 'show.done', outcome: 'busy' })],
   page: [() => ({ type: 'page.done' }), () => ({ type: 'page.failed' })],
+  forget: [() => ({ type: 'forget.done' }), () => ({ type: 'forget.done' })],
   copy: [() => ({ type: 'copy.done' }), () => ({ type: 'copy.done' })],
   heal: [(result) => ({ type: 'heal.done', ...result }), (error) => ({ type: 'heal.failed', code: error?.code })],
   grid: [() => ({ type: 'grid.done' }), () => ({ type: 'grid.failed' })],

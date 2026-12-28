@@ -85,6 +85,7 @@ function saving({ ui, state, got, ways }, isUnchecked) {
   if (ways.versionHistory) return p(t(got.mayNotOpen ? 'panel.result.savedRisk' : 'panel.result.saved'), 'warn');
   // Nobody compared it, so nobody advises to save it.
   if (isUnchecked) return got.mayNotOpen ? p(t(ways.closeWithoutSaving ? 'panel.result.uncheckedRisk' : 'panel.opening.title'), 'warn') : null;
+  if (ways.isFileCleaned) return p(t(got.mayNotOpen ? 'panel.result.saveAgainRisk' : 'panel.result.saveAgain', { keys }), 'warn');
   if (!got.mayNotOpen) return p(t('panel.result.save', { keys }), 'warn');
   return p(ways.closeWithoutSaving ? t('panel.result.saveOther') : t('panel.result.saveNew', { keys }), 'warn');
 }
@@ -162,7 +163,7 @@ function copyBack({ ui, got, said, ways }, close) {
   const { t, p, el } = ui;
   return [
     got.hasOtherEdits ? p(t('panel.result.otherEdits')) : null,
-    p(t(ways.versionHistory ? 'panel.result.backLive' : ways.closeWithoutSaving ? close : 'panel.result.backNew')),
+    p(t(ways.versionHistory ? 'panel.result.backLive' : ways.isFileCleaned ? 'panel.result.backSaved' : ways.closeWithoutSaving ? close : 'panel.result.backNew')),
     got.hasCopy ? el('div', { class: 'copy' }, ui.button(t('panel.result.before'), 'copy', { name: 'small' }), said.copy, p(t('panel.result.beforeNote'), 'dim')) : null,
     ways.versionHistory ? p(t('panel.result.versions')) : null,
   ];

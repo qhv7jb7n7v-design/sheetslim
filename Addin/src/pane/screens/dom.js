@@ -5,14 +5,28 @@ const ATTRIBUTES = new Set([
   'aria-current', 'aria-disabled', 'aria-hidden', 'aria-label', 'class', 'data-line', 'data-place', 'hidden', 'lang', 'max', 'open', 'role', 'tabindex', 'type', 'value',
 ]);
 
-/** Characters that draw nothing and may turn the text around them over: control and bidirectional ones, breaks of a line. */
-const UNSEEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u206f\ufeff\u{e0001}]/gu;
+/**
+ * Characters that draw nothing or turn the text around them over. Two names that differ by one of them would look the
+ * same, so each is shown as a sign. Not where it belongs to the writing: a joiner inside an emoji or between letters that
+ * change their shape with it, and the colour of an emoji.
+ */
+const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\ufff9-\ufffb]/gu;
+const JOINED = [
+  /(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\ufe0f)\u200d$/u, /\p{Extended_Pictographic}\ufe0f$/u, /[0-9#*]\ufe0f$/u,
+  /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Tamil}\p{Script=Malayalam}\p{Script=Sinhala}][\u200c\u200d]$/u,
+];
+const FOLLOWED = [/^\p{Extended_Pictographic}/u, /^/, /^\u20e3/, /^\p{L}/u];
+const SIGN = '\ufffd';
+const seen = (sign, at, text) => {
+  const [before, after] = [text.slice(Math.max(0, at - 2), at + sign.length), text.slice(at + sign.length, at + sign.length + 2)];
+  return JOINED.some((joined, i) => joined.test(before) && FOLLOWED[i].test(after)) ? sign : SIGN;
+};
 const LONGEST = 300;
 
 /** A text of the workbook or of the core as the pane shows it: one paragraph of a bearable length. */
 export function shown(text, longest = LONGEST) {
   // Cut roughly first: a text may be megabytes long.
-  const clean = text.slice(0, longest * 4).replace(/[\t\n\r]+/g, ' ').replace(UNSEEN, '');
+  const clean = text.slice(0, longest * 4).replace(/[\t\n\r]+/g, ' ').replace(UNSEEN, seen);
   const letters = Array.from(clean);
   return letters.length <= longest && text.length <= longest * 4 ? clean : `${letters.slice(0, longest).join('')}…`;
 }

@@ -97,7 +97,7 @@ test('every kind alone, and what undo may be promised for', async () => {
   }
   const styles = await run({ model: saved(), ticks: ['styles'] });
   assert.deepEqual([styles.result.outcome, styles.result.canUndo, styles.at.undo()], ['done', false, false]);
-  assert.equal(styles.brain.log.reads, 2, 'no comparison before the only step');
+  assert.deepEqual([styles.brain.log.reads, styles.brain.log.asked], [2, ['panel', 'check', 'panel', 'check']], 'what cannot be undone waits for a comparison, here with itself');
   const none = await run({ model: saved(), ticks: [] });
   assert.equal(none.result.outcome, 'refused');
 });
@@ -188,6 +188,38 @@ test('the workbook was edited while the copy was being saved', async () => {
 test('others join while the copy is saved: the person is asked again with the other words', async () => {
   const { result, asked } = await run({ model: { ...newBook(), isDirty: true }, onCopy: (_, model) => { model.isShared = true; return 'without'; } });
   assert.deepEqual([result.outcome, asked.map(({ advice }) => advice.reason)], ['done', ['unsure', 'live']]);
+});
+
+test('a workbook that cannot be compared: styles alone are not touched, and nobody is asked again and again', async () => {
+  const deaf = (_, want) => (want === 'check' ? { result: 'failed' } : null);
+  for (const [answer, code] of [[deaf, 'notCompared'], [(_, want) => (want === 'check' ? Object.assign(new Error(SECRET), { code: 'outOfMemory' }) : null), 'outOfMemory'], [(_, want) => (want === 'check' ? { result: 'different' } : null), 'notCompared']]) {
+    const { result, at, model, start } = await run({ model: saved(), ticks: ['styles'], core: { core: answer } });
+    assert.deepEqual([result.outcome, result.reason, result.error.code, at.log.changes], ['refused', 'failed', code, []]);
+    assert.deepEqual(model, start);
+  }
+  const { result, asked, at } = await run({ onCopy: () => 'copied', core: { core: deaf } });
+  assert.deepEqual([result.reason, result.error.code, asked.length, at.log.changes.length], ['failed', 'notCompared', 1, 0]);
+  const copied = await run({ ticks: ['styles'], onCopy: () => 'copied' });
+  assert.deepEqual([copied.result.outcome, copied.brain.log.asked], ['done', ['panel', 'panel', 'check', 'panel', 'check']], 'compared with the copy: enough');
+});
+
+test('the workbook was saved during the clean-up: the file on the disk is no way back any more', async () => {
+  const ways = ({ gate, canUndo, areStylesTouched }) => {
+    const { closeWithoutSaving, isFileCleaned } = waysBack({ ...gate, hasOneUndo: canUndo, areStylesTouched });
+    return [closeWithoutSaving, isFileCleaned];
+  };
+  for (const ticks of [NAMES, ['names', 'styles', 'rows']]) {
+    for (const wasSaved of [true, false]) {
+      const save = (step, model) => { if (step.stage === 'check') Object.assign(model, { isDirty: false, wasSaved: true }); };
+      const { result } = await run({ model: { ...newBook(), wasSaved }, ticks, onStage: save });
+      assert.deepEqual([result.outcome, ways(result)], ['done', [false, true]], `${ticks} ${wasSaved}`);
+      const quiet = await run({ model: { ...newBook(), wasSaved }, ticks });
+      assert.deepEqual(ways(quiet.result), [wasSaved, false]);
+    }
+  }
+  // Excel for Mac never says that all is saved, but it does say that there is a file now
+  const { result } = await run({ model: { ...newBook(), wasSaved: false }, ticks: NAMES, onStage: ({ stage }, model) => { if (stage === 'check') model.wasSaved = true; } });
+  assert.deepEqual([ways(result), result.gate.wasSaved], [[false, true], false]);
 });
 
 // MARK: errors at every step

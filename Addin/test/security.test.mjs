@@ -228,7 +228,7 @@ test('the page remembers one mark and nothing of the workbook', () => {
     .map((line) => `${file}: ${line.trim()}`));
   assert.deepEqual(uses, [
     'screens/main.js: try { return document.defaultView?.localStorage ?? null; } catch { return null; }',
-    "screens/services.js: if (isHealing) storage?.setItem(MARK, '1');",
+    "screens/unfinished.js: if (marks.length > 0) storage?.setItem(MARK, marks.slice(-LONGEST).join(' '));",
   ]);
-  assert.match(readFileSync(new URL('screens/services.js', PANE), 'utf8'), /const MARK = 'sheetslim\.healing';/);
+  assert.match(readFileSync(new URL('screens/unfinished.js', PANE), 'utf8'), /const MARK = 'sheetslim\.healing';[\s\S]*newMark = \(\) => crypto\.getRandomValues\(/);
 });

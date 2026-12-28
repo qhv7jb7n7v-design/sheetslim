@@ -132,14 +132,18 @@ test('what the workbook says is text, cut to a bearable length, but Excel is ask
     services: { show: async ({ place }) => { shownPlaces.push(place.sheet); return 'gone'; } },
   });
   await it.press('Проверить книгу');
-  assert.ok(it.text().includes('<img src=x onerror=alert(1)>я'));
+  assert.ok(it.text().includes('<img src=x onerror=alert(1)>�я'));
   assert.ok(!it.text().includes('\u202e'));
   assert.ok(it.text().length < 6000);
   assert.match(it.text(), /Ещё мест: 7/);
   await it.press('Показать в книге');
   assert.deepEqual(shownPlaces, [sheet]);
   assert.match(it.text(), /в книге уже нет/);
-  assert.equal(shown('a\nb\u0000c'), 'a bc');
+  assert.equal(shown('a\nb\u0000c'), 'a b\ufffdc');
+  for (const sign of ['\u200b', '\u200c', '\u200d', '\u2060', '\u00ad', '\u034f', '\u115f', '\u180e', '\u3164', '\ufe0f', '\u{e0041}', '\u202e', '\ufeff', '\u2028']) {
+    assert.equal(shown(`Ставка${sign}1`), 'Ставка\ufffd1', sign.codePointAt(0).toString(16));
+  }
+  for (const text of ['👩‍💻', '👍🏽‍🎓', '🏳️‍🌈', '☎️', '1️⃣', 'می‌خواهم', 'क्‍ष']) assert.equal(shown(text), text, 'a part of the writing');
   assert.equal(shown('😀'.repeat(400), 3), '😀😀😀…');
 });
 
@@ -251,6 +255,8 @@ test('the beginning: never saved, interrupted, without services', async () => {
   assert.match(it.text(), /Книга1/);
   assert.match(it.text(), /Книга ещё не сохранена/);
   assert.match(it.text(), /В прошлый раз панель закрыли/);
+  await it.press('Больше не напоминать');
+  assert.ok(!/В прошлый раз панель закрыли/.test(it.text()) && it.button('Больше не напоминать').hidden);
   const document = new Page();
   const bare = open({ ...officeStub(), document });
   await settle();

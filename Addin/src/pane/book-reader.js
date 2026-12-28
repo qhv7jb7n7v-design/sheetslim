@@ -1,6 +1,7 @@
 // The open workbook as Excel exports it (design 9.1, sections 1 and 8). Nothing here changes the workbook but one mark,
 // "not saved yet", and that one is only put back.
 // There is no state between two calls, so two panes or two readings never mix.
+import { Edits } from './heal-guard.js';
 
 /** What is asked of Excel at a time. The last slice is shorter. */
 export const SLICE_BYTES = 4 << 20;
@@ -102,7 +103,9 @@ async function digest(bytes) {
 // MARK: the mark "not saved yet"
 //
 // Excel for Windows takes its own export for a save and drops the mark (trial D0, Excel 2021). It would then close the
-// workbook without a question, and every edit since the last save would be gone. So the mark is put back.
+// workbook without a question, and every edit since the last save would be gone. So the mark is put back. A workbook that
+// had none may have been edited while Excel was preparing the file, and that mark is dropped too: there Excel is listened
+// to, and any doubt counts as an edit. Excel tells of cells, formats and sheets, not of charts, shapes or widths.
 
 /** null: Excel does not say. */
 async function isUnsaved(excel, waitMs) {
@@ -158,14 +161,24 @@ export async function readBook({
   if (typeof source?.getFileAsync !== 'function') throw new BookReadError('unavailable', 'no getFileAsync');
 
   // what Excel does not say counts as "not saved": a needless question on closing is better than lost work
-  const mustAsk = Boolean(excel) && (await isUnsaved(excel, closeMs)) !== false;
+  let mustAsk = Boolean(excel) && (await isUnsaved(excel, closeMs)) !== false;
+  let isEdited = () => false;
+  const listening = new AbortController();
+  if (excel && !mustAsk) {
+    try { isEdited = await new Edits().start(excel, { silenceMs: closeMs }, listening.signal); } catch { mustAsk = true; }
+    // an edit between the first answer and the first event
+    mustAsk ||= (await isUnsaved(excel, closeMs)) !== false;
+  }
   const keepMark = async () => {
-    if (!mustAsk) return;
+    if (!mustAsk && !isEdited()) return;
     for (let turn = 0; turn < 3; turn += 1) {
       try { return await putBackUnsaved(excel); } catch { /* once more */ }
     }
   };
-  if (signal?.aborted) throw new BookReadError('stopped', 'stopped');
+  if (signal?.aborted) {
+    listening.abort();
+    throw new BookReadError('stopped', 'stopped');
+  }
 
   let file = null;
   let pending = null; // the last call to Excel
@@ -185,7 +198,10 @@ export async function readBook({
   try {
     file = await ask((done) => source.getFileAsync(office.FileType?.Compressed ?? 'compressed', { sliceSize: SLICE_BYTES }, (answer) => {
       // nobody waits any more: an open file would hold memory and one of the two places Excel has
-      if (!wanted && answer?.status === 'succeeded') close(answer.value).then(keepMark);
+      if (!wanted && answer?.status === 'succeeded') {
+        mustAsk = Boolean(excel); // and nobody listens any more either
+        close(answer.value).then(keepMark);
+      }
       done(answer);
     }));
     // at once too: the pane may be closed while the slices come
@@ -199,6 +215,9 @@ export async function readBook({
     wanted = false;
     if (file !== null) await close(file);
     await settled(keepMark(), closeMs);
+    // in a large workbook Excel tells of an edit only when it has nothing else to do; the result does not wait for that
+    if (!mustAsk) setTimeout(() => keepMark().finally(() => listening.abort()), closeMs);
+    else listening.abort();
   }
   return { size, blob: keep ? new Blob(parts) : null, isClosed };
 }

@@ -7,10 +7,12 @@ export function start(ui, state) {
   const name = p('', 'book');
   const saved = p('');
   const safe = t('panel.start.safe');
+  const warning = screen.interrupted ? p(t('panel.start.interrupted'), 'warn') : null;
+  const enough = screen.interrupted ? ui.button(t('panel.start.interruptedEnough'), 'forget', { name: 'small' }) : null;
   return {
     title: t('panel.start.title'),
     body: [
-      screen.interrupted ? p(t('panel.start.interrupted'), 'warn') : null,
+      warning, enough,
       name,
       p(t('panel.start.text')),
       saved,
@@ -20,7 +22,13 @@ export function start(ui, state) {
     ],
     note: screen.stopped ? `${t('panel.stopped')} ${safe}` : safe,
     nav: [ui.button(t('panel.check'), 'check', { name: 'primary' })],
-    update({ book }) {
+    update({ book, screen: now }, frame) {
+      if (enough !== null && !now.interrupted && !enough.hidden) {
+        const hadFocus = ui.hasFocus(enough);
+        warning.hidden = true;
+        enough.hidden = true;
+        if (hadFocus) frame.title.focus();
+      }
       name.textContent = shown(book.name ?? '');
       name.hidden = !book.name;
       saved.textContent = t(book.isSaved ? 'panel.start.edits' : 'panel.start.unsaved');
@@ -37,7 +45,8 @@ export function progress(ui, state) {
   const bar = el('progress', { max: 100, 'aria-label': title(state) });
   return {
     title: title(state),
-    body: [bar, p(t('panel.progress.note'))],
+    // Only a pane that is open can put back the mark "not saved yet" (`readBook`).
+    body: [bar, p(t('panel.progress.note')), state.host.system === 'other' ? p(t('panel.progress.keepOpen')) : null],
     note: t('panel.start.safe'),
     nav: [ui.button(t('ui.optimize.progress.cancel'), 'cancel')],
     /** One screen for both phases: the focus stays on «Cancel», and only the change of the phase is read out. */
