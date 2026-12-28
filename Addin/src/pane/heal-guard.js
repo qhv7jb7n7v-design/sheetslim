@@ -143,6 +143,9 @@ export async function takeLists(context, sync, rows = []) {
   return lists;
 }
 
+/** The reading in between may have dropped the mark, and then the file on the disk is no copy of what is open. */
+export const stillUnsaved = ({ gate }, now) => (gate.isDirty === false ? now : { ...now, gate: { ...now.gate, isDirty: gate.isDirty } });
+
 /** Where a name leads and whether it is seen: both must be as they were when the list was made. */
 export const nameLook = ({ formula, visible }) => JSON.stringify([formula, visible]);
 
@@ -246,7 +249,7 @@ export function inBoth(ticked, listed) {
 
 const LAST_COLUMN = 16_384;
 const STOP_MS = 5_000;
-const OWN_MS = 1_500;
+const OWN_MS = 5_000;
 const EVENTS = ['onChanged', 'onFormatChanged', 'onAdded', 'onDeleted', 'onNameChanged', 'onVisibilityChanged'];
 
 /** `B5`, `C2:D9`, `5:9`, `C:D`, several with commas → rectangles; null: not understood. */

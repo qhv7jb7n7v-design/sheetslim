@@ -6,7 +6,8 @@ export function readHost(Office) {
   return {
     system: Office.context.platform === Office.PlatformType.Mac ? 'mac' : 'other',
     // `CompressedFile` is `getFileAsync` with the workbook itself; without it there is nothing to check.
-    canRead: has('CompressedFile', '1.1') && has('ExcelApi', '1.7'),
+    // 1.9 has the mark "not saved yet": a reading may drop it, and without it nobody could put it back.
+    canRead: has('CompressedFile', '1.1') && has('ExcelApi', '1.9'),
     canHeal: has('ExcelApi', '1.14'),
     canUndo: has('ExcelApi', '1.20'),
     canFocusGrid: has('ExcelApiDesktop', '1.1'),

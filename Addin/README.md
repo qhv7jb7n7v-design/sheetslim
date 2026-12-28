@@ -66,7 +66,9 @@ node Addin/tools/make-manifests.mjs
 
 **Отладчик панели.** Включить: `defaults write com.microsoft.Excel OfficeWebAddinDeveloperExtras -bool true`, затем в панели правой кнопкой – «Проверить элемент». Выключить: `defaults delete com.microsoft.Excel OfficeWebAddinDeveloperExtras`.
 
-## Windows (не проверено)
+## Windows
+
+Проверено 28.12.2026 на Windows 11 24H2 с Office LTSC 2021. Microsoft 365 и Office 2024 – не проверялись.
 
 Нужен только Windows PowerShell 5.1, он есть в Windows. Прав администратора не нужно, ничего не скачивается.
 
@@ -81,7 +83,7 @@ node Addin/tools/make-manifests.mjs
 1. `.\Addin\tools\install-windows.ps1`
 2. **Доверенным сертификат делаете вы**: дважды щёлкнуть `sheetslim-localhost.cer` → «Установить сертификат» → «Текущий пользователь» → «Поместить все сертификаты в следующее хранилище» → «Доверенные корневые центры сертификации» → «Готово» → «Да».
 3. `.\Addin\tools\serve-windows.ps1`, окно не закрывать.
-4. Перезапустить Excel. Кнопка – на «Главной»; если её нет – «Надстройки» («Мои надстройки») → «Надстройки разработчика».
+4. Перезапустить Excel. В первый раз кнопки на «Главной» нет: «Вставка» → «Надстройки» → **стрелка** рядом с «Мои надстройки» → «Надстройки для разработчиков» → SheetSlim. Потом кнопка остаётся на «Главной».
 
 **Если Windows запрещает** скрипт, сертификат или надстройку, скрипты останавливаются и говорят об этом. Запрет не обходим: политику запуска скриптов ради панели не менять. В обычной Windows скрипты часто выключены (`Get-ExecutionPolicy` отвечает `Restricted`) – тогда решает владелец компьютера.
 
@@ -181,7 +183,9 @@ Another built folder: `--panel DIR`. A panel built for a site needs no server or
 
 **Debugger of the panel.** On: `defaults write com.microsoft.Excel OfficeWebAddinDeveloperExtras -bool true`, then right-click in the panel and choose Inspect Element. Off: `defaults delete com.microsoft.Excel OfficeWebAddinDeveloperExtras`.
 
-## Windows (not tested)
+## Windows
+
+Tested on 28 December 2026 on Windows 11 24H2 with Office LTSC 2021. Not tested: Microsoft 365, Office 2024.
 
 Windows PowerShell 5.1 is enough, and Windows has it. No administrator, no downloads.
 
@@ -196,7 +200,7 @@ The built folder `Addin\dist` has to be on this computer (building takes Node; a
 1. `.\Addin\tools\install-windows.ps1`
 2. **Trusting the certificate is up to you**: double-click `sheetslim-localhost.cer` → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities → Finish → Yes.
 3. `.\Addin\tools\serve-windows.ps1`, and keep the window open.
-4. Restart Excel. The button is on the Home tab; if not, look in Add-ins (My Add-ins) → Developer Add-ins.
+4. Restart Excel. The first time there is no button on the Home tab: Insert → Add-ins → the **arrow** next to My Add-ins → Developer Add-ins → SheetSlim. After that the button stays on the Home tab. (The names of the menus are translated from a Russian Excel.)
 
 **If Windows forbids** the script, the certificate or the add-in, the scripts stop and say so. They do not get around it, and neither should you: do not change the execution policy for the panel. Scripts are often off in an ordinary Windows (`Get-ExecutionPolicy` says `Restricted`); then it is for the owner of the computer to decide.
 

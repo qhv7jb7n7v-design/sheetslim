@@ -206,6 +206,12 @@ test('before Excel 1.20 no screen promises undo', async () => {
   assert.equal(ancient.title(), 'Эта версия Excel не подходит');
 });
 
+test('an old Excel for Windows says before the check what it costs', async () => {
+  const says = async (platform, version) => (await pane({ platform, api: { ExcelApi: version, CompressedFile: '1.1' } })).text().includes('после проверки Ctrl+Z их уже не отменит');
+  assert.deepEqual([await says('PC', '1.14'), await says('PC', '1.20'), await says('Mac', '1.14')], [true, false, false]);
+  assert.equal((await pane({ api: { ExcelApi: '1.8', CompressedFile: '1.1' } })).title(), 'Эта версия Excel не подходит', 'no mark "not saved yet" there');
+});
+
 test('Windows has its own keys and is told that the app is for the Mac', async () => {
   const it = await pane({ platform: 'PC', language: 'en-US', answer: full('en') });
   await it.press('Check the Workbook');

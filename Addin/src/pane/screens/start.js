@@ -3,7 +3,7 @@ import { shown } from './dom.js';
 
 export function start(ui, state) {
   const { t, p } = ui;
-  const { screen } = state;
+  const { screen, host } = state;
   const name = p('', 'book');
   const saved = p('');
   const safe = t('panel.start.safe');
@@ -14,6 +14,8 @@ export function start(ui, state) {
       name,
       p(t('panel.start.text')),
       saved,
+      // Excel 2021 for Windows: putting back the mark "not saved yet" costs the history of undo (`readBook`).
+      host.system === 'other' && !host.canUndo ? p(t('panel.start.noUndo', { keys: t('panel.keys.undo.other') })) : null,
       ui.details(t('panel.start.more'), [p(t('panel.start.moreText')), p(t('panel.start.trace'))]),
     ],
     note: screen.stopped ? `${t('panel.stopped')} ${safe}` : safe,

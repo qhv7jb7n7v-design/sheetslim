@@ -191,3 +191,74 @@ test('the name of the workbook, from Excel or from its address', async () => {
   ];
   for (const [name, url, ...expected] of cases) assert.deepEqual(Object.values(await describe(name, url)), expected, String(url));
 });
+
+/** An Excel with the mark "not saved yet" that its own export takes off, as on Windows. */
+function marked(isDirty, { bytes = noise(5_000), faults = {}, drops = true, refuses = 0 } = {}) {
+  const { office, log } = fakeOffice(bytes, faults);
+  const book = { isDirty, writes: 0, whenOpen: [], left: refuses };
+  const { document } = office.context;
+  const open = document.getFileAsync;
+  document.getFileAsync = (type, options, done) => open(type, options, (answer) => {
+    if (drops && answer.status === 'succeeded') book.isDirty = false;
+    done(answer);
+  });
+  const excel = {
+    async run(...args) {
+      const queue = [];
+      const seen = {};
+      const workbook = {
+        load(what) { assert.equal(what, 'isDirty'); queue.push(() => { seen.value = book.isDirty; }); },
+        get isDirty() { return seen.value; },
+        set isDirty(value) {
+          assert.deepEqual([value, args[0]], [true, { delayForCellEdit: true }]);
+          queue.push(() => {
+            if (book.left > 0) { book.left -= 1; throw new Error('busy'); }
+            book.isDirty = value; book.writes += 1; book.whenOpen.push(log.open);
+          });
+        },
+      };
+      return args.at(-1)({ workbook, sync: async () => { for (const step of queue.splice(0)) step(); } });
+    },
+  };
+  return { office, excel, book, log };
+}
+
+test('unsaved work stays marked as unsaved, also when the reading ends badly', async () => {
+  const cases = {
+    'read to the end': [{}, {}, null],
+    'over the limit': [{}, { limit: 10 }, 'tooLarge'],
+    'a slice is refused': [{ faults: { slice: () => failed('Internal', 5001) } }, {}, 'excel'],
+    'silent in the middle': [{ faults: { slice: () => null } }, { silenceMs: 40, closeMs: 40 }, 'silent'],
+    'Excel is busy at first': [{ refuses: 2 }, {}, null],
+  };
+  for (const [name, [more, options, code]] of Object.entries(cases)) {
+    const at = marked(true, more);
+    const error = await readBook({ ...at, limit: 1e6, ...options }).then(() => null, (one) => one.code);
+    assert.deepEqual([error, at.book.isDirty, at.book.writes, at.log.open], [code, true, 1, 0], name);
+    assert.deepEqual(at.book.whenOpen, [1], `${name}: at once, before the slices`);
+  }
+});
+
+test('a file that opens after "Stop" drops the mark too, and it is put back', async () => {
+  const at = marked(true, { faults: { open: 60 } });
+  const stop = new AbortController();
+  const reading = readBook({ ...at, limit: 1e6, signal: stop.signal, closeMs: 10 });
+  setTimeout(() => stop.abort(), 20);
+  await assert.rejects(reading, { code: 'stopped' });
+  await pause(100);
+  assert.deepEqual([at.book.isDirty, at.log.open], [true, 0]);
+});
+
+test('the mark is written only where it was and is gone: a write costs the history of undo', async () => {
+  for (const [isDirty, drops] of [[false, true], [true, false]]) {
+    const at = marked(isDirty, { drops });
+    await readBook({ ...at, limit: 1e6 });
+    assert.deepEqual([at.book.isDirty, at.book.writes], [isDirty, 0]);
+  }
+  const mute = marked(true);
+  const { run } = mute.excel;
+  let calls = 0;
+  mute.excel.run = (...args) => ((calls += 1) === 1 ? Promise.reject(new Error('a cell is being edited')) : run(...args));
+  await readBook({ ...mute, limit: 1e6 });
+  assert.equal(mute.book.isDirty, true, 'not known counts as not saved');
+});

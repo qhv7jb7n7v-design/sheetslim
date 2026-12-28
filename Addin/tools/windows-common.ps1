@@ -1,5 +1,5 @@
-﻿# NOT TESTED ON WINDOWS: written without access to Windows or PowerShell.
-# НЕ ПРОВЕРЕНО НА WINDOWS.
+﻿# Tested on 28.12.2026: Windows 11 24H2, PowerShell 5.1, Office LTSC 2021. Not tested: a computer whose
+# rules forbid something.
 #
 # What install-windows.ps1 and serve-windows.ps1 share. Windows PowerShell 5.1.
 

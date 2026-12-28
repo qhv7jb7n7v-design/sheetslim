@@ -67,7 +67,7 @@ for (const name of scripts) {
   test(`${name}: reads as Windows PowerShell 5.1`, () => {
     const text = source(name);
     assert.ok(text.startsWith("\ufeff"), "5.1 takes a file without the mark for the local code page");
-    assert.match(text, /NOT TESTED ON WINDOWS/);
+    assert.match(text, /Tested on 28\.12\.2026: Windows 11/);
     const bare = skeleton(text.slice(1));
     // Not in 5.1: ?: ?? ?. && || clean{} ; and quotes of a word processor end strings.
     assert.doesNotMatch(bare, /&&|\|\||\?\?|\?\.|\s\?\s|\bclean\s*\{/);

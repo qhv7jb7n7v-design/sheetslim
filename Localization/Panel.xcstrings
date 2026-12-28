@@ -3245,6 +3245,23 @@
         }
       }
     },
+    "panel.start.noUndo": {
+      "comment": "Arguments: keys",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If there are unsaved changes, %1$@ will not undo them after the check. The changes themselves stay."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если в книге есть несохранённые правки, после проверки %1$@ их уже не отменит. Сами правки останутся."
+          }
+        }
+      }
+    },
     "panel.start.safe": {
       "localizations": {
         "en": {

@@ -15,7 +15,7 @@ import { copyAdvice } from './backup.js';
 import { BOOK_LIMITS, readBook } from './book-reader.js';
 import {
   Edits, ExcelError, allOf, askRows, countOf, healSupport, inBoth, inExcel, isLive, isNothing, knownName, linesOf, nameLook, noTasks,
-  sameLines, sheetsOfNames, takeLists, whatChanged, wordOf,
+  sameLines, sheetsOfNames, stillUnsaved, takeLists, whatChanged, wordOf,
 } from './heal-guard.js';
 
 const BATCH = 500;
@@ -123,13 +123,13 @@ export async function heal(options) {
 
 /**
  * After "I have undone it": is the workbook the one it was before?
- * @param {{before: Blob, client: object, language: string, office?: object, signal?: AbortSignal, read?: typeof readBook}} options
+ * @param {{before: Blob, client: object, language: string, office?: object, excel?: object, signal?: AbortSignal, read?: typeof readBook}} options
  * @returns {Promise<{isSame: boolean, check: object, size: number}>} rejects with the error of the reader or the core
  */
-export async function checkUndone({ before, client, language, office = globalThis.Office, signal, read = readBook }) {
+export async function checkUndone({ before, client, language, office = globalThis.Office, excel = globalThis.Excel, signal, read = readBook }) {
   const { report, read: book } = await client.compare({
     before, language, signal,
-    book: (onChunk, stopped) => read({ office, limit: BOOK_LIMITS.heal, onChunk, signal: stopped }),
+    book: (onChunk, stopped) => read({ office, excel, limit: BOOK_LIMITS.heal, onChunk, signal: stopped }),
   });
   return { isSame: isClean(report), check: report, size: book.size };
 }
@@ -296,10 +296,10 @@ class Healing {
     const { report, read } = await this.#o.client.examine({
       extension: this.#o.extension, language: this.#o.language, signal,
       book: (onChunk, stopped) => this.#o.read({
-        office: this.#o.office, limit: BOOK_LIMITS.heal, keep: true, onChunk, signal: stopped, ...this.#how,
+        office: this.#o.office, excel: this.#o.excel, limit: BOOK_LIMITS.heal, keep: true, onChunk, signal: stopped, ...this.#how,
       }),
     });
-    const second = await lists();
+    const second = stillUnsaved(first, await lists());
     const change = whatChanged(first, second);
     this.#now = { lists: second, report, blob: read.blob, size: read.size, mark, change, isSteady: change === null && !this.#edits.since(mark) };
     return this.#now;

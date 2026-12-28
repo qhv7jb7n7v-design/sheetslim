@@ -1,4 +1,5 @@
-// The open workbook as Excel exports it (design 9.1, sections 1 and 8). Only reads: nothing here changes the workbook.
+// The open workbook as Excel exports it (design 9.1, sections 1 and 8). Nothing here changes the workbook but one mark,
+// "not saved yet", and that one is only put back.
 // There is no state between two calls, so two panes or two readings never mix.
 
 /** What is asked of Excel at a time. The last slice is shorter. */
@@ -98,6 +99,39 @@ async function digest(bytes) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).join();
 }
 
+// MARK: the mark "not saved yet"
+//
+// Excel for Windows takes its own export for a save and drops the mark (trial D0, Excel 2021). It would then close the
+// workbook without a question, and every edit since the last save would be gone. So the mark is put back.
+
+/** null: Excel does not say. */
+async function isUnsaved(excel, waitMs) {
+  try {
+    const answer = await whileWaiting(excel.run(async (context) => {
+      const { workbook } = context;
+      workbook.load('isDirty');
+      await context.sync();
+      return workbook.isDirty;
+    }), waitMs);
+    return typeof answer === 'boolean' ? answer : null;
+  } catch { return null; }
+}
+
+/**
+ * Only if it is gone: a write costs the person their history of undo in Excel 2021. While a cell is being edited Excel
+ * keeps the request and does it afterwards.
+ */
+function putBackUnsaved(excel) {
+  return excel.run({ delayForCellEdit: true }, async (context) => {
+    const { workbook } = context;
+    workbook.load('isDirty');
+    await context.sync();
+    if (workbook.isDirty !== false) return;
+    workbook.isDirty = true;
+    await context.sync();
+  });
+}
+
 /**
  * Reads the workbook once, slice by slice, each handed on before the next is asked for. The file of Excel is closed
  * before this settles, also after an error and a stop; if Excel is silent, not later than some seconds after, and a file
@@ -109,18 +143,29 @@ async function digest(bytes) {
  * @param {boolean} [options.keep] true: the result has the whole export as a Blob, the workbook "before"
  * @param {AbortSignal} [options.signal]
  * @param {object} [options.office] Office.js
+ * @param {object} [options.excel] for the mark "not saved yet": it is after the reading what it was before
  * @param {number} [options.silenceMs] how long one answer of Excel may take
  * @param {number} [options.closeMs] how long the end waits for an unfinished call, and then for the closing
  * @returns {Promise<{size: number, blob: Blob | null, isClosed: boolean}>} `isClosed` false: Excel did not confirm it,
  *   the bytes are whole all the same, but it may refuse the next reading
  */
 export async function readBook({
-  limit, onChunk = () => {}, keep = false, signal, office = globalThis.Office, silenceMs = SILENCE_MS, closeMs = CLOSE_MS,
+  limit, onChunk = () => {}, keep = false, signal, office = globalThis.Office, excel = globalThis.Excel, silenceMs = SILENCE_MS, closeMs = CLOSE_MS,
 }) {
   if (!(limit > 0)) throw new TypeError('a limit is needed');
   if (signal?.aborted) throw new BookReadError('stopped', 'stopped');
   const source = office?.context?.document;
   if (typeof source?.getFileAsync !== 'function') throw new BookReadError('unavailable', 'no getFileAsync');
+
+  // what Excel does not say counts as "not saved": a needless question on closing is better than lost work
+  const mustAsk = Boolean(excel) && (await isUnsaved(excel, closeMs)) !== false;
+  const keepMark = async () => {
+    if (!mustAsk) return;
+    for (let turn = 0; turn < 3; turn += 1) {
+      try { return await putBackUnsaved(excel); } catch { /* once more */ }
+    }
+  };
+  if (signal?.aborted) throw new BookReadError('stopped', 'stopped');
 
   let file = null;
   let pending = null; // the last call to Excel
@@ -140,9 +185,11 @@ export async function readBook({
   try {
     file = await ask((done) => source.getFileAsync(office.FileType?.Compressed ?? 'compressed', { sliceSize: SLICE_BYTES }, (answer) => {
       // nobody waits any more: an open file would hold memory and one of the two places Excel has
-      if (!wanted && answer?.status === 'succeeded') close(answer.value);
+      if (!wanted && answer?.status === 'succeeded') close(answer.value).then(keepMark);
       done(answer);
     }));
+    // at once too: the pane may be closed while the slices come
+    await settled(keepMark(), closeMs);
     size = await readSlices(file, { limit, onChunk, parts: keep ? parts : null, ask, signal });
   } finally {
     if (file === null && pending !== null) {
@@ -151,6 +198,7 @@ export async function readBook({
     } else if (pending !== null) await settled(pending, closeMs); // a slice may still be on its way
     wanted = false;
     if (file !== null) await close(file);
+    await settled(keepMark(), closeMs);
   }
   return { size, blob: keep ? new Blob(parts) : null, isClosed };
 }

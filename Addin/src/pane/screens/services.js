@@ -55,7 +55,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
       const { report, read: got } = await core.examine({
         extension: book.extension, language, signal,
         onProgress: (step) => send({ type: 'check.progress', phase: 'looking', done: step.done, total: step.total }),
-        book: (onChunk, stopped) => read({ office: Office, limit: BOOK_LIMITS.check, keep: true, onChunk, signal: stopped }),
+        book: (onChunk, stopped) => read({ office: Office, excel: Excel, limit: BOOK_LIMITS.check, keep: true, onChunk, signal: stopped }),
       });
       await keep(got.blob);
       mark(storage, false);
@@ -112,7 +112,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
     }),
 
     async undone(_, { signal }) {
-      const { check } = await checkUndone({ before: backup.blob, client: await client(), language, office: Office, signal, read });
+      const { check } = await checkUndone({ before: backup.blob, client: await client(), language, office: Office, excel: Excel, signal, read });
       return { check };
     },
   };

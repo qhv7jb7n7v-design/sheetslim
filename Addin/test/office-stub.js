@@ -18,10 +18,11 @@ const isAtLeast = (have, want) => {
  * @param {{name: string, builtIn?: boolean}[]} [options.styles]
  * @param {{name: string, visibility?: string, isProtected?: boolean, rows?: number[]}[]} [options.sheets] rows: numbers
  *   of the rows that have a format and nothing else
+ * @param {boolean} [options.dropsMark] Excel for Windows: handing over the file counts as a save (trial D0)
  */
 export function officeStub({
   api = { ExcelApi: '1.20', ExcelApiDesktop: '1.1', CompressedFile: '1.1' }, platform = 'Mac', language = 'ru-RU', theme,
-  url = '/Users/me/Бюджет отдела.xlsx', facts = {}, names = [], styles = [], sheets = [{ name: 'Лист1' }], bytes = new Uint8Array(0),
+  url = '/Users/me/Бюджет отдела.xlsx', facts = {}, dropsMark = false, names = [], styles = [], sheets = [{ name: 'Лист1' }], bytes = new Uint8Array(0),
 } = {}) {
   const book = {
     facts: { name: url.split(/[\\/]/).pop() || 'Книга1', readOnly: false, autoSave: false, isDirty: false, previouslySaved: url !== '', isShared: false, ...facts },
@@ -54,6 +55,11 @@ export function officeStub({
           if (key in object) return object[key];
           if (loaded.has(key)) return loaded.get(key);
           throw failure(`PropertyNotLoaded: ${key}`);
+        },
+        set(_, key, value) {
+          if (key !== 'isDirty') throw failure(`ReadOnly: ${key}`);
+          later(() => { find()[key] = value; history.length = 0; }); // the trial D0 saw that too
+          return true;
         },
       });
     };
@@ -164,6 +170,7 @@ export function officeStub({
         getFileAsync(_, { sliceSize }, done) {
           if (log.openFiles === 2) return done({ status: 'failed', error: failure('TooManyFiles') });
           log.openFiles += 1;
+          if (dropsMark) book.facts.isDirty = false;
           const slice = (index) => bytes.subarray(index * sliceSize, (index + 1) * sliceSize);
           return done({ status: 'succeeded', value: {
             size: bytes.length, sliceCount: Math.ceil(bytes.length / sliceSize),
