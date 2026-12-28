@@ -12,7 +12,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать лишние имена, которых панель не видит по отдельности: %1$lld"
+            "value": "Убрать лишние имена, которые панель не различает: %1$lld"
           }
         }
       }
@@ -44,7 +44,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать лишние стили, которых панель не видит по отдельности: %1$lld"
+            "value": "Убрать лишние стили, которые панель не различает: %1$lld"
           }
         }
       }
@@ -1814,13 +1814,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the ones you do not need at the next step."
+            "value": "You can remove the ones you do not need."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уберите ненужные на следующем шаге."
+            "value": "Ненужные можно убрать."
           }
         }
       }
@@ -1862,13 +1862,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the unneeded names at the next step: Excel usually removes such links with them."
+            "value": "Remove the unneeded names: Excel usually removes such links with them."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уберите лишние имена на следующем шаге: Excel обычно убирает такие связи вместе с ними."
+            "value": "Уберите лишние имена: Excel обычно убирает такие связи вместе с ними."
           }
         }
       }
@@ -4182,13 +4182,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empty rows below the data can be cleaned up at the next step; the SheetSlim app removes the rest."
+            "value": "The panel resets the format of empty rows below the data; the SheetSlim app removes the rest."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пустые строки ниже данных можно вылечить на следующем шаге, остальное уберёт программа SheetSlim."
+            "value": "Панель сбрасывает формат пустых строк ниже данных, остальное убирает программа SheetSlim."
           }
         }
       }
@@ -5494,13 +5494,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We could not read the macros: we do not know whether they need what we will remove."
+            "value": "We could not read the macros: we do not know which names and styles they need."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитать макросы не удалось: неизвестно, нужно ли им то, что мы уберём."
+            "value": "Прочитать макросы не удалось: мы не знаем, какие имена и стили им нужны."
           }
         }
       }

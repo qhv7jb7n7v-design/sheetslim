@@ -72,13 +72,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After this %1$@ brings nothing back, your earlier changes included."
+            "value": "After this %1$@ brings nothing back, not even your earlier changes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ после этого не вернёт ничего, и ваши прежние правки тоже."
+            "value": "%1$@ после этого не вернёт ничего, даже ваши прежние правки."
           }
         }
       }
@@ -143,7 +143,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать имена, которые держатся за имена из другой строки: %1$lld"
+            "value": "Убрать имена, которые зависят от имён из другой строки: %1$lld"
           }
         }
       }
@@ -186,7 +186,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove broken names and names that lead to other workbooks: %1$lld"
+            "value": "Remove broken names and names that point to other workbooks: %1$lld"
           }
         },
         "ru": {
@@ -396,13 +396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Someone else is editing this workbook: the changes go to the file and to other people at once. Closing the workbook without saving will not help."
+            "value": "Someone else is editing this workbook: it will change for them at once too."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Книгу сейчас правит кто-то ещё: правки сразу уйдут в файл и к другим людям. Закрыть книгу без сохранения не поможет."
+            "value": "Книгу сейчас правит кто-то ещё: у других она тоже сразу изменится."
           }
         }
       }
@@ -534,7 +534,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ещё есть имена, которые держатся друг за друга: %1$lld. Они уйдут, только если отметить обе строки об именах."
+            "value": "Ещё есть имена, которые зависят друг от друга: %1$lld. Они уйдут, только если отметить обе строки об именах."
           }
         }
       }
@@ -551,7 +551,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уйдут и имена, которые держатся друг за друга: %1$lld."
+            "value": "Уйдут и имена, которые зависят друг от друга: %1$lld."
           }
         }
       }
@@ -739,13 +739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If your last changes are not saved yet, only a copy will bring them back after the clean-up. If you have saved everything, the file on the disk is your copy."
+            "value": "If you do not like something, you can go back to the copy. If all your changes are already saved, the file on the disk is your copy."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Если последние правки ещё не сохранены, после лечения вернуть их можно будет только из копии. Если вы всё сохранили, копией служит файл на диске."
+            "value": "Если что-то не понравится, вернуться можно будет к копии. Если все ваши правки уже сохранены, копией служит файл на диске."
           }
         }
       }
@@ -997,13 +997,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We could not check: %1$@. We know nothing about that."
+            "value": "We could not check: %1$@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось проверить: %1$@. Об этом мы ничего не знаем."
+            "value": "Не удалось проверить: %1$@."
           }
         }
       }
@@ -1194,13 +1194,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Cleaning up a %1$@ workbook takes about %2$lld second."
+                  "value": "Cleaning up a %1$@ workbook may take %2$lld second or longer."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Cleaning up a %1$@ workbook takes about %2$lld seconds."
+                  "value": "Cleaning up a %1$@ workbook may take %2$lld seconds or longer."
                 }
               }
             }
@@ -1212,25 +1212,25 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Книга на %1$@ лечится около %2$lld секунды."
+                  "value": "Книга на %1$@ может лечиться %2$lld секунду и дольше."
                 }
               },
               "few": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Книга на %1$@ лечится около %2$lld секунд."
+                  "value": "Книга на %1$@ может лечиться %2$lld секунды и дольше."
                 }
               },
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Книга на %1$@ лечится около %2$lld секунд."
+                  "value": "Книга на %1$@ может лечиться %2$lld секунд и дольше."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Книга на %1$@ лечится около %2$lld секунды."
+                  "value": "Книга на %1$@ может лечиться %2$lld секунды и дольше."
                 }
               }
             }
@@ -1307,13 +1307,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This takes a smaller copy of the file, and the panel does not make one."
+            "value": "For this the app writes a new, smaller copy of the file. The panel cannot do that."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Для этого нужна уменьшенная копия файла, а панель её не делает."
+            "value": "Для этого программа записывает новую, уменьшенную копию файла. Панель так не умеет."
           }
         }
       }
@@ -1361,7 +1361,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вылечим здесь"
+            "value": "Можно вылечить здесь"
           }
         }
       }
@@ -1489,13 +1489,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "These are names of cells. There is %1$lld, and the workbook needs %2$lld. The others go along when sheets are copied to other workbooks."
+                  "value": "These are names of cells. There is %1$lld name, and the workbook needs %2$lld. Unneeded ones may get into other workbooks when sheets are copied there."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "These are names of cells. There are %1$lld, and the workbook needs %2$lld. The others go along when sheets are copied to other workbooks."
+                  "value": "These are names of cells. There are %1$lld names, and the workbook needs %2$lld. Unneeded ones may get into other workbooks when sheets are copied there."
                 }
               }
             }
@@ -1504,7 +1504,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это названия ячеек. Всего их %1$lld, нужно %2$lld. Лишние копируются вместе с листами в другие книги."
+            "value": "Это названия ячеек. Всего имён %1$lld, нужно %2$lld. Лишние могут попасть в другие книги, когда туда копируют листы."
           }
         }
       }
@@ -2288,13 +2288,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A 20 MB workbook takes about 10 seconds to check."
+            "value": "With a large workbook this can take tens of seconds."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Книга на 20 МБ проверяется около 10 секунд."
+            "value": "С большой книгой это может занять несколько десятков секунд."
           }
         }
       }
@@ -2352,13 +2352,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closing the workbook without saving will not help: a copy brings everything back."
+            "value": "Closing the workbook without saving will not help: a copy brings everything back, if you saved one."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закрыть книгу без сохранения не поможет: вернуть всё можно копией."
+            "value": "Закрыть книгу без сохранения не поможет: вернуть всё можно копией, если вы её сохранили."
           }
         }
       }
@@ -3169,13 +3169,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We will show what it does not need and what is broken. What it does not need can be cleaned up right here."
+            "value": "We will show what it does not need and what is broken. What can be cleaned up right here, we will offer to clean up."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Покажем, что в ней лишнего и что сломано. Лишнее предложим вылечить прямо здесь."
+            "value": "Покажем, что в ней лишнего и что сломано. Что можно вылечить прямо здесь, предложим вылечить."
           }
         }
       }
@@ -3201,13 +3201,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you save the workbook, Excel writes the number of this add-in into it. None of your data is there."
+            "value": "When you save the workbook, Excel itself adds a mark of the SheetSlim panel to it. The mark holds none of your data."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда вы сохраните книгу, Excel запишет в неё номер этой надстройки. Ваших данных там нет."
+            "value": "Когда вы сохраните книгу, Excel сам добавит в неё отметку о панели SheetSlim. Ваших данных в ней нет."
           }
         }
       }

@@ -247,7 +247,7 @@ test('the stages: only what was ticked, the count, «Stop», and a long silence'
   const it = await healing({ heal: hold });
   const list = () => it.root.all((node) => node.tag === 'li').map((node) => node.textContent);
   assert.equal(list().length, 6);
-  assert.match(it.text(), /Книга на 20\u00a0МБ лечится около 40 секунд\./);
+  assert.match(it.text(), /Книга на 20\u00a0МБ может лечиться 40 секунд и дольше\./);
   stage('names', { done: 500, total: 1253 });
   assert.deepEqual(list().slice(0, 2), ['✓Запоминаем, какой книга была, готово', '●Убираем имена500 из 1\u00a0253']);
   assert.equal(it.document.getElementById('live').textContent, 'Убираем имена');
@@ -274,5 +274,5 @@ test('the stages: only what was ticked, the count, «Stop», and a long silence'
   assert.match(list().at(-1), /●Проверяем ещё раз/);
   const styles = await healing({ heal: hold, ticks: ['styles'], size: 1_000_000 });
   assert.deepEqual(styles.root.all((node) => node.tag === 'li').map((node) => node.textContent.slice(1)), ['Запоминаем, какой книга была', 'Убираем стили', 'Проверяем, что остальное не изменилось']);
-  assert.ok(!/лечится около/.test(styles.text()));
+  assert.ok(!/может лечиться/.test(styles.text()));
 });

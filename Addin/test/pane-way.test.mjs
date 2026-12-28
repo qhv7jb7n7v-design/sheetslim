@@ -149,7 +149,7 @@ test('the whole way over the reports of the core: the numbers of step 2 are what
     const before = structuredClone(model);
     const it = await whole(model, { panel: (book) => lessOf(raw, book), extra: linksGone ? { linksGone } : {} });
     await it.toChoice(...lines);
-    if (name === 'together') assert.match(it.text(), lines.length === 2 ? /Уйдут и имена, которые держатся друг за друга: 3\./ : /Ещё есть имена, которые держатся друг за друга: 3\. Они уйдут, только если/);
+    if (name === 'together') assert.match(it.text(), lines.length === 2 ? /Уйдут и имена, которые зависят друг от друга: 3\./ : /Ещё есть имена, которые зависят друг от друга: 3\. Они уйдут, только если/);
     if (name === 'macros') assert.equal(it.text().split('Прочитать макросы не удалось').length, 2, 'once');
     await it.press('Вылечить', 'Лечение закончено');
     const rows = (book) => book.sheets.reduce((sum, sheet) => sum + sheet.format.length, 0);
@@ -174,7 +174,7 @@ test('the copy first: saved, the workbook changed after it, saved again', async 
   await it.toChoice('names');
   await it.press('Далее', 'Сначала сохраните копию');
   assert.equal(it.fake.log.changes.length, 0);
-  assert.match(it.text(), /Если последние правки ещё не сохранены/);
+  assert.match(it.text(), /Если все ваши правки уже сохранены/);
   await it.press('Сохранить копию…', 'Копия на месте?');
   assert.equal(it.document.saved.length, 1);
   assert.match(it.text(), /Сохраните саму книгу: ⌘S/);

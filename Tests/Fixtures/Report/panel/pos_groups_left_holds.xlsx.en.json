@@ -81,7 +81,7 @@
 
         ]
       },
-      "title" : "Remove broken names and names that lead to other workbooks: 1",
+      "title" : "Remove broken names and names that point to other workbooks: 1",
       "warnings" : [
 
       ]

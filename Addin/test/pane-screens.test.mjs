@@ -47,7 +47,7 @@ test('from the beginning to step 2 and back', async () => {
   await it.press('Проверить книгу');
   assert.equal(it.title(), 'Есть что подлечить');
   assert.match(it.text(), /Шаг 1 из 3: Здоровье/);
-  assert.match(it.text(), /Всего их 1\u00a0284, нужно 31/);
+  assert.match(it.text(), /Всего имён 1\u00a0284, нужно 31/);
   assert.match(it.text(), /Проверено в 14:32/);
   await it.press('Далее');
   assert.equal(it.title(), 'Что вылечить?');

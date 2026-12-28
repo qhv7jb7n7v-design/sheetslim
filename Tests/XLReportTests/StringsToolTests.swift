@@ -267,10 +267,13 @@ private func expectFailure(_ tree: Tree, _ cause: String) throws {
             let times =
                 language == .en
                 ? [
-                    "Cleaning up a 20 MB workbook takes about 1 second.",
-                    "Cleaning up a 20 MB workbook takes about 40 seconds.",
+                    "Cleaning up a 20 MB workbook may take 1 second or longer.",
+                    "Cleaning up a 20 MB workbook may take 40 seconds or longer.",
                 ]
-                : ["Книга на 20 МБ лечится около 1 секунды.", "Книга на 20 МБ лечится около 40 секунд."]
+                : [
+                    "Книга на 20 МБ может лечиться 1 секунду и дольше.",
+                    "Книга на 20 МБ может лечиться 40 секунд и дольше.",
+                ]
             return numbers.map(localizer.integer)
                 + [999, 3_100_000, 999_950, 34_600_000].map {
                     // a whole number of units loses its zero on the page

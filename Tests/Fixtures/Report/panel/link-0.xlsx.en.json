@@ -295,7 +295,7 @@
 
         ]
       },
-      "title" : "Remove broken names and names that lead to other workbooks: 50",
+      "title" : "Remove broken names and names that point to other workbooks: 50",
       "warnings" : [
 
       ]
