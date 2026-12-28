@@ -2,7 +2,7 @@
 
 [RU](ru.md) · **EN**
 
-This help describes version 1.4. What changed from version to version is in the [changelog](../../CHANGELOG.md).
+This help describes version 1.5. What changed from version to version is in the [changelog](../../CHANGELOG.md).
 
 - [What the app does](#what-the-app-does)
 - [Installation and first launch](#installation-and-first-launch)
@@ -19,6 +19,7 @@ This help describes version 1.4. What changed from version to version is in the 
 - [Special cases](#special-cases)
 - [Checking the copy, and refusals](#checking-the-copy-and-refusals)
 - [What saved reports contain](#what-saved-reports-contain)
+- [The panel in Excel](#the-panel-in-excel)
 - [The xlopt command line](#the-xlopt-command-line)
 - [Updates](#updates)
 - [Questions and problems](#questions-and-problems)
@@ -31,6 +32,9 @@ values, formulas and look of the sheets stay the same in the copy. If the check 
 If Excel may not open the workbook and the cause can be fixed, the app repairs a copy. Then only what you ticked changes in
 it, see [Repairing a workbook](#repairing-a-workbook). In the same way it adapts a workbook downloaded from Google
 Sheets for Excel, see [A workbook from Google Sheets](#a-workbook-from-google-sheets).
+
+There is also a panel inside Excel, for Mac and Windows. Unlike the app, it changes the open workbook, see [The panel in
+Excel](#the-panel-in-excel). Everything else in this help is about the app.
 
 What the app never does:
 
@@ -900,6 +904,142 @@ Look a report through before you send it: the names of files and sheets may them
 The SHA-256 is a fingerprint of the file. The workbook cannot be restored from it, but it can show that two people have
 the same file.
 
+## The panel in Excel
+
+The SheetSlim panel opens inside Excel, on Mac and on Windows. It checks the open workbook and removes from it what you
+ticked.
+
+**The panel changes the open workbook, and you save it.** This is how it differs from the app: the app leaves the original
+file alone and writes a copy. Only the app can make a file smaller, repair a workbook or adapt one from Google Sheets.
+
+The panel is not part of the app. How to install it is described
+[below](#how-to-install-update-and-remove-the-panel).
+
+### How to check and clean up a workbook
+
+1. **Open the panel.** On the Home tab click “SheetSlim (dev)”, then “Check the Workbook”. The mark (dev) means that
+   the panel was installed by hand. Changes you have not saved yet are
+   checked too. With a large workbook this can take tens of seconds; “Cancel” stops the check.
+2. **Health.** The panel shows what can be cleaned up here, what only you can correct and what the app does. Click a line
+   to learn more. “Show in Workbook” takes you to the cell. If there is nothing to clean up, there are no further steps.
+3. **What to clean up.** Tick what you agree with. Nothing is ticked in advance. The tick is your consent: there is no
+   second question. Then click “Clean Up”, or “Next” if the step with the copy comes first.
+4. **The copy.** If the workbook may have unsaved changes, the panel first offers “Save a Copy…”. When the copy is
+   there, click “Yes, Clean Up”. You can also choose “Clean Up Without a Copy”.
+5. **The clean-up.** Do not close the panel or edit the workbook. “Stop” works until the removal of styles begins.
+6. **Result.** How many there were and how many are left, the comparison, and how to undo. Look at the main sheets and save
+   the workbook.
+
+### What can be removed
+
+| What | When to leave it off |
+| --- | --- |
+| Broken names and names that point to other workbooks. A name is a label for cells, such as “Total_2019”. A broken one has lost its cells: they were deleted | If another workbook, a Word document or a query refers to them: it will show an error |
+| Working names that the workbook does not use | If you use them yourself, or another workbook, a Word document or a query refers to them. Hidden names may hold the settings of add-ins |
+| The format of empty rows below the data. Rows with a fill or borders stay | If you are going to add data below: its format will need setting again, and 00123 may turn into 123 |
+| Cell styles that the workbook does not use. Cells will look the same, and Excel will save the workbook faster if there are many unneeded styles | If you are not ready to accept that they **cannot be brought back** |
+
+Sometimes names mention each other and can be removed only if you tick both lines about names. The panel says so. It warns
+about macros, Power Query queries and a signature above the checkboxes: read this before you tick.
+
+### Save a copy, and mind the undo
+
+Click “Save a Copy…”. On a Mac a save window opens. On Windows there may be none: the file goes straight to the Downloads
+folder. The panel cannot see whether it was written, so check yourself.
+
+| Where | What undo brings back |
+| --- | --- |
+| Excel for Mac (16.118 checked), styles **not** removed | ⌘Z brings back the names and the format of rows. Click the grid first. If not everything is back, press it again |
+| Excel for Mac, styles removed | Nothing, not even your earlier changes |
+| Excel 2021 for Windows | **Nothing of what the panel did.** Ctrl+Z may not undo your own earlier changes either, even if you only checked the workbook |
+
+Other ways back:
+
+- **Close the workbook without saving** and open the file from the disk. Everything you had not saved before the clean-up is
+  lost. With AutoSave on, or when several people work in the workbook, this does not help: the changes are already in the
+  file.
+- **Open the copy.** While the result screen is open, you can save a copy from before the clean-up with “Save the Earlier
+  Workbook…”.
+- **Version history,** for workbooks in OneDrive and SharePoint. The whole workbook goes back, so changes others made after
+  that version are lost too.
+
+**If AutoSave is on or others are editing the workbook,** the changes go to the file and to other people at once. The panel
+warns you but does not refuse. It is better to turn AutoSave off or to wait until nobody is working in the workbook.
+
+### How the panel compares the workbook
+
+The panel notes how the workbook was before the clean-up, and after it compares the values, the formulas and the look of the
+sheets. It removes styles last, after the first comparison.
+
+- **“We compared the values, the formulas and the look of the sheets: all as before.”** You can save. Excel may have
+  recalculated formulas with the current date or random numbers; the panel says so.
+- **“Something else has changed”.** Click the grid, undo the clean-up and click “Undone, Check”.
+- **“Do not save this workbook”.** Close it without saving and open the file from the disk, or the copy.
+- **“We could not compare”.** What was not needed is gone, but the panel could not compare the workbook. Look at the sheets
+  yourself.
+
+The comparison does not replace your own look: check the main sheets. If the workbook has macros, run the main ones and
+compare the results.
+
+### What the panel cannot do
+
+- **It does not take workbooks over 60 MB on a Mac and over 25 MB on Windows.** What counts is the size at which Excel hands the workbook over, not the size of
+  the file: our 20 MB workbook reached the panel as 24 MB. Open such a workbook in the SheetSlim app, which exists only for
+  Mac.
+- **It checks only .xlsx and .xlsm.**
+- **It does not clean up a workbook with a protected structure,** it only shows what it found. On a protected sheet it leaves
+  the rows and names alone. It does not take the protection off itself.
+- **It does not clean up a workbook opened as read-only.** Save it under another name.
+- **It does not break links to other workbooks.** If only the removed names used a link, Excel removes the link itself.
+- **It does not clear empty cells to the right of the data or sheets without data.** The app does that.
+
+### How to install, update and remove the panel
+
+There is no ready-made installer yet. The panel opens from your own computer, so it takes commands in Terminal or
+PowerShell, a certificate for 30 days and a window that stays open while you use the panel. All the steps are in the
+[instructions](../../Addin/README.md#sheetslim-in-excel-installing-it-for-testing).
+
+- **Install.** Prepare the folder of the panel, run its script, trust the certificate and restart Excel. On a Mac the button
+  appears on the Home tab. On Windows, the first time open Insert → Add-ins, then the arrow next to My Add-ins, and choose
+  “SheetSlim (dev)” under Developer Add-ins.
+- **Update.** The panel does not update itself. Replace its folder with the new one and open the panel again.
+- **Remove.** Run the installation script with `--remove` on a Mac or `-Remove` on Windows. Restart Excel and delete the
+  folder of the panel. On a Mac also delete the `localhost` certificate from Keychain Access; on Windows the script does it.
+
+If the computer forbids scripts, the certificate or add-ins, do not get around that: ask the administrator.
+
+### Privacy
+
+- The workbook stays on your computer: the panel checks it there and sends it nowhere.
+- The internet is needed: to run an add-in, Excel loads a library from a Microsoft server. What other requests this library
+  makes is up to Microsoft.
+- When you save the workbook, Excel itself adds a mark of the SheetSlim panel to it. The mark holds none of your data. On our
+  computers such a workbook opened without questions; what a person without the panel will see, we have not checked.
+
+### Where we checked the panel
+
+Only on our own test workbooks, up to 20 MB: in the Russian Excel for Mac 16.118 and the Russian Excel LTSC 2021 for
+Windows. In an old Excel there may be no button, or the panel says that this version will not do.
+
+Not checked: Microsoft 365 and Office 2024 for Windows, the English Excel, AutoSave and working together, workbooks with
+macros, work without the internet, screen readers (VoiceOver and others).
+
+### If something is wrong with the panel
+
+**There is no SheetSlim button.** Quit Excel completely and open it again. Look in Home → Add-ins, and on Windows in Insert →
+Add-ins, the arrow next to My Add-ins.
+
+**The panel is empty or does not load.** Check that the window you started it from is open. If the panel stopped working
+after a month, the certificate has expired: you need a new one, see the
+[instructions](../../Addin/README.md#when-it-does-not-work).
+
+**“The check could not be loaded”.** Check that there is internet and that the window you started the panel from is open.
+
+**“Excel did not hand over the workbook”.** Finish typing in the cell, close any Excel dialogs and try again.
+
+**Excel on Windows asks about saving although you changed nothing.** This can happen as soon as the panel is opened. If you
+made no changes, you do not have to save.
+
 ## The xlopt command line
 
 `xlopt` does the same as the app. The [README](../../README.md#the-xlopt-command-line) describes how to install it.
@@ -1057,6 +1197,8 @@ guarantee that none of your data is left in the copy. See the [README](../../REA
 The app does not check for updates itself. “SheetSlim → New Versions…” opens the releases page in the browser. When a
 version is more than 60 days old, a line on the start screen reminds you; you can hide it until the next launch.
 
+The panel in Excel is updated separately, see [The panel in Excel](#how-to-install-update-and-remove-the-panel).
+
 ## Questions and problems
 
 **Why does Excel show a different Ctrl+End?**
@@ -1121,4 +1263,4 @@ The original file has not changed.
 
 **How do I report a problem?**
 Write to [Issues](https://github.com/qhv7jb7n7v-design/sheetslim/issues): the versions of macOS and SheetSlim,
-what you did and what you saw. The page is public: do not attach work files or reports with names that must not be shown.
+what you did and what you saw. If it is about the panel: the versions of Excel and of macOS or Windows. The page is public: do not attach work files or reports with names that must not be shown.

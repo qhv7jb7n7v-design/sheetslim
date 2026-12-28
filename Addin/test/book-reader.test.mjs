@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
-import { BOOK_LIMITS, BookReadError, SLICE_BYTES, describeBook, readBook } from '../src/pane/book-reader.js';
+import { BOOK_LIMITS, BookReadError, bookLimit, SLICE_BYTES, describeBook, readBook } from '../src/pane/book-reader.js';
 import { failed, fakeOffice, noise, ok } from './excel-file-fake.mjs';
 
 const BOOK = noise(2 * SLICE_BYTES + 777);
@@ -10,7 +10,7 @@ const quick = { silenceMs: 60, closeMs: 60 };
 async function read(faults = {}, options = {}, bytes = BOOK) {
   const { office, log } = fakeOffice(bytes, faults);
   const chunks = [];
-  const result = readBook({ office, limit: BOOK_LIMITS.check, onChunk: (chunk) => { chunks.push(chunk); }, ...quick, silenceMs: 5_000, ...options });
+  const result = readBook({ office, limit: BOOK_LIMITS.other, onChunk: (chunk) => { chunks.push(chunk); }, ...quick, silenceMs: 5_000, ...options });
   return { result: await result.catch((error) => error), log, chunks };
 }
 
@@ -54,6 +54,13 @@ test('the bytes may be given away at once, the kept workbook stays whole', async
 
 test('without `keep` nothing is kept', async () => {
   assert.equal((await read()).result.blob, null);
+});
+
+test('a Mac takes larger workbooks, a platform without a name the smaller ones', () => {
+  const PlatformType = { Mac: 'Mac', PC: 'PC' };
+  const of = (platform, types = PlatformType) => bookLimit({ PlatformType: types, context: { platform } });
+  assert.deepEqual([of('Mac'), of('PC'), of(undefined), of(undefined, {}), bookLimit(null)],
+    [BOOK_LIMITS.mac, BOOK_LIMITS.other, BOOK_LIMITS.other, BOOK_LIMITS.other, BOOK_LIMITS.other]);
 });
 
 test('a workbook over the limit is not read, only its size is asked', async () => {

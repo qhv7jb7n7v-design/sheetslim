@@ -1,6 +1,6 @@
 // The jobs of the pane over the real modules: the reader, the core, the clean-up and the copy. One pane has one of these.
 import { Backup } from '../backup.js';
-import { BOOK_LIMITS, readBook } from '../book-reader.js';
+import { bookLimit, readBook } from '../book-reader.js';
 import { checkUndone, heal } from '../heal.js';
 import { offeredTasks, readReport } from '../state.js';
 import { forgetMarks, newMark, putMark, takeMark } from './unfinished.js';
@@ -49,7 +49,7 @@ export function makeServices({ Office, Excel, document, language, template, clie
       const { report, read: got } = await core.examine({
         extension: book.extension, language, signal,
         onProgress: (step) => send({ type: 'check.progress', phase: 'looking', done: step.done, total: step.total }),
-        book: (onChunk, stopped) => read({ office: Office, excel: Excel, limit: BOOK_LIMITS.check, keep: true, onChunk, signal: stopped }),
+        book: (onChunk, stopped) => read({ office: Office, excel: Excel, limit: bookLimit(Office), keep: true, onChunk, signal: stopped }),
       });
       await keep(got.blob);
       size = got.size;

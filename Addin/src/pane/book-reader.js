@@ -8,10 +8,16 @@ export const SLICE_BYTES = 4 << 20;
 
 /**
  * The largest export the pane takes, in bytes: what Excel hands over, not the file on the disk. The only place these
- * numbers live. The most that was measured: a workbook of 20 MB came as 24 149 882 bytes and went through twice
- * (probe A1). Card A8 measures more; the aim of the design is 120 MB for a check and 60 MB for a clean-up.
+ * numbers live. Each is what was measured in Excel itself: on a Mac a workbook of 59.5 MB was checked and healed with
+ * at most 1.3 GB in the pane (card A8, 1.5 GB is the line), on Windows one of 20 MB, which came as 24 149 882 bytes.
  */
-export const BOOK_LIMITS = Object.freeze({ check: 25_000_000, heal: 25_000_000 });
+export const BOOK_LIMITS = Object.freeze({ mac: 60_000_000, other: 25_000_000 });
+
+/** @param {object} [office] Office.js; a platform it does not name gets the smaller limit */
+export function bookLimit(office = globalThis.Office) {
+  const mac = office?.PlatformType?.Mac;
+  return mac !== undefined && office.context?.platform === mac ? BOOK_LIMITS.mac : BOOK_LIMITS.other;
+}
 
 const SILENCE_MS = 60_000;
 const CLOSE_MS = 5_000;
@@ -141,7 +147,7 @@ function putBackUnsaved(excel) {
  * that opens later still is closed when it does.
  *
  * @param {object} options
- * @param {number} options.limit in bytes, of `BOOK_LIMITS`; checked before the first slice
+ * @param {number} options.limit in bytes, from `bookLimit`; checked before the first slice
  * @param {(bytes: Uint8Array) => (void | Promise<void>)} [options.onChunk] owns the bytes and may give them away
  * @param {boolean} [options.keep] true: the result has the whole export as a Blob, the workbook "before"
  * @param {AbortSignal} [options.signal]
