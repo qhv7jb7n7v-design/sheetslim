@@ -5,8 +5,8 @@ const ATTRIBUTES = new Set([
   'aria-current', 'aria-disabled', 'aria-hidden', 'aria-label', 'class', 'data-line', 'data-place', 'hidden', 'lang', 'max', 'open', 'role', 'tabindex', 'type', 'value',
 ]);
 
-/** Characters that draw nothing and may turn the text around them over: control and bidirectional ones. */
-const UNSEEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+/** Characters that draw nothing and may turn the text around them over: control and bidirectional ones, breaks of a line. */
+const UNSEEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u206f\ufeff\u{e0001}]/gu;
 const LONGEST = 300;
 
 /** A text of the workbook or of the core as the pane shows it: one paragraph of a bearable length. */
