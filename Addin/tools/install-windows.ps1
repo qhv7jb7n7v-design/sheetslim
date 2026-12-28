@@ -1,5 +1,5 @@
 ﻿# Tested on 28.12.2026: Windows 11 24H2, PowerShell 5.1, Office LTSC 2021. Not tested: a computer whose
-# rules forbid something; the removal of the copy among the intermediate authorities.
+# rules forbid something; the removal as it is now: without the manifest, from every store.
 #
 # Connects the SheetSlim panel to Excel for the current user, or takes it away again.
 #
@@ -27,6 +27,8 @@ Assert-SheetSlimAllowed
 $developerKey = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
 $certificateFile = Join-Path $PSScriptRoot 'sheetslim-localhost.cer'
 $days = 30
+# The ids of make-manifests.mjs: they never change, so -Remove needs no manifest.
+$ids = '6027a991-2c5f-496c-ae95-e3a3abed723d', '4c6af8d2-ae76-4245-a46c-b726bcdefed9'
 
 function Get-ManifestInfo([string]$Path) {
     $xml = New-Object System.Xml.XmlDocument
@@ -40,7 +42,7 @@ function Get-ManifestInfo([string]$Path) {
 }
 
 # Which manifests: the given one; the one of a page put next to the script; the built panel
-# of the repository, Addin\dist. To remove, both ids are taken from the repository.
+# of the repository, Addin\dist. To remove, a manifest only adds its id to the known two.
 $beside = Join-Path $PSScriptRoot 'page\manifest.xml'
 $addin = Split-Path -Parent $PSScriptRoot
 if ($Manifest) {
@@ -48,7 +50,7 @@ if ($Manifest) {
 } elseif (Test-Path -LiteralPath $beside -PathType Leaf) {
     $files = @($beside)
 } elseif ($Remove) {
-    $files = @((Join-Path $addin 'manifest.dev.xml'), (Join-Path $addin 'manifest.xml'))
+    $files = @()
 } else {
     $files = @(Join-Path $addin 'dist\manifest.xml')
     if (-not (Test-Path -LiteralPath $files[0] -PathType Leaf)) {
@@ -60,59 +62,60 @@ foreach ($file in $files) {
     try {
         $manifests += Get-ManifestInfo $file
     } catch {
-        Stop-SheetSlim "Не прочитать описание / cannot read the manifest: $file"
+        $said = "Не прочитать описание / cannot read the manifest: $file"
+        # Nothing may keep the trust in the certificate from being taken back.
+        if ($Remove) { Write-Warning $said } else { Stop-SheetSlim $said }
     }
 }
 
 if ($Remove) {
     $failed = $false
 
-    foreach ($one in $manifests) {
-        if ($null -eq (Get-RegistryValue $developerKey $one.Id)) { continue }
-        if (-not $PSCmdlet.ShouldProcess("$developerKey, $($one.Id)", 'Remove the value')) { continue }
+    $wanted = @($ids) + @($manifests | ForEach-Object { $_.Id }) | Sort-Object -Unique
+    foreach ($id in $wanted) {
+        if ($null -eq (Get-RegistryValue $developerKey $id)) { continue }
+        if (-not $PSCmdlet.ShouldProcess("$developerKey, $id", 'Remove the value')) { continue }
         try {
-            Remove-ItemProperty -LiteralPath $developerKey -Name $one.Id -Confirm:$false
-            Write-Host "Отключено от Excel / Disconnected: $($one.Name), $($one.Id)"
+            Remove-ItemProperty -LiteralPath $developerKey -Name $id -Confirm:$false
+            Write-Host "Отключено от Excel / Disconnected: $id"
         } catch {
             $failed = $true
-            Write-Warning "Не удалить из реестра / still in the registry: $developerKey, $($one.Id)"
+            Write-Warning "Не удалить из реестра / still in the registry: $developerKey, $id"
         }
     }
 
-    # Trust goes first: a trusted certificate is worse to leave behind than an unused key.
-    foreach ($certificate in @(Get-SheetSlimCertificate 'Root')) {
-        $path = "Cert:\CurrentUser\Root\$($certificate.Thumbprint)"
-        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the trusted certificate')) { continue }
-        Write-Host 'Windows спросит, удалить ли доверенный сертификат: ответьте «Да» / Windows will ask: answer Yes.'
-        try { Remove-Item -Path $path -Confirm:$false } catch { }
-        if (Test-SheetSlimTrusted $certificate) {
-            $failed = $true
-            Write-Warning ("Сертификат остался доверенным. Удалите сами: certmgr.msc - Доверенные корневые центры " +
-                "сертификации - Сертификаты - localhost, отпечаток / still trusted, remove by hand: $($certificate.Thumbprint)")
-        } else {
-            Write-Host 'Доверие снято / No longer trusted.'
-        }
+    # Every store of the user: the window of Windows lets a person choose any, and Windows itself puts a copy
+    # among the intermediate authorities. Trust goes first: it is worse to leave behind than an unused key.
+    $stores = @('Root', 'My', 'CA')
+    try {
+        $stores += @(Get-ChildItem -Path 'Cert:\CurrentUser' | ForEach-Object { $_.Name } | Where-Object { $stores -notcontains $_ })
+    } catch {
+        Write-Warning 'Проверены только главные хранилища сертификатов / Only the main certificate stores were checked.'
     }
-    foreach ($certificate in @(Get-SheetSlimCertificate 'My')) {
-        $path = "Cert:\CurrentUser\My\$($certificate.Thumbprint)"
-        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the certificate and its key')) { continue }
+    foreach ($store in $stores) {
         try {
-            Remove-Item -Path $path -DeleteKey -Confirm:$false
-            Write-Host "Удалён сертификат с ключом / Certificate and key removed: $($certificate.Thumbprint)"
+            $found = @(Get-SheetSlimCertificate $store)
         } catch {
-            $failed = $true
-            Write-Warning "Не удалить сертификат / certificate still there: $path"
+            if (@('Root', 'My', 'CA') -contains $store) { $failed = $true }
+            Write-Warning "Не прочитать хранилище / cannot read the store: $store"
+            continue
         }
-    }
-    # Windows itself puts a copy without the key among the intermediate authorities.
-    foreach ($certificate in @(Get-SheetSlimCertificate 'CA')) {
-        $path = "Cert:\CurrentUser\CA\$($certificate.Thumbprint)"
-        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the copy of the certificate')) { continue }
-        try {
-            Remove-Item -Path $path -Confirm:$false
-        } catch {
-            $failed = $true
-            Write-Warning "Не удалить сертификат / certificate still there: $path"
+        foreach ($certificate in $found) {
+            $path = "Cert:\CurrentUser\$store\$($certificate.Thumbprint)"
+            if (-not $PSCmdlet.ShouldProcess($path, 'Remove the certificate')) { continue }
+            if ($store -eq 'Root') {
+                Write-Host 'Windows спросит, удалить ли доверенный сертификат: ответьте «Да» / Windows will ask: answer Yes.'
+            }
+            try {
+                if ($store -eq 'My') { Remove-Item -Path $path -DeleteKey -Confirm:$false } else { Remove-Item -Path $path -Confirm:$false }
+            } catch { }
+            if (Test-Path -Path $path) {
+                $failed = $true
+                Write-Warning ("Сертификат остался. Удалите сами: certmgr.msc, хранилище $store, localhost, отпечаток / " +
+                    "still there, remove by hand: $path")
+            } else {
+                Write-Host "Удалён сертификат / Certificate removed: $path"
+            }
         }
     }
     if ((Test-Path -LiteralPath $certificateFile) -and $PSCmdlet.ShouldProcess($certificateFile, 'Remove the file')) {
@@ -123,6 +126,8 @@ if ($Remove) {
     if ($failed) { Stop-SheetSlim 'Убрано не всё, см. выше / Something is left, see above.' }
     Write-Host 'Готово: следов в реестре и сертификатах нет. Папку удалите сами. Перезапустите Excel.'
     Write-Host 'Done: nothing of ours is left in the registry and certificates. Delete the folder yourself. Restart Excel.'
+    Write-Host 'В кэше надстроек Office остаётся код панели, книг в нём нет. Как очистить – README, «Убрать».'
+    Write-Host 'The add-in cache of Office still holds the code of the panel, no workbooks. To clear it, see README.'
     return
 }
 

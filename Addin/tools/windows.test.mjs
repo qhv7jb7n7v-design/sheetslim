@@ -2,12 +2,13 @@
 // nothing below runs them. It reads them, tries their patterns in JavaScript and packs a trial
 // from a made-up page. Run: node --test Addin/tools/windows.test.mjs
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { MANIFESTS, render } from "./make-manifests.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const scripts = ["windows-common.ps1", "install-windows.ps1", "serve-windows.ps1"];
@@ -250,4 +251,55 @@ test("a page of another task is packed for Windows, and nothing else of its fold
   writeFileSync(join(page, "trial.xml"), manifest("https://example.org/trial.html"));
   assert.match(pack(page, books, elsewhere).stderr, /another site/);
   assert.deepEqual(readdirSync(elsewhere), []);
+});
+
+test("to remove, the script needs no manifest and looks into every store", () => {
+  const install = source("install-windows.ps1");
+  const ids = /^\$ids = (.*)$/m.exec(install)[1];
+  assert.deepEqual([...ids.matchAll(/'([^']*)'/g)].map((match) => match[1]), MANIFESTS.map(({ id }) => id));
+  const removal = install.slice(install.indexOf("if ($Remove) {\n    $failed"), install.indexOf("# --- Rules of the computer"));
+  assert.doesNotMatch(removal.replaceAll("if ($failed) { Stop-SheetSlim", ""), /Stop-SheetSlim|return \$|\bthrow\b/, "nothing stops it half-way");
+  assert.match(install, /if \(\$Remove\) \{ Write-Warning \$said \} else \{ Stop-SheetSlim \$said \}/);
+  assert.match(removal, /\$stores = @\('Root', 'My', 'CA'\)/);
+  assert.match(removal, /Get-ChildItem -Path 'Cert:\\CurrentUser' \|/);
+});
+
+test("the kit for Windows: its files, its line ends, the same archive every time", () => {
+  const out = mkdtempSync(join(scratch, "kit "));
+  const folder = mkdtempSync(join(scratch, "panel "));
+  mkdirSync(join(folder, "1.5.0"));
+  writeFileSync(join(folder, "index.html"), "page\n");
+  writeFileSync(join(folder, "1.5.0/xlcore.wasm"), "module");
+  const put = (which) => writeFileSync(join(folder, "manifest.xml"), render(readFileSync(join(tools, "../manifest.template.xml"), "utf8"), MANIFESTS[which]));
+  const make = () => spawnSync("node", [join(tools, "kit-windows.mjs"), "--out", out, "--panel", folder], { encoding: "utf8" });
+  put(0);
+  assert.match(make().stderr, /not built for/);
+  assert.deepEqual(readdirSync(out), []);
+  put(1);
+  const made = make();
+  assert.equal(made.status, 0, made.stderr);
+  const kit = join(out, "SheetSlim-Windows");
+  const files = ["README.txt", "install-windows.ps1", "page/1.5.0/xlcore.wasm", "page/index.html", "page/manifest.xml", "serve-windows.ps1", "windows-common.ps1"];
+  const listed = execFileSync("unzip", ["-Z1", kit + ".zip"], { encoding: "utf8" }).trimEnd().split("\n");
+  assert.deepEqual(listed, files.map((name) => `SheetSlim-Windows/${name}`));
+  for (const name of [...scripts, "README.txt"]) {
+    const text = readFileSync(join(kit, name), "utf8");
+    assert.match(text, /^\ufeff[^\ufeff]/);
+    assert.doesNotMatch(text, /[^\r]\n/);
+    if (name !== "README.txt") assert.equal(text.replaceAll("\r\n", "\n"), source(name));
+  }
+  assert.equal(readFileSync(join(kit, "page/index.html"), "utf8"), "page\n", "the page goes as it was built");
+  assert.match(make().stderr, /already there/);
+
+  // What the text tells to type and to click is there.
+  const text = readFileSync(join(kit, "README.txt"), "utf8");
+  for (const [, name] of text.matchAll(/\.\\([\w-]+\.ps1)/g)) assert.ok(existsSync(join(kit, name)), name);
+  assert.ok(text.includes(`«${MANIFESTS[1].name}»`) && text.includes("sheetslim-localhost.cer"));
+  for (const word of ["ПОСТАВИТЬ", "ОБНОВИТЬ", "УБРАТЬ", "-Remove"]) assert.ok(text.includes(word), word);
+
+  const first = readFileSync(kit + ".zip");
+  rmSync(out, { recursive: true });
+  mkdirSync(out);
+  assert.equal(make().status, 0);
+  assert.ok(first.equals(readFileSync(kit + ".zip")));
 });

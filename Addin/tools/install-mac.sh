@@ -117,6 +117,16 @@ case "$id" in
   *) fail "это не описание SheetSlim / not a manifest of SheetSlim: $source_file" ;;
 esac
 
+# While there is no site, the panel comes from this computer only: our id says nothing about whose pages they are.
+case "$page" in
+  https://localhost/* | https://localhost:[0-9]*) ;;
+  *) fail "описание ведёт не на этот компьютер / the manifest leads to another computer: $page" ;;
+esac
+foreign="$(grep -Eio 'https?://[^"<> '"'"']*' "$source_file" |
+  grep -Ev '^(https://localhost(:[0-9]+)?/.*|http://schemas\.microsoft\.com/.*|http://www\.w3\.org/.*|https://github\.com/qhv7jb7n7v-design/sheetslim)$' |
+  head -n 1 || true)"
+[ -z "$foreign" ] || fail "в описании чужой адрес / an address of another site in the manifest: $foreign"
+
 if [ -e "$target" ] || [ -L "$target" ]; then
   is_ours "$target" "$id" || fail "под этим именем лежит чужой файл / not our file under this name: $target"
 fi

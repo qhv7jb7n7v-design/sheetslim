@@ -5,6 +5,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
+import { X509Certificate } from "node:crypto";
 import { request } from "node:https";
 import { connect } from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
@@ -105,7 +106,8 @@ const newHome = () => {
 
 test("install, install again, another address, remove", () => {
   const { home, documents, wef } = newHome();
-  const [working, trial] = [panel(0), panel(1)];
+  const local = "https://localhost:3000";
+  const [working, trial] = [panel(0, local), panel(1)];
   assert.equal(install(home, "--panel", working).status, 1, "no Excel yet");
   mkdirSync(documents, { recursive: true });
 
@@ -115,14 +117,14 @@ test("install, install again, another address, remove", () => {
   const target = join(wef, "sheetslim-manifest.xml");
   const first = install(home, "--panel", working);
   assert.equal(first.status, 0, first.output);
-  for (const part of [target, MANIFESTS[0].id, "ReadWriteDocument", `${MANIFESTS[0].site}/index.html`]) {
+  for (const part of [target, MANIFESTS[0].id, "ReadWriteDocument", `${local}/index.html`]) {
     assert.ok(first.output.includes(part), part);
   }
-  assert.equal(readFileSync(target, "utf8"), manifest("manifest.xml"));
+  assert.equal(readFileSync(target, "utf8"), render(manifest("manifest.template.xml"), { ...MANIFESTS[0], site: local }));
 
-  assert.equal(install(home, "--panel", panel(0, "https://example.org/panel")).status, 0);
+  assert.equal(install(home, "--panel", panel(0, "https://localhost:3001/panel")).status, 0);
   const changed = readFileSync(target, "utf8");
-  assert.equal(changed, render(manifest("manifest.template.xml"), { ...MANIFESTS[0], site: "https://example.org/panel" }));
+  assert.equal(changed, render(manifest("manifest.template.xml"), { ...MANIFESTS[0], site: "https://localhost:3001/panel" }));
 
   assert.equal(install(home, "--panel", trial).status, 0);
   writeFileSync(join(wef, "other.xml"), "other");
@@ -145,12 +147,34 @@ test("files that are not ours are left alone", () => {
   writeFileSync(behind, manifest("manifest.dev.xml"));
   symlinkSync(behind, link);
 
-  assert.equal(install(home, "--panel", panel(0)).status, 1);
+  assert.equal(install(home, "--panel", panel(0, "https://localhost:3000")).status, 1);
   assert.equal(install(home, "--panel", panel(1)).status, 1);
   assert.equal(install(home, "--remove").status, 0);
   assert.equal(readFileSync(foreign, "utf8"), "<Id>someone else</Id>");
   assert.ok(lstatSync(link).isSymbolicLink());
   assert.equal(readFileSync(behind, "utf8"), manifest("manifest.dev.xml"));
+});
+
+test("our id with the pages of another site is not installed", () => {
+  const { home, wef } = newHome();
+  mkdirSync(wef, { recursive: true });
+  for (const site of ["https://example.org/panel", "https://localhost:3000@example.org", "https://localhost.example.org", "https://localhost:3000.example.org", "https://localhost@example.org"]) {
+    const folder = panel(1);
+    writeFileSync(join(folder, "manifest.xml"), manifest("manifest.dev.xml").replaceAll("https://localhost:3000", site));
+    const { status, output } = install(home, "--panel", folder);
+    assert.equal(status, 1, site);
+    assert.match(output, /another/, site);
+  }
+  // The page Excel loads is named in a second place, and another domain may be let in.
+  for (const [from, to] of [['Page" DefaultValue="https://localhost:3000/', 'Page" DefaultValue="https://example.org/'],
+    ["  <DefaultSettings>", "  <AppDomains><AppDomain>https://example.org</AppDomain></AppDomains>\n  <DefaultSettings>"]]) {
+    const folder = panel(1);
+    const text = manifest("manifest.dev.xml");
+    assert.ok(text.includes(from), from);
+    writeFileSync(join(folder, "manifest.xml"), text.replace(from, to));
+    assert.match(install(home, "--panel", folder).output, /example\.org/);
+  }
+  assert.deepEqual(readdirSync(wef), []);
 });
 
 test("wrong arguments of the installer change nothing", () => {
@@ -196,6 +220,7 @@ test("the server gives out its folder and nothing else", async (context) => {
     child.on("exit", () => failed(new Error(output)));
   });
   const ca = readFileSync(join(certificates, "localhost-cert.pem"));
+  assert.match(new X509Certificate(ca).subject, /^O=SheetSlim$/m, "a person finds it in the keychain");
   assert.equal(statSync(join(certificates, "localhost-key.pem")).mode & 0o777, 0o600);
 
   // `path` goes out as it is: node:https does not tidy it up. The certificate is checked.
@@ -251,8 +276,12 @@ test("the kit for a Mac installs and serves its own page", () => {
   assert.equal(made.status, 0, made.stderr);
   const kit = join(kits, "SheetSlim-Mac");
   assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["README.txt", "install-mac.sh", "page", "page/index.html", "page/manifest.xml", "serve.mjs"]);
-  assert.ok(existsSync(kit + ".zip"));
+  const archive = readFileSync(kit + ".zip");
   assert.match(pack("--panel", panel(1)).stderr, /already there/);
+  rmSync(kits, { recursive: true });
+  mkdirSync(kits);
+  assert.equal(pack("--panel", panel(1)).status, 0);
+  assert.ok(archive.equals(readFileSync(kit + ".zip")), "two kits are the same");
 
   const { home, documents, wef } = newHome();
   mkdirSync(documents, { recursive: true });

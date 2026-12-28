@@ -137,11 +137,12 @@ function certificate(folder, openssl) {
     }
     rmSync(certPath);
     rmSync(keyPath);
+    console.log(`The certificate ran out. Delete the old one from the keychain: localhost, valid until ${current.validTo}`);
   }
   const configPath = join(folder, "openssl.cnf");
   writeFileSync(configPath, [
     "[req]", "distinguished_name = dn", "x509_extensions = ext", "prompt = no",
-    "[dn]", "CN = localhost",
+    "[dn]", "CN = localhost", "O = SheetSlim", // the name by which a person finds it among the others
     "[ext]",
     "basicConstraints = critical, CA:FALSE",
     "keyUsage = critical, digitalSignature, keyEncipherment",
