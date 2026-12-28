@@ -308,11 +308,11 @@ jobs:
     name: WebAssembly — build the core of the add-in
     runs-on: ubuntu-latest
     # The compiler and the SDK are of one version, to the last digit; both are changed together.
-    container: swift:6.4.4@sha256:0000000000000000000000000000000000000000000000000000000000000000  # TO FILL IN
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
     timeout-minutes: 45
     env:
       SDK_URL: https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz
-      SDK_SHA256: "0000000000000000000000000000000000000000000000000000000000000000"  # TO FILL IN, from swift.org
+      SDK_SHA256: 01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734  # swift.org/api/v1/install/releases.json
       XLOPT_VENDORED_LIBS: "1"
     steps:
       - name: Python for the checks of the module
