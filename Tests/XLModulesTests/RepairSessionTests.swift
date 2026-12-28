@@ -451,6 +451,24 @@ private func givingUpWork(byDiscard: Bool) async throws -> Duration {
         folder.remove()
     }
 
+    /// A file made during the removal gives EPERM once; a folder nobody may remove gives it always.
+    @Test(arguments: [1, 3, .max]) func aRefusalToRemoveIsAskedAgainButNotForever(refusals: Int) async throws {
+        let desk = try Desk()
+        let folder = try desk.workspace.makeFolder()
+        var asked = 0
+        desk.workspace.close { url in
+            asked += 1
+            if asked <= refusals { throw POSIXError(.EPERM) }
+            try FileManager.default.removeItem(at: url)
+        }
+        let isShort = refusals < .max
+        #expect(asked == (isShort ? refusals + 1 : RepairWorkspace.refusalsBeforeGivingUp))
+        #expect(desk.leftovers.isEmpty == isShort)
+        desk.workspace.close()
+        #expect(desk.leftovers.isEmpty)
+        folder.remove()
+    }
+
     @Test func aDroppedSessionLeavesNoFile() async throws {
         let desk = try Desk()
         do {

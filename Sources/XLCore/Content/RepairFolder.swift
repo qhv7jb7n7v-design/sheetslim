@@ -31,6 +31,8 @@ import Synchronization
         package static let shared = RepairWorkspace(in: FileManager.default.temporaryDirectory)
 
         static let prefix = "sheetslim-repair-"
+        /// A millisecond each: the end of the process does not wait for a folder that cannot be removed.
+        static let refusalsBeforeGivingUp = 50
 
         let folder: URL
         /// The name the folder gets before `close` empties it. Nobody else knows it, but it is a name of ours to the letter:
@@ -75,21 +77,29 @@ import Synchronization
 
         /// The process ends: everything goes, whoever still uses it, and nothing comes after. Waits for nobody, not even
         /// for the lock: work that is given up may hold it.
-        func close() {
+        func close() { close { try FileManager.default.removeItem(at: $0) } }
+
+        /// `removing`: for the tests, which cannot make the system refuse at the right moment.
+        func close(removing: (URL) throws -> Void) {
             isClosed.store(true, ordering: .sequentiallyConsistent)
             // From here on no path of a writer leads anywhere, so it makes no more files; one that is open is unlinked with
             // the rest and is gone with its descriptor. A second call (a signal during the end of the command) finds the
             // folder renamed and helps to empty it: whoever returns first ends the process.
             let isRenamed = rename(folder.path, closing.path) == 0 || errno == ENOENT
             let last = isRenamed ? closing : folder
+            var refusals = 0
             while true {
                 var code: Int32?
-                do { try FileManager.default.removeItem(at: last) } catch { code = Self.errorNumber(of: error) }
+                do { try removing(last) } catch { code = Self.errorNumber(of: error) }
                 var status = stat()
                 if lstat(last.path, &status) != 0 { return }
                 // Only a call that had found the folder before it was renamed can still add a file, each call one: that
-                // ends by itself. Any other error does not.
-                guard code == nil || code == ENOTEMPTY || code == ENOENT else { return }
+                // ends by itself. A file that appears during the removal may also give EPERM, once: macOS takes it for
+                // a folder. An error that stays is not waited for.
+                if let code, code != ENOTEMPTY, code != ENOENT {
+                    refusals += 1
+                    guard refusals < Self.refusalsBeforeGivingUp else { return }
+                }
                 usleep(1_000)
             }
         }
