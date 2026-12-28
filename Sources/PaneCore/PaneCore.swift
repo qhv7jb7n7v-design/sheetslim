@@ -65,10 +65,14 @@ import XLReport
     // MARK: answers
 
     private static func panel(_ book: URL, _ ending: String?, _ language: ReportLanguage) async throws -> PanelReport {
-        let result = try await analyze(book, ending, more: 1)
-        let report = try await PanelReport.make(result, file: book, language: language)
-        progress("plan", steps, steps)
-        return report
+        let counter = StepCounter()
+        let beat: @Sendable () -> Void = { counter.beat(of: steps) }
+        return try await ReadingPulse.$beat.withValue(beat) {
+            let result = try await analyze(book, ending, more: 1, counter)
+            let report = try await PanelReport.make(result, file: book, language: language)
+            progress("plan", steps, steps)
+            return report
+        }
     }
 
     private static func check(
@@ -87,7 +91,7 @@ import XLReport
 
     /// Byte for byte `xlopt analyze --format json --corpus --key-file` of a file of the name `book` with that ending.
     private static func report(_ book: URL, _ ending: String?, _ key: [UInt8]) async throws -> Data {
-        let result = try await analyze(book, ending, more: 0)
+        let result = try await analyze(book, ending, more: 0, StepCounter())
         let id = SHA256.hash(data: key).prefix(4).map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined()
         return try ReportExport.encode(
             AnalysisReport(
@@ -102,9 +106,10 @@ import XLReport
     /// Opening, the analyzers and the plan.
     private static let steps = analyzers.count + 2
 
-    private static func analyze(_ book: URL, _ ending: String?, more: Int) async throws -> AnalysisResult {
+    private static func analyze(
+        _ book: URL, _ ending: String?, more: Int, _ counter: StepCounter
+    ) async throws -> AnalysisResult {
         let ending = await self.ending(of: book, ending)
-        let counter = StepCounter()
         let total = analyzers.count + 1 + more
         return try await AnalysisRunner(analyzers: analyzers, limits: ReadLimits(), log: Quiet())
             .run(book, named: "book." + ending) { event in
@@ -180,8 +185,24 @@ private func put(_ descriptor: Int32, _ bytes: UnsafeRawBufferPointer) -> Int {
 
 /// Lines come from the tasks of the analyzers.
 private final class StepCounter: Sendable {
-    private let done = Atomic(0)
-    func next() -> Int { done.add(1, ordering: .relaxed).newValue }
+    private let state = Mutex((done: 0, last: ContinuousClock.now))
+
+    func next() -> Int {
+        state.withLock { state in
+            state.done += 1
+            return state.done
+        }
+    }
+
+    /// The step the work stands at, once a second at most.
+    func beat(of total: Int) {
+        state.withLock { state in
+            let time = ContinuousClock.now
+            guard time - state.last >= .seconds(1) else { return }
+            state.last = time
+            PaneCoreMain.progress("sheet", state.done, total)
+        }
+    }
 }
 
 /// What the core says while it reads may name parts of the workbook.

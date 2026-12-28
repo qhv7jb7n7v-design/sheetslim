@@ -45,16 +45,23 @@ public struct ReadLimits: Codable, Sendable {
     }
 }
 
+/// A sign of life of a long work: whoever reads a workbook calls it, piece by piece. nil, as in the app and in `xlopt`:
+/// nobody listens. For the core of the pane, which is ended when it says nothing.
+public enum ReadingPulse {
+    @TaskLocal public static var beat: (@Sendable () -> Void)?
+}
+
 /// Thread-safe counter for the total decompression limit.
 public final class DecompressionBudget: Sendable {
     private let limit: Int64
     private let consumed = Atomic<Int64>(0)
     private let onUse: (@Sendable () -> Void)?
 
-    /// - Parameter onUse: called with every piece that is read, by whoever reads: a long reading can show that it lives.
+    /// - Parameter onUse: called with every piece that is read, by whoever reads; nil: `ReadingPulse.beat` of the
+    ///   task that makes this counter.
     public init(limit: Int64, onUse: (@Sendable () -> Void)? = nil) {
         self.limit = limit
-        self.onUse = onUse
+        self.onUse = onUse ?? ReadingPulse.beat
     }
 
     /// Returns false once the limit is crossed; the caller marks the part limitExceeded.
