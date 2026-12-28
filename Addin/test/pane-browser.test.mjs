@@ -1,12 +1,13 @@
 // The pane in a real browser engine at 320 points, under its own policy. Runs only when a Chromium is at hand:
 //   SHEETSLIM_CHROMIUM=/path/to/chrome-headless-shell [SHEETSLIM_SHOTS=folder] node --test Addin/test/pane-browser.test.mjs
+// SHEETSLIM_PANE=<folder made by Addin/build.mjs>: the built panel instead of the sources, and its core on a real workbook.
 // Nothing leaves the machine: the page comes from 127.0.0.1, and `office.js` is replaced by the stub.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PANELS, checkReport, panelReport } from './panel-fixtures.js';
@@ -14,11 +15,14 @@ import { PANELS, checkReport, panelReport } from './panel-fixtures.js';
 const chromium = process.env.SHEETSLIM_CHROMIUM;
 const shots = process.env.SHEETSLIM_SHOTS;
 const options = { skip: chromium ? false : 'SHEETSLIM_CHROMIUM is not set', timeout: 180_000 };
-const PANE = fileURLToPath(new URL('../src/pane/', import.meta.url));
+const built = process.env.SHEETSLIM_PANE;
+const PANE = built ? resolve(built) : fileURLToPath(new URL('../src/pane/', import.meta.url));
+const MAIN = `/${/src="([^"]*screens\/main\.js)"/.exec(readFileSync(join(PANE, 'index.html'), 'utf8'))[1]}`;
 const HERE = fileURLToPath(new URL('./', import.meta.url));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 const OFFICE = `globalThis.stubs = (() => { ${readFileSync(join(HERE, 'office-stub.js'), 'utf8').replace('export function', 'function')}; return { officeStub }; })();`;
 
+let office = OFFICE;
 let server;
 let browser;
 let profile;
@@ -77,7 +81,7 @@ before(async () => {
   const { call, heard } = await connect(target.webSocketDebuggerUrl);
   send = call;
   heard.set('Fetch.requestPaused', ({ requestId }) => call('Fetch.fulfillRequest', {
-    requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(OFFICE).toString('base64'),
+    requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(office).toString('base64'),
   }));
   heard.set('Log.entryAdded', ({ entry }) => { if (!/favicon/.test(entry.url ?? '')) problems.push(entry.text); });
   heard.set('Runtime.exceptionThrown', ({ exceptionDetails }) => problems.push(exceptionDetails.exception?.description ?? exceptionDetails.text));
@@ -111,7 +115,7 @@ async function load({ stub = {}, setup, scheme = 'light', width = 320, height = 
     await new Promise((done) => { setTimeout(done, 20); });
   }
   await run(`(async () => {
-    const [{ open }, reports] = await Promise.all([import('/screens/main.js'), import('/test/panel-reports.js')]);
+    const [{ open }, reports] = await Promise.all([import('${MAIN}'), import('/test/panel-reports.js')]);
     globalThis.excel = stubs.officeStub(${JSON.stringify(stub)});
     const more = await (async () => { ${setup} })();
     globalThis.pane = open({ ...excel, document }, more);
@@ -379,6 +383,27 @@ test('the clean-up and its result with the keyboard', options, async () => {
   await take('Сохранить прежнюю книгу…');
   await take('Проверить заново');
   assert.equal(await focus(), 'Есть что подлечить');
+});
+
+test('the built panel checks a real workbook by itself', { ...options, skip: options.skip || (built ? false : 'SHEETSLIM_PANE is not set') }, async () => {
+  const book = readFileSync(new URL('../../Tests/Fixtures/heal/link-0.xlsx', import.meta.url)).toString('base64');
+  problems.length = 0;
+  office = `${OFFICE} Object.assign(globalThis, stubs.officeStub({ bytes: Uint8Array.from(atob('${book}'), (one) => one.charCodeAt(0)) }));`;
+  try {
+    await send('Page.navigate', { url: 'about:blank' });
+    await send('Page.navigate', { url: `${origin}/index.html?_host_Info=Excel$Mac$16.01$ru-RU` });
+    const until = async (expression) => {
+      for (let i = 0; i < 600; i += 1) {
+        if (await run(`Boolean(globalThis.document && ${expression})`)) return;
+        await new Promise((done) => { setTimeout(done, 50); });
+      }
+      throw new Error(`never: ${expression}; on the screen: ${await run('document.body.innerText')}`);
+    };
+    await until("document.querySelector('.btn.primary')");
+    await press('Проверить книгу');
+    await until("/Есть что подлечить/.test(document.querySelector('h1').textContent)");
+    assert.deepEqual(problems, []);
+  } finally { office = OFFICE; }
 });
 
 test('large text and a wide pane', options, async () => {

@@ -1,19 +1,17 @@
 #!/bin/bash
-# Puts the manifest of the SheetSlim add-in into the folder from which Excel for Mac takes
-# add-ins under test, or takes it away. Touches no other file, no settings and no keychain,
+# Puts the manifest of a built panel (Addin/build.mjs) into the folder from which Excel for Mac
+# takes add-ins under test, or takes it away. Touches no other file, no settings and no keychain,
 # and does not start or stop Excel.
 set -euo pipefail
 
 usage() {
   cat <<'TEXT'
 Использование / Usage:
-  install-mac.sh [--dev] [--url https://...] [--dry-run] [--folder DIR]
+  install-mac.sh [--panel DIR] [--dry-run] [--folder DIR]
   install-mac.sh --remove [--dry-run] [--folder DIR]
 
-  --dev      пробное описание (адрес https://localhost:3000) вместо рабочего
-             the manifest for a local server instead of the published one
-  --url      другой адрес панели, без косой черты в конце
-             another address of the panel, no slash at the end
+  --panel    собранная панель; без него – папка page рядом или Addin/dist
+             the built panel; by default the folder "page" beside this script or Addin/dist
   --remove   убрать файлы SheetSlim, рабочий и пробный
              remove the files of SheetSlim, both manifests
   --dry-run  только показать, что будет сделано / only show what would be done
@@ -34,17 +32,15 @@ wrong_usage() {
 
 remove=false
 dry_run=false
-variant=""
-url=""
+panel=""
 folder=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --dev) variant="dev" ;;
     --remove) remove=true ;;
     --dry-run) dry_run=true ;;
-    --url | --folder)
+    --panel | --folder)
       [ $# -ge 2 ] && [ -n "$2" ] || wrong_usage
-      if [ "$1" = --url ]; then url="$2"; else folder="$2"; fi
+      if [ "$1" = --panel ]; then panel="$2"; else folder="$2"; fi
       shift
       ;;
     -h | --help)
@@ -55,9 +51,17 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if $remove && [ -n "$variant$url" ]; then wrong_usage; fi
+if $remove && [ -n "$panel" ]; then wrong_usage; fi
 
-addin="$(cd "$(dirname "$0")/.." && pwd)"
+# The ids of tools/make-manifests.mjs: they never change.
+main_id="6027a991-2c5f-496c-ae95-e3a3abed723d"
+dev_id="4c6af8d2-ae76-4245-a46c-b726bcdefed9"
+
+here="$(cd "$(dirname "$0")" && pwd)"
+if [ -z "$panel" ]; then
+  panel="$here/page"
+  [ -d "$panel" ] || panel="$(dirname "$here")/dist"
+fi
 container="$HOME/Library/Containers/com.microsoft.Excel/Data/Documents"
 if [ -z "$folder" ]; then
   folder="$container/wef"
@@ -75,17 +79,19 @@ id_of() { first_match "$1" 's|^ *<Id>\([^<]*\)</Id>.*$|\1|p'; }
 page_of() { first_match "$1" 's|^ *<SourceLocation DefaultValue="\([^"]*\)"/>.*$|\1|p'; }
 
 # A file is ours only when both its name and its id are.
-is_ours() { # installed file, our manifest
-  [ -f "$1" ] && [ ! -L "$1" ] && [ "$(id_of "$1")" = "$(id_of "$2")" ]
+is_ours() { # installed file, id
+  [ -f "$1" ] && [ ! -L "$1" ] && [ "$(id_of "$1")" = "$2" ]
 }
 
 if $remove; then
   found=false
   for name in manifest.xml manifest.dev.xml; do
     target="$folder/sheetslim-$name"
+    id="$main_id"
+    [ "$name" = manifest.xml ] || id="$dev_id"
     if [ ! -e "$target" ] && [ ! -L "$target" ]; then continue; fi
     found=true
-    if ! is_ours "$target" "$addin/$name"; then
+    if ! is_ours "$target" "$id"; then
       echo "Не трогаю, это не наш файл / Left alone, not our file: $target"
     elif $dry_run; then
       echo "Будет удалён / Would be removed: $target"
@@ -95,33 +101,29 @@ if $remove; then
     fi
   done
   $found || echo "Файлов SheetSlim нет / No files of SheetSlim in: $folder"
-  echo "Перезапустите Excel. Кнопка осталась – очистите кэш, см. Addin/README.md."
-  echo "Restart Excel. If the button is still there, clear the cache: see Addin/README.md."
+  echo "Перезапустите Excel. Кнопка осталась – очистите кэш, см. README."
+  echo "Restart Excel. If the button is still there, clear the cache: see README."
   exit 0
 fi
 
-name="manifest${variant:+.$variant}.xml"
-source_file="$addin/$name"
-target="$folder/sheetslim-$name"
+source_file="$panel/manifest.xml"
+[ -f "$source_file" ] && [ -f "$panel/index.html" ] ||
+  fail "нет собранной панели, сначала Addin/build.mjs / no built panel, run Addin/build.mjs first: $panel"
+id="$(id_of "$source_file")"
 page="$(page_of "$source_file")"
-site="${page%/index.html}"
-[ -n "$(id_of "$source_file")" ] && [ -n "$site" ] || fail "не разобрать / cannot read $source_file"
-
-if [ -n "$url" ]; then
-  # Only characters that need no escaping, neither in XML nor in sed.
-  pattern='^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*$'
-  [[ "$url" =~ $pattern ]] || fail "нужен адрес https без косой черты в конце / an https address with no slash at the end: $url"
-else
-  url="$site"
-fi
+case "$id" in
+  "$main_id") target="$folder/sheetslim-manifest.xml" ;;
+  "$dev_id") target="$folder/sheetslim-manifest.dev.xml" ;;
+  *) fail "это не описание SheetSlim / not a manifest of SheetSlim: $source_file" ;;
+esac
 
 if [ -e "$target" ] || [ -L "$target" ]; then
-  is_ours "$target" "$source_file" || fail "под этим именем лежит чужой файл / not our file under this name: $target"
+  is_ours "$target" "$id" || fail "под этим именем лежит чужой файл / not our file under this name: $target"
 fi
 
 echo "Описание / Manifest: $source_file"
-echo "Id:                  $(id_of "$source_file")"
-echo "Панель / Panel:      $url/index.html"
+echo "Id:                  $id"
+echo "Панель / Panel:      $page"
 echo "Права / Permission:  $(first_match "$source_file" 's|^ *<Permissions>\([^<]*\)</Permissions>.*$|\1|p')"
 echo "Куда / To:           $target"
 if $dry_run; then
@@ -133,7 +135,7 @@ fi
 # The name starts with a dot and does not end in .xml until the file is complete.
 temporary="$(mktemp "$folder/.sheetslim.XXXXXX")"
 trap 'rm -f -- "$temporary"' EXIT
-sed "s|\"$site/|\"$url/|g" "$source_file" >"$temporary"
+cat "$source_file" >"$temporary"
 chmod 644 "$temporary"
 mv -f -- "$temporary" "$target"
 echo "Готово. Перезапустите Excel: кнопка SheetSlim – на вкладке «Главная»."

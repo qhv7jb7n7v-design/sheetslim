@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 // end; a folder is allowed (https://example.org/panel). Not decided yet, hence localhost.
 export const SITE = "https://localhost:3000";
 
-const LOCAL = "https://localhost:3000";
-const VERSION = "1.5.0.0";
+export const LOCAL = "https://localhost:3000";
+export const VERSION = "1.5.0.0";
 export const ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 80];
 
 // The ids never change: Excel tells add-ins apart by them.
