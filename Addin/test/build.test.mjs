@@ -92,6 +92,12 @@ test('a folder that is not a panel, and a file that is not a module', () => {
   writeFileSync(join(out, 'old.js'), 'old');
   assert.equal(build(out).status, 0);
   assert.equal(existsSync(join(out, 'old.js')), false);
+  const neighbour = `${out}.new`;
+  mkdirSync(neighbour);
+  writeFileSync(join(neighbour, 'mine.txt'), 'mine');
+  assert.equal(build(out).status, 0);
+  assert.deepEqual(readdirSync(neighbour), ['mine.txt'], 'a folder beside is not ours');
+  assert.deepEqual(readdirSync(scratch).filter((name) => name.startsWith('again')).sort(), ['again', 'again.new'], 'nothing is left behind');
   writeFileSync(join(scratch, 'text.wasm'), 'text');
   assert.match(build(out, '--module', join(scratch, 'text.wasm')).stderr, /not a WebAssembly module/);
 });

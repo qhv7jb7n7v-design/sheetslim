@@ -8,7 +8,7 @@
 //   1.5.0/      the pane, core.js, worker.js, xlcore.wasm, xlcore.json {version, sha256, bytes}
 // The folder of the version keeps the parts of two versions apart in a cache.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -114,14 +114,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const isOurs = existsSync(manifest) && MANIFESTS.some(({ id }) => readFileSync(manifest, "utf8").includes(`<Id>${id}</Id>`));
       if (!isOurs || existsSync(join(out, "src"))) fail(`not a folder of the panel, nothing is written: ${out}`);
     }
-    const fresh = `${out}.new`;
-    rmSync(fresh, { recursive: true, force: true });
-    for (const [path, body] of files) {
-      mkdirSync(dirname(join(fresh, path)), { recursive: true });
-      writeFileSync(join(fresh, path), body);
+    // Beside `out`, under a name nobody has: whatever else lies there is not ours to delete.
+    mkdirSync(dirname(out), { recursive: true });
+    const beside = mkdtempSync(`${out}.`);
+    try {
+      const fresh = join(beside, "panel");
+      for (const [path, body] of files) {
+        mkdirSync(dirname(join(fresh, path)), { recursive: true });
+        writeFileSync(join(fresh, path), body);
+      }
+      rmSync(out, { recursive: true, force: true });
+      renameSync(fresh, out);
+    } finally {
+      rmSync(beside, { recursive: true, force: true });
     }
-    rmSync(out, { recursive: true, force: true });
-    renameSync(fresh, out);
     for (const [path, body] of files) console.log(`${sha256(body)}  ${path}`);
   } catch (error) {
     console.error(`build.mjs: ${error.message}`);
