@@ -13,6 +13,21 @@ import XLPackage
 ///
 /// Both files must come from one and the same Excel: the markup of cells, texts and rules is compared as it is written.
 /// A difference in spelling alone is a difference here, never the other way round.
+///
+/// What it is known not to see:
+/// - another value of `NOW`, `RAND`, `CELL` and whatever asks outside the workbook, and of a formula that refers to a
+///   cell with such a value: nothing is calculated here;
+/// - which cell a calculated address leads to: `OFFSET` may lead to any cell of the sheet of its first argument,
+///   `INDIRECT` of a text that is put together to any cell; one that changed for a reason is enough;
+/// - points of a chart whose cells are fewer than its formula says (hidden rows): one of the cells the point may be is
+///   enough; the levels of a category are taken together;
+/// - compiled code of macros that does not fit the source, and numbers inside the redrawn picture of a camera;
+/// - the name of a style inside a longer text of `customXml`: there it counts only as a whole text or attribute, letter
+///   by letter, however long. Excel reads no style there, and a word such as `Formula` is in many of them.
+///
+/// What it calls a difference although it is none:
+/// - a spilled array that grew over an empty cell with a format, or that became smaller;
+/// - new numbers of shapes other than cameras, even if everything that leads to them has the new ones too.
 public enum HealCheck {
     /// - Parameters:
     ///   - before, after: opened by `preflight`.
@@ -526,7 +541,7 @@ private final class HealRun {
                 if links.old.isShifted, own.hasLinks || others.hasLinks {
                     // the same letters may lead to another workbook, and others to the same one
                     try compareLinked(part, old, twin, new)
-                } else if own.sum != others.sum {
+                } else if own.sum != others.sum || haveMoved(part, old, twin, new) {
                     try compareChanged(part, old, twin, new)
                 }
             } catch {
@@ -534,6 +549,12 @@ private final class HealRun {
             }
         }
         compareLinks(pairs.map(\.old), old, new)
+    }
+
+    /// The cameras a drawing speaks of have other numbers now: the same letters may mean another one.
+    private func haveMoved(_ part: PartName, _ old: HealBook, _ twin: PartName, _ new: HealBook) -> Bool {
+        guard old.isDrawing(part) || new.isDrawing(twin) else { return false }
+        return (try? old.shapeNumbers(for: part)) != (try? new.shapeNumbers(for: twin))
     }
 
     /// Other bytes: a chart keeps the numbers of its cells, a chart sheet the way it is shown.
@@ -556,7 +577,9 @@ private final class HealRun {
             if isSheet { canonical = HealSheetReader.view(in: tree) }
             if isDrawing { canonical.shapes = try book.shapeNumbers(for: part) }
             // a map of its own gives the names other colours
-            if isChart, !tree.nodes.indices.contains(where: { tree.local($0) == "clrMapOvr" }) {
+            if isChart, !tree.nodes.indices.contains(where: { tree.local($0) == "clrMapOvr" }),
+                try !book.hasTheme(part)
+            {
                 canonical.colors = try book.themeColors()
             }
             canonical.links = book.side == .source ? links.old : links.new
@@ -599,7 +622,7 @@ private final class HealRun {
         guard let own = HealCanonical(links: links.old).bytes(of: 0, in: trees.0),
             let others = HealCanonical(links: links.new).bytes(of: 0, in: trees.1)
         else { throw old.failure(part, .unclear) }
-        if own != others { try compareChanged(part, old, twin, new) }
+        if own != others || haveMoved(part, old, twin, new) { try compareChanged(part, old, twin, new) }
     }
 
     /// The lists of parts in both workbooks; a list of a part that came or went is one difference with it.
@@ -809,7 +832,7 @@ private final class HealRun {
                     // Excel writes an empty text as one: here is no answer at all
                     note(cell.source == nil ? .value : .result, cell)
                 } else if old.array != cell.array {
-                    change(.formula)
+                    if cell.isDynamic { change(.formula) } else { note(.formula, cell) }
                 } else if old.value != cell.value {
                     if cell.source == nil { note(.value, cell) } else { change(.result) }
                 }
@@ -936,6 +959,7 @@ private struct HealSheetPair {
         let side = which == .old ? old : new
         let reader = HealSheetReader(
             job, styles: side.styles, strings: side.strings, numbers: numbers, links: side.links)
+        reader.shapes = side.book.cameras(of: side.part)
         let source = try side.book.open(side.part)
         do throws(PartReadError) {
             try reader.read(source, limits: side.book.limits)

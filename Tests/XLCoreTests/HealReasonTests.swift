@@ -50,7 +50,8 @@ import XLPackage
 
     @Test(arguments: [
         "K2", "$K$2+1", "SUM(J1:L1,A1:K9)", "K:K", "2:2", "Данные!K2", "'данные'!$K$2", "SUM(Данные:Настройки!K2)",
-        "K2#", "INDIRECT(\"K\"&2)", "SUM(OFFSET(A1,1,1))",
+        "K2#", "INDIRECT(\"K\"&2)", "INDIRECT(\"$K$2\")", "INDIRECT(\"Данные!K1:K9\",TRUE)", "INDIRECT(\"R2C11\",0)",
+        "SUM(OFFSET(A1,1,1))",
         "IF(TRUE,_xlfn.SINGLE(K2),1)",
     ])
     func aReferenceCarriesTheReason(_ formula: String) async throws {

@@ -67,6 +67,8 @@ struct HealCell {
     let isPlain: Bool
     /// The cells an array formula of this one fills. How many they are is up to the result, so `formula` leaves it out.
     let array: CellArea?
+    /// The formula is one that spills (`cm`, ECMA-376 Part 1, 18.3.1.4): Excel itself never makes another array larger.
+    let isDynamic: Bool
     /// An array formula of another cell has put the value here.
     let isFilled: Bool
 }
@@ -179,6 +181,8 @@ final class HealSheetReader: XMLTagHandler {
     /// Array formulas and data tables that reach the row being read or later ones.
     private var arrays: [(area: CellArea, text: Int32)] = []
     private static let arrayLimit = 20_000
+    /// The cameras of the sheet: a control or an object may say the number of a shape.
+    var shapes: [String: Int] = [:]
 
     init(_ task: Job, styles: HealStyles, strings: [HealDigest], numbers: HealNumbers, links: HealLinkNumbers) {
         self.links = links
@@ -283,6 +287,7 @@ final class HealSheetReader: XMLTagHandler {
         var canonical = isMain && name == "sheetViews" ? Self.view(in: tree) : HealCanonical()
         canonical.links = links
         canonical.fonts = styles.fonts
+        canonical.shapes = shapes
         guard let said = canonical.bytes(of: 0, in: tree) else { return false }
         let content = numbers.number(of: said)
         if isMain, name == "conditionalFormatting" {
@@ -523,7 +528,10 @@ final class HealSheetReader: XMLTagHandler {
                 HealCell(
                     row: Int32(row.number), column: Int32(cell.column), format: format, formula: own, value: constant,
                     source: source, isError: cell.type.elementsEqual("e".utf8), hasValue: cell.value != nil,
-                    isPlain: fallback == cell.style, array: array, isFilled: isFilled))
+                    isPlain: fallback == cell.style, array: array,
+                    isDynamic: cell.extra.starts(with: "cm=".utf8)
+                        || cell.extra.split(separator: 0).contains { $0.starts(with: "cm=".utf8) },
+                    isFilled: isFilled))
         }
         return true
     }
