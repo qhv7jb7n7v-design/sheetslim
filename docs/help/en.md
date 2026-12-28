@@ -918,8 +918,9 @@ The panel is not part of the app. How to install it is described
 ### How to check and clean up a workbook
 
 1. **Open the panel.** On the Home tab click “SheetSlim (dev)”, then “Check the Workbook”. The mark (dev) means that
-   the panel was installed by hand. Changes you have not saved yet are
-   checked too. With a large workbook this can take tens of seconds; “Cancel” stops the check.
+   the panel was installed by hand. Changes you have not saved yet are checked too. With a large workbook this can take
+   tens of seconds; “Cancel” stops the check. **On Windows, do not close the panel or edit the workbook until the check is
+   over:** otherwise Excel may later close it without asking about edits you have not saved.
 2. **Health.** The panel shows what can be cleaned up here, what only you can correct and what the app does. Click a line
    to learn more. “Show in Workbook” takes you to the cell. If there is nothing to clean up, there are no further steps.
 3. **What to clean up.** Tick what you agree with. Nothing is ticked in advance. The tick is your consent: there is no
@@ -949,15 +950,15 @@ folder. The panel cannot see whether it was written, so check yourself.
 
 | Where | What undo brings back |
 | --- | --- |
-| Excel for Mac (16.118 checked), styles **not** removed | ⌘Z brings back the names and the format of rows. Click the grid first. If not everything is back, press it again |
+| Excel for Mac (16.118 checked), styles **not** removed | ⌘Z brings back the names and the format of rows. Click the grid first. If not everything is back, press it again. In a workbook with Camera pictures the undo may be gone after a few seconds |
 | Excel for Mac, styles removed | Nothing, not even your earlier changes |
 | Excel 2021 for Windows | **Nothing of what the panel did.** Ctrl+Z may not undo your own earlier changes either, even if you only checked the workbook |
 
 Other ways back:
 
-- **Close the workbook without saving** and open the file from the disk. Everything you had not saved before the clean-up is
-  lost. With AutoSave on, or when several people work in the workbook, this does not help: the changes are already in the
-  file.
+- **Close the workbook without saving** and open the file from the disk. This helps only if you have not saved the workbook
+  since the clean-up began. Changes that were not in that file are lost: only a copy brings them back. With AutoSave on, or
+  when several people work in the workbook, this does not help: the changes are already in the file.
 - **Open the copy.** While the result screen is open, you can save a copy from before the clean-up with “Save the Earlier
   Workbook…”.
 - **Version history,** for workbooks in OneDrive and SharePoint. The whole workbook goes back, so changes others made after
@@ -971,10 +972,16 @@ warns you but does not refuse. It is better to turn AutoSave off or to wait unti
 The panel notes how the workbook was before the clean-up, and after it compares the values, the formulas and the look of the
 sheets. It removes styles last, after the first comparison.
 
+Styles cannot be brought back, so the panel does not start on them without a comparison that worked. If only styles are
+ticked, or Excel can undo nothing, it tries the comparison in advance, before the clean-up. If that does not work, there is
+no clean-up: “This workbook cannot be cleaned up safely”.
+
 - **“We compared the values, the formulas and the look of the sheets: all as before.”** You can save. Excel may have
   recalculated formulas with the current date or random numbers; the panel says so.
-- **“Something else has changed”.** Click the grid, undo the clean-up and click “Undone, Check”.
-- **“Do not save this workbook”.** Close it without saving and open the file from the disk, or the copy.
+- **“Something else has changed”.** Click the grid, undo the clean-up and click “Undone, Check”. If Excel cannot undo, go
+  back to the copy, or to the file on the disk if you have not saved the workbook since the clean-up began.
+- **“Do not save this workbook”.** If you have not saved it since the clean-up began, close it without saving and open the
+  file from the disk. If you have, open the copy.
 - **“We could not compare”.** What was not needed is gone, but the panel could not compare the workbook. Look at the sheets
   yourself.
 
@@ -983,9 +990,9 @@ compare the results.
 
 ### What the panel cannot do
 
-- **It does not take workbooks over 60 MB on a Mac and over 25 MB on Windows.** What counts is the size at which Excel hands the workbook over, not the size of
-  the file: our 20 MB workbook reached the panel as 24 MB. Open such a workbook in the SheetSlim app, which exists only for
-  Mac.
+- **It does not take workbooks over 60 MB on a Mac and over 25 MB on Windows.** What counts is the size at which
+  Excel hands the workbook over, not the size of the file: our 20 MB workbook reached the panel as 24 MB. Open a workbook
+  over the limit in the SheetSlim app, which exists only for Mac.
 - **It checks only .xlsx and .xlsm.**
 - **It does not clean up a workbook with a protected structure,** it only shows what it found. On a protected sheet it leaves
   the rows and names alone. It does not take the protection off itself.
@@ -1004,7 +1011,8 @@ PowerShell, a certificate for 30 days and a window that stays open while you use
   “SheetSlim (dev)” under Developer Add-ins.
 - **Update.** The panel does not update itself. Replace its folder with the new one and open the panel again.
 - **Remove.** Run the installation script with `--remove` on a Mac or `-Remove` on Windows. Restart Excel and delete the
-  folder of the panel. On a Mac also delete the `localhost` certificate from Keychain Access; on Windows the script does it.
+  folder of the panel. On a Mac also delete from Keychain Access the `localhost` certificates of the organization SheetSlim,
+  one for every 30 days. On Windows the script does it.
 
 If the computer forbids scripts, the certificate or add-ins, do not get around that: ask the administrator.
 
@@ -1018,11 +1026,12 @@ If the computer forbids scripts, the certificate or add-ins, do not get around t
 
 ### Where we checked the panel
 
-Only on our own test workbooks, up to 20 MB: in the Russian Excel for Mac 16.118 and the Russian Excel LTSC 2021 for
-Windows. In an old Excel there may be no button, or the panel says that this version will not do.
+On our own test workbooks and on public ones; there were no real work files among them. In the Russian Excel for Mac 16.118
+up to almost 60 MB, in the Russian Excel LTSC 2021 for Windows up to 20 MB. On a Mac one workbook with macros was cleaned up
+too: the text of the macros did not change, but we did not run them. In an old Excel there may be no button, or the panel says that this version will not do.
 
 Not checked: Microsoft 365 and Office 2024 for Windows, the English Excel, AutoSave and working together, workbooks with
-macros, work without the internet, screen readers (VoiceOver and others).
+macros on Windows, work without the internet, screen readers (VoiceOver and others).
 
 ### If something is wrong with the panel
 
@@ -1036,6 +1045,13 @@ after a month, the certificate has expired: you need a new one, see the
 **“The check could not be loaded”.** Check that there is internet and that the window you started the panel from is open.
 
 **“Excel did not hand over the workbook”.** Finish typing in the cell, close any Excel dialogs and try again.
+
+**“This workbook cannot be cleaned up safely”.** The panel tried in advance to compare the workbook, and it did not work.
+Nothing in the workbook has changed. Save it and click “Check Again”. If that does not help, the panel will not clean up this
+workbook; on a Mac, open the file in the SheetSlim app.
+
+**The panel says that last time it was closed during a clean-up.** Open that workbook and check it before you save it. The
+panel does not remember which workbook it was. When you are done, click “Do Not Remind Me”.
 
 **Excel on Windows asks about saving although you changed nothing.** This can happen as soon as the panel is opened. If you
 made no changes, you do not have to save.
