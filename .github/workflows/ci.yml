@@ -368,6 +368,15 @@ jobs:
         run: node --expose-gc --test Addin/test/pane-core.test.mjs
         env:
           SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
+      - name: What the policy of the page stops, in a real browser
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        run: |
+          set -euo pipefail
+          printf '#!/bin/sh\nexec google-chrome --headless=new "$@"\n' > "$RUNNER_TEMP/chrome"
+          chmod +x "$RUNNER_TEMP/chrome"
+          SHEETSLIM_CHROMIUM="$RUNNER_TEMP/chrome" node --expose-gc --test Addin/test/security-browser.test.mjs
+        env:
+          SHEETSLIM_WASM: ${{ github.workspace }}/wasm/xlcore.wasm
       - name: The pane is built twice, both alike
         if: ${{ !cancelled() && needs.wasm.result == 'success' }}
         run: |

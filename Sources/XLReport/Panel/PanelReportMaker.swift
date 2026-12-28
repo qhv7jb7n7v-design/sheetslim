@@ -104,7 +104,7 @@ private struct PanelReportMaker {
         let isLocked = lists?.all.protection.isStructureLocked == true
         let offered = lists.map(offered) ?? []
         let lines = Set(offered.map(\.line))
-        let together = lists.map { together($0, lines) } ?? nil
+        let together = lists.flatMap { self.together($0, lines) }
         let opening = opening(lines)
         let found = PanelProblems(
             findings, modules: modules, failed: proposal.failedModules,
