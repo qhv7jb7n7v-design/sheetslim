@@ -1,4 +1,5 @@
-// Answers of the core as `PanelReport` writes them (design 9.1, section 3). The workbooks are made up.
+// Answers of the core as `PanelReport` writes them (design 9.1, section 3), for the workbook of the mock-up and for cases
+// no file of `panel-fixtures.js` has. The browser loads this file too.
 
 const names = (count, prefix) => Array.from({ length: count }, (_, i) => ({ name: `${prefix}_${i + 1}`, isHidden: false }));
 const place = (sheet, address, visibility = 'visible') => ({ text: `${sheet}!${address}`, sheet, address, visibility });
@@ -9,10 +10,8 @@ const treatment = (id, tasks, more = {}) => {
 };
 
 export const treatments = () => [
-  treatment('NAME-001.broken', { names: names(40, 'Old') }),
-  treatment('NAME-001.external', { names: names(23, 'Rate') }),
-  treatment('NAME-001.ordinary', { names: names(1150, 'Total') }),
-  treatment('NAME-001.hidden', { names: names(40, 'Hidden') }),
+  treatment('NAME-001.broken', { names: [...names(40, 'Old'), ...names(23, 'Rate')] }),
+  treatment('NAME-001.ordinary', { names: [...names(1150, 'Total'), ...names(40, 'Hidden').map((task) => ({ ...task, isHidden: true }))] }),
   treatment('RANGE-001', { rows: [{ sheet: 'Итоги', first: 1601, last: 20000 }] }),
   treatment('STYLE-003', { styles: Array.from({ length: 5162 }, (_, i) => `Style ${i + 1}`) }),
 ];
@@ -62,17 +61,20 @@ export const full = (language = 'ru', more = {}) => {
 export const look = (language, more = {}) => full(language, { health: { kind: 'attention', title: 'x', text: '' }, treatments: [], totals: [], ...more });
 
 const NONE = { names: [], styles: [], rows: [] };
+const countOf = ({ names: some, styles, rows }) => ({ names: some.length, styles: styles.length, rows: rows.reduce((sum, row) => sum + row.last - row.first + 1, 0) });
 
 /** `CheckReport` without a difference. */
 export const compared = (more = {}) => ({
-  result: 'asPlanned', removed: { names: 1253, styles: 5162, rows: 18400 }, notRemoved: NONE, recalculated: 0, differences: [], moreDifferences: 0, ...more,
+  schema: 1, result: 'asPlanned', account: 'exact', removed: { names: 1253, styles: 5162, rows: 18400 }, notRemoved: NONE,
+  notRemovedCounts: countOf(more.notRemoved ?? NONE), recalculated: 0, differences: [], moreDifferences: 0, ...more,
 });
 
 /** `HealResult` of a clean-up of the workbook above; `check` null: nobody could compare. */
 export const healed = (language = 'ru', { check = {}, ...more } = {}) => {
   const report = check === null ? null : compared(check);
+  const kept = more.kept ?? report?.notRemoved ?? NONE;
   return {
-    outcome: 'done', reason: null, detail: null, removed: report?.removed ?? { names: 1253, styles: 5162, rows: 18400 }, kept: report?.notRemoved ?? NONE,
+    outcome: 'done', reason: null, detail: null, removed: report?.removed ?? { names: 1253, styles: 5162, rows: 18400 }, kept, keptCounts: kept && countOf(kept),
     unknown: NONE, canUndo: false, areStylesTouched: true, isEdited: false, check: report,
     report: report && look(language, { totals: [{ kind: 'names', total: 31, needed: 31 }, { kind: 'styles', total: 48, needed: 48 }] }),
     before: new Blob(['x']), size: { before: 3_100_000, after: report ? 2_200_000 : null },

@@ -337,8 +337,11 @@ export function compareModels(a, b, tasks) {
       if (task.sheet === sheet.name && now.format.some((row) => row >= task.first && row <= task.last)) notRemoved.rows.push(task);
     }
   }
+  const notRemovedCounts = {
+    names: notRemoved.names.length, styles: notRemoved.styles.length, rows: notRemoved.rows.reduce((sum, { first, last }) => sum + last - first + 1, 0),
+  };
   const isPartly = notRemoved.names.length + notRemoved.styles.length + notRemoved.rows.length > 0;
-  return { result: differences.length ? 'different' : isPartly ? 'partlyDone' : 'asPlanned', removed, notRemoved, recalculated: 0, differences: differences.slice(0, 100), moreDifferences: Math.max(0, differences.length - 100) };
+  return { schema: 1, result: differences.length ? 'different' : isPartly ? 'partlyDone' : 'asPlanned', account: 'exact', removed, notRemoved, notRemovedCounts, recalculated: 0, differences: differences.slice(0, 100), moreDifferences: Math.max(0, differences.length - 100) };
 }
 
 /**

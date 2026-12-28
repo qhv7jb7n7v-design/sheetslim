@@ -131,18 +131,51 @@
         }
       }
     },
-    "panel.choose.macros": {
+    "panel.choose.linked": {
+      "comment": "Arguments: count",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The workbook has macros. One that needs a removed name or style may stop working."
+            "value": "Remove names that depend on names in the other line: %1$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В книге есть макросы. Тот, которому нужно убранное имя или стиль, может перестать работать."
+            "value": "Убрать имена, которые держатся за имена из другой строки: %1$lld"
+          }
+        }
+      }
+    },
+    "panel.choose.linkedShort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can tick this only together with that line."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметить можно только вместе с ней."
+          }
+        }
+      }
+    },
+    "panel.choose.linkedText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One name mentions another: if only one of them went, the other would break. There may be both broken and working names here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно имя упоминает другое: если убрать только одно, второе сломается. Здесь могут быть и сломанные имена, и рабочие."
           }
         }
       }
@@ -442,18 +475,17 @@
       }
     },
     "panel.choose.stylesMore": {
-      "comment": "Arguments: keys",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cells will look the same. But after this %1$@ brings nothing back: neither the styles, nor the other things we remove, nor your earlier changes."
+            "value": "Cells will look the same."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вид ячеек не изменится. Но после этого %1$@ не вернёт ничего: ни стили, ни остальное, что уберём, ни ваши прежние правки."
+            "value": "Вид ячеек не изменится."
           }
         }
       }
@@ -490,19 +522,36 @@
         }
       }
     },
-    "panel.choose.undo": {
-      "comment": "Arguments: keys",
+    "panel.choose.together": {
+      "comment": "Arguments: count",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can be undone: %1$@. But not if you remove the styles as well."
+            "value": "There are also names that depend on each other: %1$lld. They go only if you tick both lines about names."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Можно вернуть: %1$@. Но если убрать и стили, вернуть не получится."
+            "value": "Ещё есть имена, которые держатся друг за друга: %1$lld. Они уйдут, только если отметить обе строки об именах."
+          }
+        }
+      }
+    },
+    "panel.choose.togetherToo": {
+      "comment": "Arguments: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names that depend on each other go too: %1$lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уйдут и имена, которые держатся друг за друга: %1$lld."
           }
         }
       }
@@ -1394,6 +1443,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "То, что ниже, исправить можете только вы."
+          }
+        }
+      }
+    },
+    "panel.health.moreLinks": {
+      "comment": "Arguments: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More workbooks: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё книг: %1$lld"
           }
         }
       }
@@ -2492,6 +2558,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ушла и связь с книгой «%1$@»: ей пользовались только убранные имена."
+          }
+        }
+      }
+    },
+    "panel.result.links": {
+      "comment": "Arguments: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links to other workbooks that only the removed names used are gone too: %1$lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ушли и связи с другими книгами, которыми пользовались только убранные имена: %1$lld."
           }
         }
       }
@@ -3637,6 +3720,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока шло лечение, часть убранного вернули на место, поэтому дальше мы не пошли. Проверьте книгу заново."
+          }
+        }
+      }
+    },
+    "panel.stopped.textUnsure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We know how much was removed but not exactly what is left, so we did not touch the styles: they could not be brought back. Check the workbook again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы знаем, сколько убрали, но не знаем точно, что осталось, поэтому стили не тронули: их не вернуть. Проверьте книгу заново."
           }
         }
       }

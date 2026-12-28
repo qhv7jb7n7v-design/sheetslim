@@ -83,11 +83,11 @@ export function partial({ t, p }, report) {
 }
 
 /** «We can clean up here». The two kinds of names are one line here and two on step 2. */
-function here(ui, { lines, totals }) {
+function here(ui, { lines, together, totals }) {
   const { t } = ui;
   const row = (title, number, text) => ui.details(title, text === null ? [] : [ui.p(text)], { name: 'find', number });
   const total = (kind) => (totals[kind] ? t(`panel.health.${kind}Text`, totals[kind]) : null);
-  const names = (lines.names?.count ?? 0) + (lines.plain?.count ?? 0);
+  const names = (lines.names?.count ?? 0) + (lines.plain?.count ?? 0) + (together?.count ?? 0);
   return ui.group(t('panel.health.here'),
     names > 0 ? row(t('panel.health.names'), names, total('names')) : null,
     lines.styles ? row(t('panel.health.styles'), lines.styles.count, total('styles')) : null,
@@ -106,12 +106,13 @@ export function problems(ui, report, answers) {
   if (report.problems.length > MOST_ROWS) rows.push(p('…'));
   if (report.links.length > 0) {
     const books = report.links.slice(0, MOST_ROWS).map((link) => el('li', {}, t('panel.health.linkCount', { book: shown(link.book), formulas: link.formulas })));
-    if (report.links.length > MOST_ROWS) books.push(el('li', {}, '…'));
+    const unseen = report.links.length - Math.min(report.links.length, MOST_ROWS) + report.moreLinks;
+    if (unseen > 0) books.push(el('li', {}, t('panel.health.moreLinks', { count: unseen })));
     rows.push(ui.details(t('panel.health.links'), [
       p(t('panel.health.linksText')),
       el('ul', {}, books),
       ...places(ui, report.links.flatMap((link) => link.places), report.links.reduce((sum, link) => sum + link.morePlaces, 0), answers),
-    ], { name: 'find', number: report.links.length }));
+    ], { name: 'find', number: report.links.length + report.moreLinks }));
   }
   return ui.group(t('panel.health.you'), ...rows);
 }

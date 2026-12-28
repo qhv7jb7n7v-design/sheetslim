@@ -177,8 +177,10 @@ export const countOf = ({ names, styles, rows }) => ({
   names: names.length, styles: styles.length, rows: rows.reduce((sum, { first, last }) => sum + last - first + 1, 0),
 });
 
-/** The treatments of a report as lines: for a screen that shows each on its own. */
-export const linesOf = (report) => report.treatments.map(({ id, tasks }) => ({ id, tasks }));
+/** The treatments of a report as lines: for a screen that shows each on its own. What takes several ticks is a line too. */
+export const linesOf = ({ treatments, together }) => [
+  ...treatments.map(({ id, tasks }) => ({ id, tasks })), ...(together ?? []).map(({ needs, tasks }) => ({ id: needs.join('+'), tasks })),
+];
 
 /** All of it, whatever line it stands in. */
 export function allOf(lines) {

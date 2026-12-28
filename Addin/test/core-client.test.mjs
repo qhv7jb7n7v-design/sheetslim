@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { SLICE_BYTES, readBook } from '../src/pane/book-reader.js';
 import { CoreClient, CoreError, checkCheckReport, checkPanelReport, loadCore } from '../src/pane/core-client.js';
 import { failed, fakeOffice, noise } from './excel-file-fake.mjs';
+import { PANELS, checkReport, panelReport } from './panel-fixtures.js';
 import { moduleBytes, moduleOf, spawner, workerSource } from './worker-harness.mjs';
 
 const tasks = { names: [{ name: 'битое_1', sheet: 'Лист 1', isHidden: true }], styles: ['Старый'], rows: [{ sheet: 'Лист 1', first: 5, last: 9 }] };
@@ -14,7 +15,8 @@ const PANEL = Object.freeze({
   treatments: [{ id: 'NAME-001.broken', title: 'Имена', warnings: [], isTickedByDefault: true, before: 3, removed: 1, isUndoable: true, tasks }],
 });
 const CHECK = Object.freeze({
-  result: 'asPlanned', removed: { names: 1, styles: 0, rows: 0 }, notRemoved: { names: [], styles: [], rows: [] }, recalculated: 0, differences: [], moreDifferences: 0,
+  schema: 1, result: 'asPlanned', account: 'exact', removed: { names: 1, styles: 0, rows: 0 }, notRemoved: { names: [], styles: [], rows: [] },
+  notRemovedCounts: { names: 0, styles: 0, rows: 0 }, recalculated: 0, differences: [], moreDifferences: 0,
 });
 
 const blob = (value) => new Blob([typeof value === 'string' || value instanceof Uint8Array ? value : JSON.stringify(value)]);
@@ -273,11 +275,30 @@ test('reports of a wrong shape', () => {
     'a hundred and one differences': check((report) => { report.result = 'different'; report.differences = Array(101).fill({ text: 'A1' }); }),
     'no count of what went': check((report) => { delete report.removed.rows; }),
     'nothing said about what is left': check((report) => { delete report.notRemoved; }),
+    'no word about the account': check((report) => { delete report.account; }),
+    'exact, and the numbers differ': check((report) => { report.result = 'partlyDone'; report.notRemovedCounts.names = 2; }),
+    'as planned, and something is left': check((report) => { report.account = 'numbers'; delete report.notRemoved; report.notRemovedCounts.styles = 1; }),
+    'partly, and nothing is left': check((report) => { report.result = 'partlyDone'; }),
+    'numbers without numbers': check((report) => { report.account = 'numbers'; delete report.removed; }),
+    'as planned, and nothing is known': check((report) => { report.account = 'unknown'; }),
+    'failed, and everything is known': check((report) => { report.result = 'failed'; }),
+    'together of a strange need': panel((report) => { report.together = [{ needs: ['x'], tasks }]; }),
+    'healthy with names that hold each other': panel((report) => { Object.assign(report, { treatments: [], together: [{ needs: ['NAME-001.broken'], tasks }] }).health.kind = 'healthy'; }),
   };
   for (const [name, body] of Object.entries(wrong)) {
     assert.throws(body, (error) => error instanceof CoreError && error.code === 'badAnswer' && !/битое|Лист/.test(error.message), name);
   }
   assert.doesNotThrow(check((report) => { report.result = 'different'; report.differences = [{ text: 'A1' }]; }));
+  const without = (report) => { for (const key of ['removed', 'notRemoved', 'notRemovedCounts']) delete report[key]; report.account = 'unknown'; };
+  for (const result of ['failed', 'different']) assert.doesNotThrow(check((report) => { without(report); report.result = result; }), 'no account is an answer');
+  assert.doesNotThrow(check((report) => { report.account = 'numbers'; delete report.notRemoved; report.linksGone = 2; }));
+});
+
+test('the answers the core itself has written', () => {
+  for (const language of ['ru', 'en']) {
+    for (const name of Object.keys(PANELS)) assert.doesNotThrow(() => checkPanelReport(panelReport(name, language)), name);
+    assert.doesNotThrow(() => checkCheckReport(checkReport(language)));
+  }
 });
 
 test('loading: the module of this version and nothing else', async () => {

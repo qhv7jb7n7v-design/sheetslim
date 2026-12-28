@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { choiceNote, copyComesFirst, initial, LINES, offersCopy, readReport, reduce, tickedTasks, verdict } from '../src/pane/state.js';
+import { checkPanelReport } from '../src/pane/core-client.js';
+import { choiceNote, copyComesFirst, goesTogether, initial, isTicked, LINES, offersCopy, readReport, reduce, tickedTasks, verdict } from '../src/pane/state.js';
+import { PANELS, panelReport } from './panel-fixtures.js';
 import { full, healed, look, report, treatments } from './panel-reports.js';
 
 const HOST = { system: 'mac', canRead: true, canHeal: true, canUndo: true, canFocusGrid: true };
@@ -111,7 +113,7 @@ test('what was not read, not known or not understood is never health', () => {
     { problems: [{ title: 'P', places: [place], morePlaces: 0 }] },
     { treatments: [{ ...treatments()[0], id: 'NEW-001', title: 'New' }] },
     { treatments: [{ ...treatments()[0], tasks: { names: [], styles: [], rows: [] } }] },
-    { treatments: [{ ...treatments()[0], tasks: treatments()[5].tasks }] },
+    { treatments: [{ ...treatments()[0], tasks: treatments()[3].tasks }] },
     { health: { kind: 'splendid' } }, { health: { kind: 'attention' } }, { health: { kind: 'canHeal' } }, { health: { kind: 'refused' } },
   ];
   for (const more of never) {
@@ -155,11 +157,57 @@ test('the lines of step 2', () => {
   assert.deepEqual(unknown.onlyApp, [...onlyApp, 'Новая работа']);
 });
 
-test('a warning of every line is said once, the others at their lines', () => {
+test('every warning of the core is said once', () => {
   const some = treatments().map((item) => ({ ...item, warnings: item.id === 'STYLE-003' ? ['signed', 'styles'] : ['signed'] }));
-  const known = readReport(full('ru', { treatments: some }));
-  assert.deepEqual(known.warnings, ['signed']);
-  assert.deepEqual(LINES.map((line) => known.lines[line].warnings), [[], [], [], ['styles']]);
+  assert.deepEqual(readReport(full('ru', { treatments: some })).warnings, ['signed', 'styles']);
+});
+
+const byLines = (ticks) => LINES.map((line) => ({ type: 'tick', line, on: ticks.has(line) }));
+const subsets = Array.from({ length: 16 }, (_, bits) => new Set(LINES.filter((_, at) => bits & (1 << at))));
+const listed = (lines) => lines.flatMap(({ tasks }) => [...tasks.names.map(({ name, sheet }) => `${sheet ?? ''}!${name}`), ...tasks.styles, ...tasks.rows.map(({ sheet, first, last }) => `${sheet}!${first}:${last}`)]).sort();
+
+test('all sixteen sets of ticks over the reports of the core: what goes is what the lines have, and what takes two only with both', () => {
+  const ID = { names: 'NAME-001.broken', plain: 'NAME-001.ordinary', rows: 'RANGE-001', styles: 'STYLE-003' };
+  for (const name of Object.keys(PANELS)) {
+    for (const language of ['ru', 'en']) {
+      const raw = checkPanelReport(panelReport(name, language));
+      const known = readReport(raw);
+      assert.deepEqual([known.doubt, known.onlyApp], [false, raw.onlyApp], name);
+      if (raw.treatments.length === 0) { assert.equal(verdict(known), 'look'); continue; }
+      for (const ticks of subsets) {
+        const has = (id) => LINES.some((line) => ID[line] === id && ticks.has(line));
+        const expected = [...raw.treatments.filter(({ id }) => has(id)), ...(raw.together ?? []).filter(({ needs }) => needs.every(has))];
+        const state = play(choosing({}, raw), ...byLines(ticks));
+        assert.deepEqual(listed(tickedTasks(state)), listed(expected), `${name}: ${[...ticks]}`);
+        assert.equal(isTicked(state), expected.length > 0);
+        if (expected.length === 0) continue;
+        const { job } = play(state, 'heal');
+        assert.deepEqual([job.tasks, listed(job.offered)], [tickedTasks(state), listed([...raw.treatments, ...(raw.together ?? [])])]);
+        const beside = LINES.filter((line) => state.ticks[line]).reduce((sum, line) => sum + state.report.lines[line].count, 0) + (goesTogether(state) ? state.report.together.count : 0);
+        const rows = expected.flatMap(({ tasks }) => tasks.rows);
+        assert.equal(beside, listed(expected).length - rows.length + rows.reduce((sum, { first, last }) => sum + last - first + 1, 0), 'the numbers on the screen');
+      }
+    }
+  }
+});
+
+test('names that take two ticks when one of the lines has nothing else', () => {
+  const raw = panelReport('together');
+  raw.treatments = raw.treatments.filter(({ id }) => id === 'NAME-001.ordinary');
+  const state = choosing({}, raw);
+  const tick = (line, on = true) => ({ type: 'tick', line, on });
+  assert.deepEqual([state.report.lines.names.count, state.report.together.count], [0, 3]);
+  assert.equal(play(state, tick('names')), state, 'it would remove nothing');
+  const both = play(state, tick('plain'), tick('names'));
+  assert.deepEqual(tickedTasks(both).map(({ id }) => id), ['plain', 'names+plain']);
+  assert.deepEqual(play(both, tick('plain', false)).ticks, initial.ticks);
+  for (const together of [[{ needs: ['NAME-001.broken'], tasks: raw.together[0].tasks }], [{ ...raw.together[0], needs: ['NAME-001.broken', 'NEW-001'] }],
+    [{ ...raw.together[0], tasks: { names: [], styles: ['x'], rows: [] } }], [...raw.together, ...raw.together]]) {
+    assert.equal(readReport({ ...raw, together }).doubt, true);
+  }
+  assert.equal(readReport({ ...raw, together: 5 }), null);
+  assert.equal(readReport({ ...raw, treatments: [] }), null, 'no line to tick');
+  assert.equal(checked({ ...raw, health: { kind: 'refused', title: 'a', text: 'b' } }).report.together, null);
 });
 
 test('a refused workbook offers nothing, whatever its list says', () => {

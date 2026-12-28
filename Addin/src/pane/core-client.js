@@ -333,29 +333,37 @@ const tasks = shape({
   rows: list(rows),
 });
 
+const treatmentId = (value, path) => { if (typeof value !== 'string' || !/^[A-Z]+-\d+(\.\w+)*$/.test(value)) refuse(path, 'no id'); };
+
 const panelReport = shape({
   schema: one(1),
   health: shape({ kind: one('healthy', 'canHeal', 'attention', 'onlyApp', 'refused'), title: filled, text }),
   totals: list(shape({}), 100),
   links: list(shape({ places: list(place), morePlaces: count })),
+  moreLinks: maybe(count),
   protectedSheets: list(filled),
   onlyApp: list(filled, 1_000),
   problems: list(shape({ title: filled, places: list(place), morePlaces: count })),
   unchecked: list(filled),
   treatments: list(shape({
-    id: (value, path) => { if (typeof value !== 'string' || !/^[A-Z]+-\d+(\.\w+)*$/.test(value)) refuse(path, 'no id'); },
-    title: filled, warnings: list(text, 100), isTickedByDefault: flag, before: count, removed: count, isUndoable: flag, tasks,
+    id: treatmentId, title: filled, warnings: list(text, 100), isTickedByDefault: flag, before: count, removed: count, isUndoable: flag, tasks,
   }), 100),
+  together: maybe(list(shape({ needs: list(treatmentId, 10), tasks }), 100)),
   opening: one('fine', 'namesToBlame', 'otherReasons'),
 });
 
+const counts = shape({ names: count, styles: count, rows: count });
 const checkReport = shape({
+  schema: one(1),
   result: one('asPlanned', 'recalculated', 'partlyDone', 'different', 'failed'),
-  removed: shape({ names: count, styles: count, rows: count }),
-  notRemoved: tasks,
+  account: one('exact', 'numbers', 'unknown'),
+  removed: maybe(counts),
+  notRemoved: maybe(tasks),
+  notRemovedCounts: maybe(counts),
   recalculated: count,
   differences: list(place, 100),
   moreDifferences: count,
+  linksGone: maybe(count),
 });
 
 /** Bounds of the whole answer, the unknown fields included. */
@@ -381,17 +389,38 @@ export function checkPanelReport(answer) {
   panelReport(answer, 'report');
   const { treatments } = answer;
   if (new Set(treatments.map(({ id }) => id)).size !== treatments.length) refuse('report.treatments', 'the same id twice');
-  if (answer.health.kind === 'healthy' && (answer.unchecked.length > 0 || treatments.length > 0)) refuse('report.health', 'healthy, but');
-  if (answer.health.kind === 'refused' && treatments.length > 0) refuse('report.health', 'refused, but');
+  if (answer.health.kind === 'healthy' && (answer.unchecked.length > 0 || treatments.length > 0 || answer.together?.length > 0)) refuse('report.health', 'healthy, but');
+  if (answer.health.kind === 'refused' && (treatments.length > 0 || answer.together?.length > 0)) refuse('report.health', 'refused, but');
   return answer;
 }
 
-/** @param {unknown} answer @returns {object} the same answer, if it is a `CheckReport` */
+/**
+ * `account` says what is known of the things asked for. `exact`: `removed` and every one that is left, by name. `numbers`:
+ * only how many. `unknown`: neither, and that is an answer too, of a comparison that failed or found something else.
+ * @param {unknown} answer
+ * @returns {object} the same answer, if it is a `CheckReport` whose fields agree
+ */
 export function checkCheckReport(answer) {
   checkPlain(answer);
   checkReport(answer, 'report');
   // "All as planned" beside a difference: the word is not to be believed, so there is no answer
   const isClean = answer.differences.length === 0 && answer.moreDifferences === 0;
-  if (answer.result !== 'different' && answer.result !== 'failed' && !isClean) refuse('report.result', 'there are differences');
+  const isGood = answer.result !== 'different' && answer.result !== 'failed';
+  if (isGood && !isClean) refuse('report.result', 'there are differences');
+
+  const { account, removed, notRemoved, notRemovedCounts: left } = answer;
+  if (account === 'unknown') {
+    if (isGood) refuse('report.result', 'nothing is known of what was asked for');
+    return answer;
+  }
+  if (answer.result === 'failed') refuse('report.result', 'failed, but the numbers are known');
+  if (!removed || !left) refuse('report.account', 'no numbers');
+  const isAll = left.names + left.styles + left.rows === 0;
+  if (isGood && isAll !== (answer.result !== 'partlyDone')) refuse('report.result', 'not what the numbers say');
+  if (account === 'exact') {
+    if (!notRemoved) refuse('report.account', 'no list');
+    const rowCount = notRemoved.rows.reduce((sum, { first, last }) => sum + last - first + 1, 0);
+    if (notRemoved.names.length !== left.names || notRemoved.styles.length !== left.styles || rowCount !== left.rows) refuse('report.notRemoved', 'another number');
+  }
   return answer;
 }

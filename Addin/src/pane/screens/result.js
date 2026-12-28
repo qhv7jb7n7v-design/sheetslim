@@ -66,6 +66,7 @@ function ended(it) {
     about(ui, 'panel.result.unknown', unknown),
     areStylesLeft ? p(t('panel.result.stylesLeft')) : null,
     ...got.links.map((book) => p(t('panel.result.link', { book: shown(book) }))),
+    got.linksGone > 0 && got.links.length === 0 ? p(t('panel.result.links', { count: got.linksGone })) : null,
     ...(got.size ? size(ui, state, got.size) : []),
     ...(kind === 'edited' ? [p(t('panel.result.edited')), differences(it), p(t('panel.result.editedDo'))] : []),
     kind === 'edited' || isUnchecked ? null : p(t(got.isRecalculated ? 'panel.result.recalc' : 'panel.result.same')),
