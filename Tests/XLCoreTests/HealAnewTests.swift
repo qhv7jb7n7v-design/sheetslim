@@ -165,12 +165,13 @@ import XLPackage
 
     private static let relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
-    /// A header and two records; `number`: what is up to the moment.
-    private static func metafile(_ number: UInt8, size: UInt8 = 16) -> [UInt8] {
+    /// A header, `records` of the drawing and the end; `number`: what is up to the moment.
+    private static func metafile(_ number: UInt8, records: UInt8 = 1) -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: 108)
         (bytes[0], bytes[4]) = (1, 108)
+        (bytes[48], bytes[52]) = (108 + records * 16 + 20, records + 2)
         bytes.replaceSubrange(40..<44, with: Array(" EMF".utf8))
-        bytes += [70, 0, 0, 0, size, 0, 0, 0] + [UInt8](repeating: number, count: Int(size) - 8)
+        for _ in 0..<records { bytes += [70, 0, 0, 0, 16, 0, 0, 0] + [UInt8](repeating: number, count: 8) }
         return bytes + [14, 0, 0, 0, 20, 0, 0, 0] + [UInt8](repeating: 0, count: 12)
     }
 
@@ -213,6 +214,8 @@ import XLPackage
             pair.oldBytes[image] = Self.metafile(200)
             pair.newBytes[image] = Self.metafile(201)
         }
+        // a value in it is longer now
+        pair.newBytes["xl/media/image2.emf"] = Self.metafile(201, records: 3)
         return pair
     }
 
@@ -222,7 +225,10 @@ import XLPackage
     }
 
     @Test(arguments: [
-        "other shape", "other cells", "other size", "other header", "no camera", "no camera in the VML",
+        "other shape", "other place", "other place in the VML", "other cells", "other cells everywhere", "other size",
+        "other header", "cut short",
+        "more behind the end", "another picture", "other picture, longer, used elsewhere", "no camera",
+        "no camera in the VML",
         "used elsewhere",
         "shape in no VML", "same drawing", "same drawing and a header",
     ])
@@ -235,9 +241,20 @@ import XLPackage
             pair.new(drawing, "_x0000_s107", "_x0000_s1")
             pair.new(drawing, "_x0000_s108", "_x0000_s107")
             pair.new(drawing, "_x0000_s1\"", "_x0000_s108\"")
+        case "other place": pair.new(drawing, "<a:ext>", #"<a:ext cx="9">"#)
+        case "other place in the VML": pair.new(shapes, "<v:shape ", #"<v:shape style="width:9pt" "#)
         case "other cells": pair.new(drawing, "$A$1", "$A$9")
-        case "other size": pair.newBytes["xl/media/image1.emf"] = Self.metafile(200, size: 20)
-        case "other header": pair.newBytes["xl/media/image1.emf"]?[20] = 1
+        case "other cells everywhere":
+            pair.new(drawing, "$A$2", "$A$9")
+            pair.new(shapes, "$A$2", "$A$9")
+            count = 2
+        case "other size": pair.newBytes["xl/media/image2.emf"]?[32] = 1
+        case "cut short": pair.newBytes["xl/media/image2.emf"]?.removeLast(20)
+        case "more behind the end": pair.newBytes["xl/media/image2.emf"]? += [14, 0, 0, 0, 8, 0, 0, 0]
+        case "another picture": pair.newBytes["xl/media/image2.emf"] = [0x89] + Array("PNG".utf8) + [1, 2, 3]
+        case "other picture, longer, used elsewhere":
+            pair.both(drawing, "</xdr:wsDr>", #"<xdr:pic><a:blip r:embed="rId2"/></xdr:pic></xdr:wsDr>"#)
+        case "other header": pair.newBytes["xl/media/image1.emf"]?[72] = 1
         case "same drawing":
             // the drawing itself, and nobody knows which cells the pictures show
             pair.after[drawing] = pair.before[drawing]
