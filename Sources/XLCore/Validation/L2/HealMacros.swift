@@ -173,7 +173,7 @@ struct HealMacros: Equatable {
 }
 
 /// Every stream of a compound file ([MS-CFB]). nil for whatever is not in order: the caller then has the bytes only.
-private struct CompoundStreams {
+struct CompoundStreams {
     private let bytes: [UInt8]
     private let sectorSize: Int
     private var table: [UInt32] = []
@@ -182,6 +182,10 @@ private struct CompoundStreams {
 
     private static let signature: [UInt8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]
     private static let lastSector: UInt32 = 0xFFFF_FFF9
+    /// What the chains may still take.
+    private var left: Int
+    private var miniLeft = 0
+
     private static let none: UInt32 = 0xFFFF_FFFF
     private static let endOfChain: UInt32 = 0xFFFF_FFFE
 
@@ -201,6 +205,7 @@ private struct CompoundStreams {
             return nil
         }
         self.bytes = bytes
+        left = bytes.count
         sectorSize = 1 << Int(bytes[30])
         var places = (0..<109).map { Self.u32(bytes, 76 + $0 * 4) }
         var next = Self.u32(bytes, 68)
@@ -213,7 +218,8 @@ private struct CompoundStreams {
             next = numbers.last ?? Self.none
         }
         for place in places where place <= Self.lastSector {
-            guard let sector = sector(place), table.count <= bytes.count else { return nil }
+            // each sector of the table is one of the file
+            guard let sector = sector(place), table.count < bytes.count / 4 else { return nil }
             table += stride(from: 0, to: sectorSize, by: 4).map { Self.u32(sector, $0) }
         }
     }
@@ -226,26 +232,25 @@ private struct CompoundStreams {
         return Array(bytes[start..<(start + sectorSize)])
     }
 
-    private func chain(_ first: UInt32) -> [UInt8]? {
+    /// No two chains share a sector, so all of them together are not longer than the file: otherwise many entries of the
+    /// directory could ask for the same bytes, each time in a new copy.
+    private mutating func chain(_ first: UInt32) -> [UInt8]? {
         var (out, next): ([UInt8], UInt32) = ([], first)
         while next != Self.endOfChain {
-            guard let sector = sector(next), out.count <= bytes.count, table.indices.contains(Int(next)) else {
-                return nil
-            }
+            guard let sector = sector(next), left >= sectorSize, table.indices.contains(Int(next)) else { return nil }
+            left -= sectorSize
             out += sector
             next = table[Int(next)]
         }
         return out
     }
 
-    private func miniChain(_ first: UInt32) -> [UInt8]? {
+    private mutating func miniChain(_ first: UInt32) -> [UInt8]? {
         var (out, next): ([UInt8], UInt32) = ([], first)
         while next != Self.endOfChain {
-            guard next <= Self.lastSector, Int64(next) < Int64(miniTable.count), out.count <= miniStream.count else {
-                return nil
-            }
+            guard Int64(next) < Int64(min(miniTable.count, miniStream.count / 64)), miniLeft >= 64 else { return nil }
+            miniLeft -= 64
             let start = Int(next) * 64
-            guard start + 64 <= miniStream.count else { return nil }
             out += miniStream[start..<(start + 64)]
             next = miniTable[Int(next)]
         }
@@ -282,6 +287,7 @@ private struct CompoundStreams {
         if root.size > 0 {
             guard let own = chain(root.start) else { return nil }
             miniStream = own
+            miniLeft = own.count
         }
         let first = Self.u32(bytes, 60)
         if first <= Self.lastSector {

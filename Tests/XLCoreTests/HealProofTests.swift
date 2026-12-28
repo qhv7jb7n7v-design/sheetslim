@@ -47,15 +47,19 @@ import XLPackage
     }
 
     /// `K2` is `NOW()` and changed, `K3` is `NOW()` too and did not.
-    private static func chart(_ name: String, _ formula: String, _ old: [Int], _ new: [Int]) -> Damage {
-        Damage(name, "partChanged") { chart(&$0, formula, old, new) }
+    private static func chart(
+        _ name: String, _ formula: String, _ old: [Int], _ new: [Int], count: Int = 2
+    ) -> Damage {
+        Damage(name, "partChanged") { chart(&$0, formula, old, new, count: count) }
     }
 
-    private static func chart(_ pair: inout HealPair, _ formula: String, _ old: [Int], _ new: [Int]) {
+    private static func chart(
+        _ pair: inout HealPair, _ formula: String, _ old: [Int], _ new: [Int], count: Int = 2
+    ) {
         pair.old(sheet, tail, cell("K2", "NOW()", "<v>1</v>") + tail)
         pair.new(sheet, tail, cell("K2", "NOW()", "<v>2</v>") + tail)
-        pair.add("xl/charts/chart1.xml", chart(formula, old))
-        pair.after["xl/charts/chart1.xml"] = chart(formula, new)
+        pair.add("xl/charts/chart1.xml", chart(formula, old, count: count))
+        pair.after["xl/charts/chart1.xml"] = chart(formula, new, count: count)
     }
 
     private static let properties =
@@ -67,6 +71,19 @@ import XLPackage
         value("another workbook", "[1]Лист1!$A$1", "<v>999</v>"),
         value("another workbook gives an error", "[1]Лист1!$A$1", "<v>#REF!</v>", "e"),
         value("another workbook gives nothing", "[1]Лист1!$A$1", "<v></v>", "str"),
+        Damage("an address written out", "result K2") { pair in
+            pair.old(
+                sheet, tail, cell("K2", "INDIRECT(&quot;A2&quot;)", "<v>5</v>") + cell("L2", "NOW()", "<v>1</v>") + tail
+            )
+            pair.new(
+                sheet, tail,
+                cell("K2", "INDIRECT(&quot;A2&quot;)", "<v>777</v>") + cell("L2", "NOW()", "<v>2</v>") + tail)
+        },
+        Damage("OFFSET from another sheet", "result K2") { pair in
+            let formula = "SUM(OFFSET(Настройки!A1,0,0,1,3))"
+            pair.old(sheet, tail, cell("K2", formula, "<v>5</v>") + cell("L2", "NOW()", "<v>1</v>") + tail)
+            pair.new(sheet, tail, cell("K2", formula, "<v>777</v>") + cell("L2", "NOW()", "<v>2</v>") + tail)
+        },
         Damage("OFFSET where nothing else changed", "result K2") { pair in
             pair.old(sheet, tail, cell("K2", "SUM(OFFSET(A2,0,0,1,3))", "<v>5</v>") + tail)
             pair.new(sheet, tail, cell("K2", "SUM(OFFSET(A2,0,0,1,3))", "<v>777</v>") + tail)
@@ -81,6 +98,23 @@ import XLPackage
         chart("chart that leads nowhere", "#REF!", [1, 5], [2, 5]),
         chart("point lost", "Данные!$K$2:$K$3", [1, 5], [2, 0]),
         chart("point of a cell that did not change", "Данные!$K$2:$K$3", [1, 5], [2, 6]),
+        chart("point of a union", "(Данные!$K$2,Данные!$A$2)", [1, 5], [2, 6]),
+        chart("point of a block", "Данные!$K$2:$L$3", [1, 5, 6, 7], [2, 5, 6, 8], count: 4),
+        chart("more points than cells", "Данные!$K$2:$K$3", [1, 5], [2, 5], count: 3),
+        Damage("chart with a theme of its own", "partChanged") { pair in
+            func text(_ color: String) -> String {
+                #"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">\#(color)</c:chartSpace>"#
+            }
+            pair.add("xl/charts/chart1.xml", text(#"<a:schemeClr val="tx1"/>"#))
+            pair.after["xl/charts/chart1.xml"] = text(#"<a:srgbClr val="000000"/>"#)
+            pair.add(
+                "xl/theme/themeOverride1.xml",
+                #"<a:themeOverride xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>"#)
+            pair.add(
+                "xl/charts/_rels/chart1.xml.rels",
+                list(("rId1", relationships + "/themeOverride", "../theme/themeOverride1.xml")),
+                type: "application/vnd.openxmlformats-package.relationships+xml")
+        },
         Damage("numbers a chart has by itself", "partChanged") { pair in
             chart(&pair, "Данные!$K$2:$K$3", [1, 5], [2, 5])
             for path in [\HealPair.before, \.after] {
@@ -193,7 +227,9 @@ import XLPackage
     }
 
     @Test func aChartFollowsTheCellThatChanged() async throws {
-        for formula in ["Данные!$K$2:$K$3", "(Данные!$K$2,Данные!$K$3)", "Данные!Ряд"] {
+        for formula in [
+            "Данные!$K$2:$K$3", "Данные!$K$2:$L$2", "Данные!$K$1:$K$9", "(Данные!$K$2,Данные!$K$3)", "Данные!Ряд",
+        ] {
             try await isAlike(.recalculated) { pair in
                 pair.both(
                     Self.workbook, #"<definedName name="Местное""#,
@@ -214,6 +250,10 @@ import XLPackage
         pair.old(Self.sheet, Self.tail, cells("L2", "L2"))
         pair.new(Self.sheet, Self.tail, cells("M2", "L2", "M2"))
         #expect(try await pair.report().outcome == .recalculated)
+        // an array of the person has the size the person gave it
+        var fixed = pair
+        fixed.both(Self.sheet, #" cm="1""#, "")
+        #expect(try await fixed.report().lines == ["formula K2"])
         // over a value, or without a reason
         var other = pair
         other.old(Self.sheet, #"<c r="L2"><v>2</v></c>"#, #"<c r="L2"><v>2</v></c><c r="M2"><v>7</v></c>"#)
@@ -250,7 +290,9 @@ import XLPackage
         ("INDIRECT(A1&\"!B\"&MATCH(1,A:A,0))", .same), ("INDIRECT(\"лишнее_\"&ROW())", .unreadable),
         ("INDIRECT(A1)", .unreadable), ("INDIRECT(\"'\"&A1&\"'!\"&B1)", .unreadable),
         ("INDIRECT(\"A\"&B1)", .unreadable), ("INDIRECT(\"лиш\"&\"нее_\"&LEN(A1))", .unreadable),
-        ("INDIRECT(\"A\"&ROW())+INDIRECT(A1)", .unreadable),
+        ("INDIRECT(\"A\"&ROW())+INDIRECT(A1)", .unreadable), ("INDIRECT(\"A1:B\"&ROW())", .same),
+        ("INDIRECT(\"A1:\"&\"лишнее_\"&ROW())", .unreadable), ("INDIRECT(\"A1 лишнее_\"&ROW())", .unreadable),
+        ("INDIRECT(\"лишнее_\"&ROW()&\":B1\")", .unreadable),
     ])
     func anAddressPutTogether(_ formula: String, _ outcome: HealOutcome) async throws {
         try await isAlike(outcome) { pair in

@@ -58,6 +58,8 @@ struct HealCauses {
         var asksOutside = false
         /// The address is calculated: any cell that changed for a reason is one.
         var refersToAnything = false
+        /// More than cells side by side: which cell comes first nobody knows.
+        var isCalculated = false
         var references: [Reference] = []
     }
 
@@ -124,6 +126,7 @@ struct HealCauses {
         if inner.isMoving { formula.isMoving = true }
         if inner.asksOutside { formula.asksOutside = true }
         if inner.refersToAnything { formula.refersToAnything = true }
+        if inner.isCalculated { formula.isCalculated = true }
         // more than this many would only cost time
         formula.references += inner.references.prefix(max(0, 10_000 - formula.references.count))
     }
@@ -176,7 +179,22 @@ struct HealCauses {
                 }
                 if Self.moving.contains(function) { formula.isMoving = true }
                 if Self.outside.contains(function) { (formula.isMoving, formula.asksOutside) = (true, true) }
-                if Self.addressing.contains(function) { formula.refersToAnything = true }
+                formula.isCalculated = true
+                if Self.addressing.contains(function) {
+                    if function == "INDIRECT", let text = Self.address(tokens[(index + 1)...], bytes) {
+                        // cells it names do not move with the formula
+                        for var reference in read(text, name: name).references {
+                            (reference.first.isRowFixed, reference.first.isColumnFixed) = (true, true)
+                            (reference.last.isRowFixed, reference.last.isColumnFixed) = (true, true)
+                            formula.references.append(reference)
+                        }
+                    } else if function == "OFFSET", let sheet = sheet(tokens[(index + 1)...], bytes) {
+                        // from there it may go anywhere, but never to another sheet
+                        formula.references.append(Reference(sheets: sheet.number, first: Corner(), last: Corner()))
+                    } else {
+                        formula.refersToAnything = true
+                    }
+                }
                 // a function of the person, `LAMBDA` under a name
                 name(L2Fold.of(function), sheets?.lowerBound)
             case .tableName: refer(toTable: word(token), &formula)
@@ -202,6 +220,42 @@ struct HealCauses {
             index += 1
         }
         return formula
+    }
+
+    /// `INDIRECT("A2")`: the text, if it is written out and nothing says that it is `R2C1`.
+    private static func address(_ tokens: ArraySlice<FormulaToken>, _ bytes: [UInt8]) -> String? {
+        func word(_ token: FormulaToken) -> String { String(decoding: bytes[token.range], as: UTF8.self) }
+        guard let open = tokens.first, word(open) == "(" else { return nil }
+        var rest = tokens.dropFirst()
+        let text = rest.prefix { $0.kind == .string || word($0) == "\"" }
+        guard text.contains(where: { $0.kind == .string }) else { return nil }
+        rest = rest.dropFirst(text.count)
+        if let comma = rest.first, word(comma) == "," {
+            guard let kind = rest.dropFirst().first, ["TRUE", "1"].contains(word(kind).uppercased()) else { return nil }
+            rest = rest.dropFirst(2)
+        }
+        guard let end = rest.first, word(end) == ")" else { return nil }
+        return text.filter { $0.kind == .string }.map(word).joined().replacing("\"\"", with: "\"")
+    }
+
+    /// The sheet of the cell `OFFSET` starts from, if that is written out; no number: the one of the formula.
+    private func sheet(_ tokens: ArraySlice<FormulaToken>, _ bytes: [UInt8]) -> (number: ClosedRange<Int>?, Void)? {
+        func word(_ token: FormulaToken) -> String { String(decoding: bytes[token.range], as: UTF8.self) }
+        guard let open = tokens.first, word(open) == "(" else { return nil }
+        var number: ClosedRange<Int>?
+        for token in tokens.dropFirst() {
+            switch token.kind {
+            case .sheetName(let isQuoted):
+                let title = isQuoted ? word(token).replacing("''", with: "'") : word(token)
+                guard number == nil, let own = titles[L2Fold.of(title)] else { return nil }
+                number = own...own
+            case .syntax, .op:
+                guard ["'", "!"].contains(word(token)) else { return nil }
+            case .reference: return (number, ())
+            default: return nil
+            }
+        }
+        return nil
     }
 
     private static func isSheet(_ token: FormulaToken) -> Bool {
@@ -319,28 +373,63 @@ struct HealCauses {
         let formula = whole(text, nil)
         if formula.isMoving || formula.refersToAnything && spread.explained > 0 { return true }
         let origin = Origin(sheet: -1)
-        guard formula.references.count == 1, let count, let cells = Self.line(formula.references[0], count) else {
+        guard let count, !formula.isCalculated else {
             return formula.references.contains { spread.meets($0, origin) }
         }
-        return points.allSatisfy { point in
-            guard point < count else { return false }
-            var cell = formula.references[0]
-            (cell.first, cell.last) = (cells(point), cells(point))
-            return spread.meets(cell, origin)
+        var words = 0
+        let own = read(text) { _, _ in words += 1 }
+        guard words == 0 || words == 1 && own.references.isEmpty,
+            formula.references.allSatisfy({ $0.sheets?.count == 1 })
+        else { return false }
+        let areas = formula.references.map(Block.init)
+        // of hidden rows a chart keeps no point: then a point is one of so many cells
+        let hidden = areas.reduce(0) { $0 + $1.count } - Int64(count)
+        guard hidden >= 0 else { return false }
+        // a block is read along its rows or along its columns
+        return [true, false].contains { isByRows in
+            points.allSatisfy { point in
+                guard 0..<count ~= point else { return false }
+                var (first, last) = (Int64(point), Int64(point) + hidden)
+                for area in areas where last >= 0 {
+                    if let cells = area.cells(first, last, isByRows), spread.meets(cells, origin) { return true }
+                    (first, last) = (first - area.count, last - area.count)
+                }
+                return false
+            }
         }
     }
 
-    /// The cells of a row or a column one by one, if there are that many.
-    private static func line(_ reference: Reference, _ count: Int) -> ((Int) -> Corner)? {
-        let (first, last) = (reference.first, reference.last)
-        guard let top = first.row, let bottom = last.row, let left = first.column, let right = last.column,
-            top <= bottom, left <= right, top == bottom || left == right,
-            reference.sheets.map({ $0.count == 1 }) ?? false, bottom - top + right - left + 1 == count
-        else { return nil }
-        return { index in
-            Corner(
-                row: top == bottom ? top : top + index, column: top == bottom ? left + index : left, isRowFixed: true,
-                isColumnFixed: true)
+    /// The cells of a reference by their number.
+    private struct Block {
+        let reference: Reference
+        let top, left, rows, columns: Int64
+        /// More than `Int` holds where it has 32 bits.
+        var count: Int64 { rows * columns }
+
+        init(_ reference: Reference) {
+            self.reference = reference
+            func edges(_ first: Int?, _ last: Int?, _ all: Int) -> (Int64, Int64) {
+                let ends = [first ?? 1, last ?? all].sorted()
+                return (Int64(ends[0]), Int64(ends[1] - ends[0] + 1))
+            }
+            (top, rows) = edges(reference.first.row, reference.last.row, XMLCellAddress.maxRow)
+            (left, columns) = edges(reference.first.column, reference.last.column, XMLCellAddress.maxColumn)
+        }
+
+        /// From one number to another, or a few more: whole rows if they are of several. nil: none of these are here.
+        func cells(_ first: Int64, _ last: Int64, _ isByRows: Bool) -> Reference? {
+            let (first, last) = (max(first, 0), min(last, count - 1))
+            guard first <= last else { return nil }
+            let width = isByRows ? columns : rows
+            var (across, along) = (first / width...last / width, 0...width - 1)
+            if across.count == 1 { along = first % width...last % width }
+            if !isByRows { swap(&across, &along) }
+            func corner(_ row: Int64, _ column: Int64) -> Corner {
+                Corner(row: Int(top + row), column: Int(left + column), isRowFixed: true, isColumnFixed: true)
+            }
+            return Reference(
+                sheets: reference.sheets, first: corner(across.lowerBound, along.lowerBound),
+                last: corner(across.upperBound, along.upperBound))
         }
     }
 

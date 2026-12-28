@@ -96,6 +96,45 @@ import XLPackage
         }
     }
 
+    /// A compound file with so many streams, all of them the same fifty sectors.
+    private static func container(streams: Int) -> [UInt8] {
+        func bytes(_ number: UInt32) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: number >> (8 * $0)) } }
+        let (none, end): (UInt32, UInt32) = (0xFFFF_FFFF, 0xFFFF_FFFE)
+        var header: [UInt8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1] + [UInt8](repeating: 0, count: 16)
+        header += [0x3E, 0, 3, 0, 0xFE, 0xFF, 9, 0, 6, 0] + [UInt8](repeating: 0, count: 6)
+        header += [0, 1, 1, 0, 4_096, end, 0, end, 0, 0].flatMap(bytes)
+        header += (header.count..<512).filter { $0 % 4 == 0 }.flatMap { _ in bytes(none) }
+        // one sector of the table, ten of the directory, fifty of the stream
+        header.replaceSubrange(48..<52, with: bytes(1))
+        let table = (0..<128).map { (sector: Int) -> UInt32 in
+            sector == 0 ? 0xFFFF_FFFD : sector == 10 || sector == 60 ? end : sector > 60 ? none : UInt32(sector + 1)
+        }
+        func entry(
+            _ name: String, _ kind: UInt8, right: UInt32 = 0xFFFF_FFFF, child: UInt32 = 0xFFFF_FFFF, size: UInt32 = 0
+        )
+            -> [UInt8]
+        {
+            let units = Array(name.utf16).flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }
+            return units + [UInt8](repeating: 0, count: 64 - units.count) + [UInt8(units.count + 2), 0, kind, 1]
+                + bytes(none) + bytes(right) + bytes(child) + [UInt8](repeating: 0, count: 36)
+                + bytes(kind == 5 ? end : 11)
+                + bytes(size) + bytes(0)
+        }
+        var list = entry("Root Entry", 5, child: 1)
+        for number in 1...streams {
+            list += entry("S\(number)", 2, right: number < streams ? UInt32(number + 1) : none, size: 25_600)
+        }
+        list += [UInt8](repeating: 0, count: 5_120 - list.count)
+        return header + table.flatMap(bytes) + list + [UInt8](repeating: 7, count: 25_600)
+    }
+
+    /// Each of them would be another copy.
+    @Test func manyStreamsOfOneChain() {
+        #expect(CompoundStreams.read(Self.container(streams: 1))?["S1"]?.count == 25_600)
+        #expect(CompoundStreams.read(Self.container(streams: 2)) == nil)
+        #expect(CompoundStreams.read(Self.container(streams: 39)) == nil)
+    }
+
     @Test func macrosThatCannotBeRead() async throws {
         for path in [\HealPair.oldBytes, \.newBytes] {
             var pair = try await macros("macros")
@@ -185,7 +224,7 @@ import XLPackage
     @Test(arguments: [
         "other shape", "other cells", "other size", "other header", "no camera", "no camera in the VML",
         "used elsewhere",
-        "shape in no VML",
+        "shape in no VML", "same drawing", "same drawing and a header",
     ])
     func aPictureThatIsNotProven(_ damage: String) async throws {
         var pair = try await cameras()
@@ -199,8 +238,27 @@ import XLPackage
         case "other cells": pair.new(drawing, "$A$1", "$A$9")
         case "other size": pair.newBytes["xl/media/image1.emf"] = Self.metafile(200, size: 20)
         case "other header": pair.newBytes["xl/media/image1.emf"]?[20] = 1
+        case "same drawing":
+            // the drawing itself, and nobody knows which cells the pictures show
+            pair.after[drawing] = pair.before[drawing]
+            count = 3
+        case "same drawing and a header":
+            // the cameras are found among two parts too
+            pair.after[drawing] = pair.before[drawing]
+            count = 3
+            pair.add("xl/drawings/v2.vml", "<xml/>", type: "application/vnd.openxmlformats-officedocument.vmlDrawing")
+            for path in [\HealPair.before, \.after] {
+                let rels = "xl/worksheets/_rels/sheet1.xml.rels"
+                pair[keyPath: path][rels] = pair[keyPath: path][rels]?.replacing(
+                    "</Relationships>",
+                    with:
+                        #"<Relationship Id="d3" Type="\#(Self.relationships)/vmlDrawing" Target="../drawings/v2.vml"/>"#
+                        + "</Relationships>")
+            }
         case "no camera": pair.both(drawing, "a14:cameraTool ", "a14:other ")
-        case "no camera in the VML": pair.both(shapes, "<x:Camera/>", "")
+        case "no camera in the VML":
+            pair.both(shapes, "<x:Camera/>", "")
+            count = 3
         case "used elsewhere":
             pair.both(drawing, "</xdr:wsDr>", #"<xdr:pic><a:blip r:embed="rId1"/></xdr:pic></xdr:wsDr>"#)
         default:
@@ -213,6 +271,39 @@ import XLPackage
         let report = try await pair.report()
         #expect(Set(report.lines) == ["partChanged"], "\(report.unreadable)")
         #expect(report.differenceCount == count)
+    }
+
+    /// Controls and notes are found by the number of their shape: another one is another button.
+    @Test func numbersOfOtherShapesStay() async throws {
+        let shapes = "xl/drawings/v1.vml"
+        func text(_ numbers: [Int], _ last: String = "") -> String {
+            #"<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">"#
+                + numbers.enumerated().map {
+                    #"<v:shape id="B\#($0)" o:spid="_x0000_s\#($1)"><x:ClientData ObjectType="Button"><x:FmlaMacro>M\#($0)</x:FmlaMacro></x:ClientData></v:shape>"#
+                }.joined() + last + "</xml>"
+        }
+        for (numbers, count) in [([1025, 1026], 0), ([1026, 1025], 1), ([1026, 1027], 1)] {
+            var pair = try await HealPair.healthy()
+            pair.add(
+                "xl/worksheets/_rels/sheet1.xml.rels", Self.list([("d2", "vmlDrawing", "../drawings/v1.vml")]),
+                type: "application/vnd.openxmlformats-package.relationships+xml")
+            pair.add(shapes, text([1025, 1026]), type: "application/vnd.openxmlformats-officedocument.vmlDrawing")
+            pair.after[shapes] = text(numbers)
+            pair.both(
+                HealPair.sheet, "</worksheet>",
+                #"<controls><control shapeId="1025" name="a"/><control shapeId="1026" name="b"/></controls></worksheet>"#
+            )
+            #expect(try await pair.report().differenceCount == count, "\(numbers)")
+            // a control that says the number of a camera, which has another one now
+            let camera = { (number: Int) in
+                #"<v:shape id="C" o:spid="_x0000_s\#(number)"><x:ClientData ObjectType="Pict"><x:FmlaPict>$A$1</x:FmlaPict><x:Camera/></x:ClientData></v:shape>"#
+            }
+            pair.before[shapes] = text([1030], camera(1025))
+            pair.after[shapes] = text([1030], camera(1040))
+            #expect(try await pair.report().lines == ["sheetOther controls"])
+            pair.new(HealPair.sheet, #"shapeId="1025""#, #"shapeId="1040""#)
+            #expect(try await pair.report().outcome == .same)
+        }
     }
 
     // MARK: files that end too early

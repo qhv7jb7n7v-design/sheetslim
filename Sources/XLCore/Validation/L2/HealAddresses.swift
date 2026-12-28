@@ -23,7 +23,8 @@ struct HealAddresses {
         let tokens = FormulaLexer.tokens(of: formula).filter { $0.kind != .whitespace }
         for (place, token) in tokens.enumerated() where token.kind == .function {
             guard String(decoding: bytes[token.range], as: UTF8.self).uppercased() == "INDIRECT",
-                let pieces = pieces(tokens[(place + 1)...], bytes), !names.contains(where: { matches($0, pieces) })
+                let pieces = pieces(tokens[(place + 1)...], bytes),
+                !pieces.contains(where: { one in names.contains { matches($0, one) } })
             else { continue }
             // read through: the word is taken out, and what is left is asked once more
             bytes[token.range.lowerBound] = UInt8(ascii: "X")
@@ -31,8 +32,9 @@ struct HealAddresses {
         return L2Formula.computedCalls(String(decoding: bytes, as: UTF8.self)).contains(.indirect)
     }
 
-    /// What the text of the address is made of behind its last `!`; nil: nobody knows.
-    private func pieces(_ tokens: ArraySlice<FormulaToken>, _ bytes: [UInt8]) -> [Piece]? {
+    /// What the text of the address is made of behind its last `!`: one for each name or cell it may say, for `A1:B2` and
+    /// `A1 B2` say two. nil: nobody knows.
+    private func pieces(_ tokens: ArraySlice<FormulaToken>, _ bytes: [UInt8]) -> [[Piece]]? {
         func word(_ token: FormulaToken) -> String { String(decoding: bytes[token.range], as: UTF8.self) }
         guard let open = tokens.first, word(open) == "(" else { return nil }
         var operands: [[FormulaToken]] = [[]]
@@ -54,24 +56,32 @@ struct HealAddresses {
             }
             operands[operands.count - 1].append(token)
         }
-        var pieces: [Piece] = []
+        // from the end on
+        var pieces: [[Piece]] = [[]]
+        func take(_ text: String) {
+            let words = text.split(omittingEmptySubsequences: false) { ":, ".contains($0) }
+            for (index, word) in words.reversed().enumerated() {
+                if index > 0 { pieces.append([]) }
+                pieces[pieces.count - 1].insert(.text(L2Fold.of(String(word))), at: 0)
+            }
+        }
         for operand in operands.reversed() {
             if operand.contains(where: { $0.kind == .string }),
                 operand.allSatisfy({ [.string, .syntax].contains($0.kind) })
             {
                 let text = operand.filter { $0.kind == .string }.map(word).joined().replacing("\"\"", with: "\"")
                 if let mark = text.lastIndex(of: "!") {
-                    pieces.append(.text(L2Fold.of(String(text[text.index(after: mark)...]))))
-                    return pieces.reversed()
+                    take(String(text[text.index(after: mark)...]))
+                    return pieces
                 }
-                pieces.append(.text(L2Fold.of(text)))
+                take(text)
             } else if isNumber(operand, bytes) {
-                pieces.append(.number)
+                pieces[pieces.count - 1].insert(.number, at: 0)
             } else {
                 return nil
             }
         }
-        return pieces.reversed()
+        return pieces
     }
 
     private func isNumber(_ operand: [FormulaToken], _ bytes: [UInt8]) -> Bool {

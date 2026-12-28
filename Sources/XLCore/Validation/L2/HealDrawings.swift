@@ -8,17 +8,27 @@ enum HealShapes {
     ]
     static let numbered = "_x0000_s"
 
-    /// The number Excel gave to each shape of a VML part, by its place among them; nil: two have one number.
+    /// The number Excel gave to each camera of a VML part, by its place among them; nil: two shapes have one number.
+    /// No other shape gets a new one, and controls, objects and notes are found by theirs: those stay as written.
     static func numbers(of tree: ElementTree) -> [String: Int]? {
         var found: [String: Int] = [:]
+        var all = Set<String>()
         for node in tree.nodes.indices {
             let ids = (tree.attributes(node) ?? []).filter { $0.value.hasPrefix(numbered) }
             guard let id = ids.first(where: { $0.local == "spid" }) ?? ids.first(where: { $0.local == "id" }) else {
                 continue
             }
-            guard found.updateValue(found.count, forKey: id.value) == nil else { return nil }
+            guard all.insert(id.value).inserted else { return nil }
+            if tree.local(node) == "shape", isCamera(node, in: tree) { found[id.value] = found.count }
         }
         return found
+    }
+
+    /// Of a shape in VML.
+    private static func isCamera(_ shape: Int, in tree: ElementTree) -> Bool {
+        let inside = shape..<Int(tree.nodes[shape].next)
+        return inside.contains { tree.local($0) == "Camera" }
+            && inside.contains { tree.local($0) == "FmlaPict" && tree.text($0)?.isEmpty == false }
     }
 
     /// Whether the picture with this `Id` is one of cells wherever this part shows it.
@@ -41,8 +51,7 @@ enum HealShapes {
                     tree.attribute(camera, "cellRange")?.isEmpty == false
                         && tree.attribute(camera, "spid").map { numbers[$0] != nil } ?? false
                 }
-                : has(inside, "Camera") { _ in true }
-                    && has(inside, "FmlaPict") { tree.text($0)?.isEmpty == false }
+                : self.isCamera(node, in: tree)
             if isCamera { ofCells += inside.filter(shows).count }
         }
         return all > 0 && ofCells == all
@@ -57,6 +66,7 @@ enum HealShapes {
         var index = 0
         while old.count - index >= 8 {
             guard old[index..<(index + 8)] == new[index..<(index + 8)], old[index + 7] < 0x40 else { return false }
+            // less than 2^30, whatever `Int` holds
             let size = (4..<8).reduce(0) { $0 | Int(old[index + $1]) << (8 * ($1 - 4)) }
             guard size >= 8, size.isMultiple(of: 4), size <= old.count - index else { return false }
             index += size

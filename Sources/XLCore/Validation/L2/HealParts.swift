@@ -53,6 +53,7 @@ final class HealBook {
     private var types = HealContentTypes()
     private(set) var workbookLinks: [HealLink] = []
     /// Every line that leads to a part: a part is what its lines and its first tag say, not one of them alone.
+    private var cameras: [String: [String: Int]] = [:]
     private var lines: [String: [(owner: PartName?, type: String, id: String)]] = [:]
     private var lists: [String: [HealLink]] = [:]
     private(set) var styles: PartName?
@@ -170,16 +171,38 @@ final class HealBook {
         return HealTheme.colors(of: try tree(of: part))
     }
 
-    /// Of the shapes a drawing or a VML part speaks of: a drawing has them in the VML of the same sheet.
+    /// Of the cameras a drawing or a VML part speaks of: a drawing has them in the VML of the same sheet.
     func shapeNumbers(for part: PartName) throws(HealFailure) -> [String: Int] {
         guard let root = try root(of: part) else { return [:] }
         if root.local == "xml" { return HealShapes.numbers(of: try tree(of: part)) ?? [:] }
         guard let owners = lines[part.asciiLowercased], owners.count == 1, let sheet = owners[0].owner else {
             return [:]
         }
-        let drawings = try links(of: sheet).filter { $0.type.hasSuffix("/vmlDrawing") }
-        guard drawings.count == 1, let drawing = drawings[0].part.flatMap(name) else { return [:] }
-        return HealShapes.numbers(of: try tree(of: drawing)) ?? [:]
+        return cameras(of: sheet)
+    }
+
+    /// Of the shapes in the VML of a sheet. None, too, if that cannot be read or two parts have some: then every number
+    /// counts as it is written.
+    func cameras(of sheet: PartName) -> [String: Int] {
+        if let known = cameras[sheet.asciiLowercased] { return known }
+        let drawings = Set(
+            ((try? links(of: sheet)) ?? []).filter { $0.type.hasSuffix("/vmlDrawing") }.compactMap {
+                $0.part.flatMap(name)
+            })
+        let found = drawings.compactMap { try? HealShapes.numbers(of: tree(of: $0)) }.filter { !$0.isEmpty }
+        let numbers = found.count == 1 ? found[0] : [:]
+        cameras[sheet.asciiLowercased] = numbers
+        return numbers
+    }
+
+    /// A drawing says the numbers of its cameras.
+    func isDrawing(_ part: PartName) -> Bool {
+        lines[part.asciiLowercased]?.contains { $0.type.hasSuffix("/drawing") } ?? false
+    }
+
+    /// The chart has a theme of its own.
+    func hasTheme(_ chart: PartName) throws(HealFailure) -> Bool {
+        try links(of: chart).contains { $0.type.hasSuffix("/themeOverride") }
     }
 
     /// Whatever shows this picture shows cells with it.
@@ -496,7 +519,7 @@ struct HealCanonical {
     var fonts: [[UInt8]]?
     /// `schemeClr` by what it looks like, so that it is the same as the colour itself.
     var colors: [String: String] = [:]
-    /// Of a drawing: the numbers Excel gives to shapes, by the place of the shape.
+    /// The numbers Excel gives to pictures of cells, by the place of the shape.
     var shapes: [String: Int] = [:]
     /// The list of the part: `r:id` stands for what it leads to.
     var relations: [HealLink]?
@@ -532,6 +555,9 @@ struct HealCanonical {
             return fonts[index]
         }
         if attribute.local == "spid" || attribute.local == "id", let shape = shapes[attribute.value] {
+            return [0, 1] + Array(String(shape).utf8)
+        }
+        if attribute.local == "shapeId", let shape = shapes[HealShapes.numbered + attribute.value] {
             return [0, 1] + Array(String(shape).utf8)
         }
         if let relations, attribute.uri.hasSuffix("/relationships") {
