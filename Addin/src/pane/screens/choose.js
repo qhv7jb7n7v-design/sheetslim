@@ -50,8 +50,6 @@ function warnings({ t }, state) {
   if (gate.autoSave) texts.push(t('panel.choose.autosave'));
   if (texts.length > 0) texts.push(`${texts.pop()} ${t('panel.choose.quiet')}`);
   texts.push(...report.warnings.map((text) => shown(text, 1000)));
-  // Its words are about names. Excel does not save macros into an .xlsx.
-  if (state.book.extension === 'xlsm' && report.lines.styles) texts.push(t('ui.simple.q.macros.styles'));
   const sheets = report.protectedSheets;
   if (sheets.length === 1 && sheets[0]) texts.push(t('panel.choose.sheet', { sheet: shown(sheets[0]) }));
   else if (sheets.length > 0) texts.push(t('panel.choose.sheets', { count: sheets.length }));

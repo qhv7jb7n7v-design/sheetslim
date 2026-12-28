@@ -148,7 +148,7 @@ export function app(ui, state, answers, open = false) {
   return el('section', { class: 'group' }, ui.details(t('panel.health.app'), [
     el('ul', {}, items.slice(0, MOST_ROWS).map((title) => el('li', {}, shown(title)))),
     p(t('panel.health.appText')),
-    p(t(state.host.system === 'mac' ? 'panel.health.appMac' : 'panel.health.appOther')),
+    p(t(state.host.system !== 'mac' ? 'panel.health.appOther' : state.report.opening === 'fine' ? 'panel.health.appMac' : 'panel.health.appMacOther')),
     ui.button(t('panel.page'), 'page', { name: 'small' }),
   ], { name: 'find', open }));
 }

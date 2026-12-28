@@ -164,9 +164,10 @@ test('the conclusions without step 2 have no steps and no «Next»', async () =>
 
 test('warnings above the ticks, each on its own', async () => {
   const signed = 'Книга подписана.';
+  const styles = 'Макрос остановится.';
   const it = await pane({
     extension: 'xlsm', facts: { autoSave: true, isShared: true },
-    answer: full('ru', { protectedSheets: ['Итоги'], treatments: treatments().map((item) => ({ ...item, warnings: [signed] })) }),
+    answer: full('ru', { protectedSheets: ['Итоги'], treatments: treatments().map((item) => ({ ...item, warnings: item.id === 'STYLE-003' ? [signed, styles] : [signed] })) }),
   });
   await it.step2();
   const warnings = it.root.all((node) => node.getAttribute('class') === 'warn').map((node) => node.textContent);
@@ -174,7 +175,7 @@ test('warnings above the ticks, each on its own', async () => {
   assert.match(warnings[0], /^Книгу сейчас правит кто-то ещё/);
   assert.match(warnings[1], /^Включено автосохранение.*Лучше лечить, когда с книгой никто не работает\.$/);
   assert.equal(warnings[2], signed);
-  assert.match(warnings[3], /^Уберём стили.*макрос.*остановится с ошибкой\.$/);
+  assert.equal(warnings[3], styles, 'the page adds nothing of macros');
   assert.match(warnings[4], /^Лист «Итоги» закрыт/);
   assert.equal(it.button('Вылечить'), undefined, 'the copy comes first');
   assert.ok(!it.text().includes('Файл на диске останется прежним'));

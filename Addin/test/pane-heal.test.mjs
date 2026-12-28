@@ -108,6 +108,41 @@ test('every answer of the clean-up has a screen, and none promises too much', as
   ]);
 });
 
+test('a workbook Excel may not open again: no end tells to put it in the place of the earlier file', async () => {
+  const names = [{ name: 'a', isHidden: false }];
+  const before = { canUndo: true, areStylesTouched: false };
+  const ends = {
+    all: {}, left: { outcome: 'partly', detail: 'refused', check: { result: 'partlyDone', notRemoved: { names, styles: [], rows: [] } } },
+    half: { outcome: 'partly', detail: 'error', check: { result: 'partlyDone', notRemoved: { names, styles: [], rows: [] } } },
+    stopped: { outcome: 'stopped', detail: 'person', ...before }, unsure: { outcome: 'stopped', detail: 'unsure', ...before },
+    edited: { outcome: 'different', detail: 'late', isEdited: true, check: { result: 'different', differences: [difference()] } },
+    early: { outcome: 'different', detail: 'early', ...before, check: { result: 'different', differences: [difference()] } },
+    late: { outcome: 'different', detail: 'late', check: { result: 'different', differences: [difference()] } }, unchecked: { outcome: 'unchecked', check: null },
+  };
+  const quiet = { autoSave: false, isShared: false, isDirty: true, wasSaved: true };
+  const gates = { saved: quiet, never: { ...quiet, wasSaved: false }, live: { ...quiet, autoSave: true } };
+  for (const opening of ['otherReasons', 'namesToBlame', 'fine']) {
+    for (const [end, more] of Object.entries(ends)) {
+      for (const [file, gate] of Object.entries(gates)) {
+        const result = healed('ru', { ...more, gate });
+        if (result.report) result.report.opening = opening;
+        const it = await ended(result, { services: { check: async () => ({ report: full('ru', { opening }), size: 1, time: '14:32' }) } });
+        const text = it.text();
+        const name = `${opening} ${end} ${file}`;
+        const isRisk = opening !== 'fine';
+        const isOver = ['early', 'late'].includes(end);
+        assert.equal(/отметку о панели SheetSlim/.test(text), !isOver, name);
+        if (isRisk && file === 'saved') assert.ok(!/⌘S|Сохраните книгу и/.test(text), name);
+        assert.equal(/не заменяйте/i.test(text), isRisk && file === 'saved' && !isOver, name);
+        assert.equal(/Не закрывайте книгу, пока не исправите/i.test(text), isRisk && !isOver && (file === 'live' || (file === 'never' && end !== 'unchecked')), name);
+      }
+    }
+  }
+  // the names to blame are gone, and the new report says so
+  const cured = await ended(healed(), { services: { check: async () => ({ report: full('ru', { opening: 'namesToBlame' }), size: 1, time: '14:32' }) } });
+  assert.match(cured.text(), /сохраните её: ⌘S/);
+});
+
 test('an answer that makes no sense is «we could not compare»', async () => {
   const good = healed();
   const withCheck = (more) => ({ ...good, check: { ...good.check, ...more } });

@@ -192,13 +192,17 @@ private struct PanelReportMaker {
     private func warnings(_ line: PanelLists.Line) -> [String] {
         var words = proposal.confirmations.contains(.signedPackage) ? ["signedPackage"] : []
         let codes = Set(proposal.findings.map(\.code.rawValue))
-        func add(_ module: String, _ warnings: [BookWarning]) {
-            words += warnings.filter { codes.contains("\(module).\($0.rawValue)") }.map(\.rawValue)
-        }
+        func has(_ module: String, _ warning: BookWarning) -> Bool { codes.contains("\(module).\(warning.rawValue)") }
+        // Nobody knows what such macros need: this is said instead of what a macro may do, and for names and styles alike.
+        let isUnread = has("NAME-001", .vbaUnreadable) || has("STYLE-003", .vbaUnreadable)
+        let unread = isUnread ? [BookWarning.vbaUnreadable.rawValue] : []
         switch line {
-        case .names, .plain: add("NAME-001", BookWarning.allCases)
-        // that a macro may call a style by its name the page says itself
-        case .styles: add("STYLE-003", [.vbaUnreadable])
+        case .names, .plain:
+            words += unread
+            words += BookWarning.allCases.filter {
+                $0 != .vbaUnreadable && !(isUnread && $0 == .vba) && has("NAME-001", $0)
+            }.map(\.rawValue)
+        case .styles: words += isUnread ? unread : has("STYLE-003", .vba) ? ["vbaStyles"] : []
         case .rows: break
         }
         return words.map { localizer.string("panel.warning.\($0)") }

@@ -1345,6 +1345,38 @@
         }
       }
     },
+    "panel.problem.A-03.brokenImageReference.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is not shown."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинка не показывается."
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.exactDuplicates.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert the image again from one source."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте картинку заново из одного источника."
+          }
+        }
+      }
+    },
     "panel.problem.A-03.exactDuplicates.title": {
       "localizations": {
         "en": {
@@ -1357,6 +1389,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Одинаковые картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.exactDuplicates.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same image takes space several times."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна картинка занимает место несколько раз."
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.externalImage.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert the image into the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте картинку в саму книгу."
           }
         }
       }
@@ -1393,6 +1457,22 @@
         }
       }
     },
+    "panel.problem.A-03.formatMismatch.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert the image again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте картинку заново."
+          }
+        }
+      }
+    },
     "panel.problem.A-03.formatMismatch.title": {
       "localizations": {
         "en": {
@@ -1405,6 +1485,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Картинки с неверно указанным форматом"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.formatMismatch.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some programs may not show the image."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые программы могут не показать картинку."
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.oversizedResolution.advice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress the images in Excel (the Compress Pictures command)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сожмите картинки в Excel (команда «Сжать рисунки»)."
           }
         }
       }
@@ -1425,6 +1537,22 @@
         }
       }
     },
+    "panel.problem.A-03.oversizedResolution.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is much heavier than its size on the sheet needs."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинка намного тяжелее, чем нужно для её размера на листе."
+          }
+        }
+      }
+    },
     "panel.problem.A-03.sameBytesAsOrphan.title": {
       "localizations": {
         "en": {
@@ -1441,6 +1569,22 @@
         }
       }
     },
+    "panel.problem.A-03.sameBytesAsOrphan.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An unused copy of an image takes space."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неиспользуемая копия картинки занимает место."
+          }
+        }
+      }
+    },
     "panel.problem.A-03.uncompressedBitmap.title": {
       "localizations": {
         "en": {
@@ -1453,6 +1597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Несжатые картинки"
+          }
+        }
+      }
+    },
+    "panel.problem.A-03.uncompressedBitmap.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An uncompressed image takes much space."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Несжатая картинка занимает много места."
           }
         }
       }
@@ -5489,18 +5649,34 @@
         }
       }
     },
-    "panel.warning.vbaUnreadable": {
+    "panel.warning.vbaStyles": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We could not read the macros: we do not know which names and styles they need."
+            "value": "A macro that refers to a removed style by name will stop with an error."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитать макросы не удалось: мы не знаем, какие имена и стили им нужны."
+            "value": "Макрос, который обращается к убранному стилю по имени, остановится с ошибкой."
+          }
+        }
+      }
+    },
+    "panel.warning.vbaUnreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not read the macros: we do not know which names and styles they need. If something they need is removed, a macro may stop working."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитать макросы не удалось: мы не знаем, какие имена и стили им нужны. Если убрать нужное, макрос может перестать работать."
           }
         }
       }

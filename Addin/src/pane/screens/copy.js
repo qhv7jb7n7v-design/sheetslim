@@ -7,7 +7,9 @@ export function copy(ui, state) {
   const answer = (value) => ({ type: 'answer', value });
   const back = ui.button(t('ui.simple.back'), answer('cancel'));
   const save = (key) => ui.button(t(key), 'offer', { name: 'primary' });
-  const byHandText = () => (byHand === 'panel.copy.byHandText' ? t(byHand, { keys: t(`panel.keys.save.${state.host.system}`) }) : t(byHand));
+  // ⌘S would replace a file Excel opens by one it may not open.
+  const isRisk = state.report.opening !== 'fine' && state.gate?.wasSaved === true;
+  const byHandText = () => (isRisk ? t('panel.copy.byHandLive') : byHand === 'panel.copy.byHandText' ? t(byHand, { keys: t(`panel.keys.save.${state.host.system}`) }) : t(byHand));
   return {
     step: 'choose',
     ...{
