@@ -402,7 +402,10 @@ test('the built panel checks a real workbook by itself', { ...options, skip: opt
     await until("document.querySelector('.btn.primary')");
     await press('Проверить книгу');
     await until("/Есть что подлечить/.test(document.querySelector('h1').textContent)");
-    assert.deepEqual(problems, []);
+    // the browser tells of the request `lockdown.js` makes to see the policy stop it, and of nothing else
+    const isProof = (text) => text.includes('https://sheetslim.invalid/');
+    assert.ok(problems.some(isProof));
+    assert.deepEqual(problems.filter((text) => !isProof(text)), []);
   } finally { office = OFFICE; }
 });
 
