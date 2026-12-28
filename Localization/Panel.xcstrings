@@ -104,13 +104,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A save window should open. See whether the file is there: the panel cannot see it."
+            "value": "If no save window opened, look in your Downloads folder. The panel cannot see whether the file was written."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Должно открыться окно сохранения. Посмотрите, появился ли файл: панель этого не видит."
+            "value": "Если окно сохранения не открылось, ищите файл в папке «Загрузки». Записался ли он, панель не видит."
           }
         }
       }
@@ -593,13 +593,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A save window should have opened. The panel cannot see whether the file was written: look for it yourself."
+            "value": "The file is where you saved it. If there was no save window, it is in your Downloads folder. The panel cannot see whether it was written: look for it yourself."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Должно было открыться окно сохранения. Записался ли файл, панель не видит: посмотрите сами."
+            "value": "Файл там, куда вы его сохранили. Если окна сохранения не было, он в папке «Загрузки». Записался ли он, панель не видит: посмотрите сами."
           }
         }
       }

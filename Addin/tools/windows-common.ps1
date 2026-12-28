@@ -33,7 +33,7 @@ function Assert-SheetSlimAllowed {
     }
 }
 
-# The certificates made by install-windows.ps1 in a store of the current user: My or Root.
+# The certificates made by install-windows.ps1 in a store of the current user: My, Root or CA.
 function Get-SheetSlimCertificate([string]$Store) {
     $wanted = ($SheetSlimSubject -split ', ' | Sort-Object) -join '|'
     foreach ($certificate in @(Get-ChildItem -Path "Cert:\CurrentUser\$Store")) {

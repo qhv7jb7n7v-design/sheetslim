@@ -1,5 +1,5 @@
 ﻿# Tested on 28.12.2026: Windows 11 24H2, PowerShell 5.1, Office LTSC 2021. Not tested: a computer whose
-# rules forbid something.
+# rules forbid something; the removal of the copy among the intermediate authorities.
 #
 # Connects the SheetSlim panel to Excel for the current user, or takes it away again.
 #
@@ -99,6 +99,17 @@ if ($Remove) {
         try {
             Remove-Item -Path $path -DeleteKey -Confirm:$false
             Write-Host "Удалён сертификат с ключом / Certificate and key removed: $($certificate.Thumbprint)"
+        } catch {
+            $failed = $true
+            Write-Warning "Не удалить сертификат / certificate still there: $path"
+        }
+    }
+    # Windows itself puts a copy without the key among the intermediate authorities.
+    foreach ($certificate in @(Get-SheetSlimCertificate 'CA')) {
+        $path = "Cert:\CurrentUser\CA\$($certificate.Thumbprint)"
+        if (-not $PSCmdlet.ShouldProcess($path, 'Remove the copy of the certificate')) { continue }
+        try {
+            Remove-Item -Path $path -Confirm:$false
         } catch {
             $failed = $true
             Write-Warning "Не удалить сертификат / certificate still there: $path"
