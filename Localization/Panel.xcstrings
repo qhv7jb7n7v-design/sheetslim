@@ -1286,6 +1286,22 @@
         }
       }
     },
+    "panel.health.appMacOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook under another name and open the new file in SheetSlim: the app is free and needs a Mac with an Apple chip and macOS 15 or later."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните книгу под другим именем и откройте новый файл в SheetSlim: программа бесплатная, нужен Mac с процессором Apple и macOS 15 или новее."
+          }
+        }
+      }
+    },
     "panel.health.appOther": {
       "localizations": {
         "en": {
@@ -2710,6 +2726,39 @@
         }
       }
     },
+    "panel.result.saveNew": {
+      "comment": "Arguments: keys",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is not saved yet. Look at the main sheets and save it: %1$@. Excel may not open this file later, so do not close the workbook until you have corrected the cause."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга ещё не сохранена. Посмотрите на главные листы и сохраните её: %1$@. Excel может потом не открыть этот файл, поэтому не закрывайте книгу, пока не исправите причину."
+          }
+        }
+      }
+    },
+    "panel.result.saveOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is not saved yet. Look at the main sheets and save it under another name. Do not replace the earlier file: Excel may not open what you save now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга ещё не сохранена. Посмотрите на главные листы и сохраните её под другим именем. Прежний файл не заменяйте: то, что вы сохраните сейчас, Excel может потом не открыть."
+          }
+        }
+      }
+    },
     "panel.result.saved": {
       "localizations": {
         "en": {
@@ -2722,6 +2771,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменения сразу уходят в файл. Посмотрите на главные листы сейчас."
+          }
+        }
+      }
+    },
+    "panel.result.savedRisk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes go to the file at once, and Excel may not open it later. Do not close the workbook until you have corrected the cause."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения сразу уходят в файл, а Excel может потом его не открыть. Не закрывайте книгу, пока не исправите причину."
           }
         }
       }
@@ -2819,6 +2884,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Теперь нажмите %1$@."
+          }
+        }
+      }
+    },
+    "panel.result.trace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the workbook is saved, Excel itself adds a mark of the SheetSlim panel to it. The mark holds none of your data."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При сохранении Excel сам добавит в книгу отметку о панели SheetSlim. Ваших данных в ней нет."
+          }
+        }
+      }
+    },
+    "panel.result.uncheckedRisk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you decide to save the workbook, choose another name and do not replace the earlier file: Excel may not open what you save now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если решите сохранить книгу, выберите другое имя и не заменяйте прежний файл: то, что вы сохраните сейчас, Excel может потом не открыть."
           }
         }
       }
@@ -3137,13 +3234,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel hands it to the panel, and the check runs on this computer. The panel itself is loaded from the internet: from the SheetSlim site and a Microsoft server."
+            "value": "Excel hands it to the panel, and the check runs on this computer: the workbook is not sent anywhere. Only the panel itself and the Excel library from Microsoft are loaded."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel передаёт её панели, и проверка идёт на этом компьютере. Сама панель загружается из интернета: с сайта SheetSlim и с сервера Microsoft."
+            "value": "Excel передаёт её панели, и проверка идёт на этом компьютере: книга никуда не отправляется. Загружаются только сама панель и библиотека Excel от Microsoft."
           }
         }
       }

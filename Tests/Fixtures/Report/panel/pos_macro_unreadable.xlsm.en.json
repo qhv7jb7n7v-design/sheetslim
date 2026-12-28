@@ -50,7 +50,7 @@
       },
       "title" : "Remove cell styles that the workbook does not use: 1",
       "warnings" : [
-        "We could not read the macros: we do not know which names and styles they need."
+        "We could not read the macros: we do not know which names and styles they need. If something they need is removed, a macro may stop working."
       ]
     }
   ],

@@ -70,12 +70,23 @@ function ended(it) {
     ...(got.size ? size(ui, state, got.size) : []),
     ...(kind === 'edited' ? [p(t('panel.result.edited')), differences(it), p(t('panel.result.editedDo'))] : []),
     kind === 'edited' || isUnchecked ? null : p(t(got.isRecalculated ? 'panel.result.recalc' : 'panel.result.same')),
-    !isGone ? null : ways.versionHistory ? p(t('panel.result.saved'), 'warn')
-      : isUnchecked ? null : p(t('panel.result.save', { keys: t(`panel.keys.save.${state.host.system}`) }), 'warn'),
+    isGone ? saving(it, isUnchecked) : null,
+    isGone ? p(t('panel.result.trace'), 'dim') : null,
     state.book.extension === 'xlsm' ? p(t('panel.result.macros')) : null,
     !isGone ? null : ui.el('section', { class: 'back' }, ui.el('h2', {}, t('panel.result.back')), ...keysBack(it, 'panel.result.backUndo'), ...copyBack(it, 'panel.result.backClose')),
     ...(isWhole && state.report ? [partial(ui, state.report), problems(ui, state.report, answers), app(ui, state, answers)] : []),
   ];
+}
+
+/** What to do with the file. One that Excel may not open again must not take the place of the one it has opened. */
+function saving({ ui, state, got, ways }, isUnchecked) {
+  const { t, p } = ui;
+  const keys = t(`panel.keys.save.${state.host.system}`);
+  if (ways.versionHistory) return p(t(got.mayNotOpen ? 'panel.result.savedRisk' : 'panel.result.saved'), 'warn');
+  // Nobody compared it, so nobody advises to save it.
+  if (isUnchecked) return got.mayNotOpen ? p(t(ways.closeWithoutSaving ? 'panel.result.uncheckedRisk' : 'panel.opening.title'), 'warn') : null;
+  if (!got.mayNotOpen) return p(t('panel.result.save', { keys }), 'warn');
+  return p(ways.closeWithoutSaving ? t('panel.result.saveOther') : t('panel.result.saveNew', { keys }), 'warn');
 }
 
 /** Something else is different, and undo can still bring it back. */

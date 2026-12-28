@@ -270,6 +270,7 @@ export function verdict(report) {
  * @property {boolean} isRecalculated
  * @property {boolean} canUndo
  * @property {boolean} areStylesTouched
+ * @property {boolean} mayNotOpen Excel may refuse the file next time: the earlier one must not be replaced
  * @property {boolean} hasCopy the workbook before the clean-up can be saved
  */
 
@@ -277,7 +278,7 @@ const NOTHING = { names: 0, rows: 0, styles: 0 };
 /** The worst honest answer: something was touched, and that is all we know. */
 const UNKNOWN = {
   kind: 'unchecked', text: 'panel.result.textPart', things: [], kept: NOTHING, unknown: NOTHING, size: null, links: [], linksGone: 0, places: [], morePlaces: 0,
-  hasMoved: false, hasOtherEdits: false, isRecalculated: false, canUndo: false, areStylesTouched: true, hasCopy: false,
+  hasMoved: false, hasOtherEdits: false, isRecalculated: false, canUndo: false, areStylesTouched: true, mayNotOpen: false, hasCopy: false,
 };
 
 const differencesOf = (check) => ({
@@ -559,7 +560,9 @@ const ON = {
       return refused(state, raw, time);
     }
     const report = isObject && raw.report ? readReport(raw.report) : null;
-    const result = isObject ? readResult(raw, { hasCopy }, state, report) : deepFreeze({ ...UNKNOWN });
+    const read = isObject ? readResult(raw, { hasCopy }, state, report) : UNKNOWN;
+    // Names to blame may be gone now; without a new report nobody can tell.
+    const result = deepFreeze({ ...read, mayNotOpen: (report ?? state.report).opening !== 'fine' });
     return {
       ...state, job: null, said: null, result, report, time: time ?? null, ticks: noTicks, gate: isObject ? readGate(raw.gate) : null,
       screen: { name: 'result', kind: result.kind },

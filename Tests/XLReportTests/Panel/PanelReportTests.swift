@@ -150,12 +150,15 @@ private func objects(_ tasks: HealTasks) -> [String] {
         for (fixture, warning) in [
             ("NAME-001/neg_vba_names.xlsm", "vba"), ("NAME-001/neg_indirect.xlsx", "indirect"),
             ("STYLE-003/pos_macro_unreadable.xlsm", "vbaUnreadable"),
+            ("STYLE-003/pos_macro_says_name.xlsm", "vbaStyles"),
         ] {
             let book = try await PanelBook(fixture)
             let report = try await book.report()
             let words = Localizer(language: .ru).string("panel.warning.\(warning)")
             let said = report.treatments.filter { $0.warnings.contains(words) }
             #expect(!said.isEmpty, "\(fixture): \(report.treatments.map(\.id))")
+            // of macros nobody could read one thing is said, whatever line asks
+            if warning == "vbaUnreadable" { #expect(Set(report.treatments.flatMap(\.warnings)) == [words]) }
             // names put together in a formula: only broken ones are offered
             if warning == "indirect" { #expect(!report.treatments.contains { $0.id == "NAME-001.ordinary" }) }
         }
