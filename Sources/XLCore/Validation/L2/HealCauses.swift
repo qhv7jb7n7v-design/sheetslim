@@ -78,6 +78,8 @@ struct HealCauses {
     /// Steps over rows of cells that changed. No workbook of a person comes near.
     private static let workLimit = 200_000_000
     private static let passLimit = 100
+    /// Changes between two signs of life.
+    private static let tickEvery = 4_096
 
     private let titles: [String: Int]
     private let tables: [String: Table]
@@ -302,7 +304,9 @@ struct HealCauses {
     // MARK: the answer
 
     /// `changes` in any order; the answers are in the same one.
-    mutating func explain(_ changes: [HealChange], _ texts: HealFormulaTexts) -> [Answer] {
+    mutating func explain(
+        _ changes: [HealChange], _ texts: HealFormulaTexts, _ tick: () -> Void = {}
+    ) -> [Answer] {
         let order = changes.indices.sorted {
             (changes[$0].sheet, changes[$0].row, changes[$0].column)
                 < (changes[$1].sheet, changes[$1].row, changes[$1].column)
@@ -326,6 +330,7 @@ struct HealCauses {
         self.spread = spread
         func isPossible(_ change: HealChange, _ formula: Formula) -> Bool { !change.isError || formula.asksOutside }
         for place in order.indices {
+            if place % Self.tickEvery == 0 { tick() }
             let change = changes[order[place]]
             let formula = formula(change)
             if formula.isMoving, isPossible(change, formula) { spread.accept(place) }
@@ -336,6 +341,7 @@ struct HealCauses {
             let before = spread.explained
             let places = pass % 2 == 0 ? Array(order.indices) : order.indices.reversed()
             for place in places where !spread.isExplained[place] && spread.steps < Self.workLimit {
+                if place % Self.tickEvery == 0 { tick() }
                 let change = changes[order[place]]
                 let formula = formula(change)
                 guard isPossible(change, formula) else { continue }

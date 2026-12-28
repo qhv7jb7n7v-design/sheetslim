@@ -23,7 +23,14 @@ import XLPackage
 ///   enough; the levels of a category are taken together;
 /// - compiled code of macros that does not fit the source, and numbers inside the redrawn picture of a camera;
 /// - the name of a style inside a longer text of `customXml`: there it counts only as a whole text or attribute, letter
-///   by letter, however long. Excel reads no style there, and a word such as `Formula` is in many of them.
+///   by letter, however long. Excel reads no style there, and a word such as `Formula` is in many of them;
+/// - a name that went and is still said where this check reads no names. `HealList` knows these places and offers no
+///   such name, so nothing is lost today, but a mistake of the list there would not be found here:
+///   - the ranges a sheet or a pivot table consolidates (`dataRef@name`, `rangeSet@name`);
+///   - what is published as a page (`webPublishItem@sourceObject`);
+///   - a connection: the cell of a parameter (`parameter@cell`) and the text of a query (`dbPr@command`);
+///   - the source of a table of the data model (`x15:rangePr@sourceName`);
+///   - a part of a kind this check does not know.
 ///
 /// What it calls a difference although it is none:
 /// - a spilled array that grew over an empty cell with a format, or that became smaller;
@@ -34,16 +41,24 @@ public enum HealCheck {
     ///   - ticked: what the person agreed to. The comparison does not look at it until it knows what went.
     ///   - ownAddIns: Excel writes the pane this comparison is for into the file; what any other add-in keeps there is
     ///     compared.
+    ///   - progress: once a second at most, as long as the work goes on: a sheet may take many seconds.
     public static func compare(
         before: PreflightResult, after: PreflightResult, ticked: HealRemoval,
-        ownAddIns: Set<String> = Self.ownAddIns
+        ownAddIns: Set<String> = Self.ownAddIns, progress: (@Sendable (HealProgress) -> Void)? = nil
     ) async throws(CancellationError) -> HealReport {
-        let run = HealRun(ticked, ownAddIns: Set(ownAddIns.map { $0.lowercased() }))
+        try await compare(
+            before: before, after: after, ticked: ticked, ownAddIns: ownAddIns, ticker: HealTicker(progress))
+    }
+
+    static func compare(
+        before: PreflightResult, after: PreflightResult, ticked: HealRemoval, ownAddIns: Set<String>, ticker: HealTicker
+    ) async throws(CancellationError) -> HealReport {
+        let run = HealRun(ticked, ownAddIns: Set(ownAddIns.map { $0.lowercased() }), ticker)
         do throws(HealFailure) {
-            guard let old = HealBook(before, side: .source) else {
+            guard let old = HealBook(before, side: .source, ticker) else {
                 throw HealFailure(before.format.mainPart ?? .contentTypes, .source, .unclear)
             }
-            guard let new = HealBook(after, side: .copy) else {
+            guard let new = HealBook(after, side: .copy, ticker) else {
                 throw HealFailure(after.format.mainPart ?? .contentTypes, .copy, .unclear)
             }
             try await run.compare(old, new)
@@ -95,6 +110,7 @@ private final class HealRun {
     /// Links with other saved values, by the number formulas say.
     private var changedLinks: Set<Int> = []
     private let ownAddIns: Set<String>
+    private let ticker: HealTicker
     private var workbook: HealWorkbook?
 
     /// Sorted for the report; only so many are worth the memory.
@@ -103,8 +119,9 @@ private final class HealRun {
     private static let detailedRows = 200
     private static let changeLimit = 1_000_000
 
-    init(_ ticked: HealRemoval, ownAddIns: Set<String>) {
+    init(_ ticked: HealRemoval, ownAddIns: Set<String>, _ ticker: HealTicker) {
         self.ticked = ticked
+        self.ticker = ticker
         self.ownAddIns = ownAddIns
     }
 
@@ -167,8 +184,10 @@ private final class HealRun {
             try strings(of: old, oldStyles), try strings(of: new, newStyles)
         )
         var used = Set<Int>()
-        for part in old.package.index.parts where old.role(of: part) == .sheet {
+        let sheets = old.package.index.parts.filter { old.role(of: $0) == .sheet }
+        for (index, part) in sheets.enumerated() {
             guard !Task.isCancelled else { return }
+            ticker.stand(at: index, of: sheets.count)
             guard let twin = new.name(of: part), new.role(of: twin) == .sheet else { continue }
             let pair = HealSheetPair(
                 old: (old, part, oldStyles, oldStrings, links.old),
@@ -179,6 +198,7 @@ private final class HealRun {
                 fail(error)
             }
         }
+        ticker.stand(at: sheets.count, of: sheets.count)
         for sheet in Set(ticked.rows.map(\.sheet)).sorted() where !before.sheets.contains(where: { $0.title == sheet })
         {
             for rows in ticked.rows where rows.sheet == sheet {
@@ -462,7 +482,9 @@ private final class HealRun {
         }
         func search(_ styles: [HealStyles.Style]) async -> L2StyleMentions.Answer? {
             let removal = L2StyleRemoval(gone: styles.flatMap(\.spellings))
-            var mentions = L2StyleMentions(book.package, contentTypes: book.graph.contentTypes, limits: book.limits)
+            var mentions = L2StyleMentions(
+                book.package, contentTypes: book.graph.contentTypes, limits: book.limits,
+                onUse: { [ticker] in ticker.tick() })
             mentions.skips = Set(ofAddIns)
             do throws(L2Error) {
                 return try await mentions.search(for: removal)
@@ -894,7 +916,7 @@ private final class HealRun {
     private func explainChanges(_ old: HealBook, _ before: HealWorkbook) throws(HealFailure) {
         guard !changes.isEmpty || !changedCharts.isEmpty else { return }
         var causes = HealCauses(before, tables: tables(old, before), links: changedLinks)
-        let answers = causes.explain(changes, formulas)
+        let answers = causes.explain(changes, formulas) { ticker.tick() }
         var cells: [Int32: [HealCauses.Answer: [(row: Int32, column: Int32)]]] = [:]
         var unexplained: [Int32: [HealDifference.Kind: [(row: Int32, column: Int32)]]] = [:]
         for (change, answer) in zip(changes, answers) {

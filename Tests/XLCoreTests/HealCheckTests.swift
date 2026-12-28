@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 import XLPackage
 
@@ -22,6 +23,29 @@ import XLPackage
     @Test func aBookAndItself() async throws {
         let pair = try await HealPair("small-healed", "small-healed")
         #expect(try await pair.report().outcome == .same)
+    }
+
+    /// A core that says nothing is ended by the page: every piece it reads is a sign of life, once a second at most.
+    @Test func itShowsThatItLives() async throws {
+        let pair = try await HealPair.healthy()
+        let (before, after) = try pair.files()
+        defer { for url in [before, after] { try? FileManager.default.removeItem(at: url) } }
+        func steps(every interval: Duration) async throws -> [HealProgress] {
+            let said = Said()
+            let ticker = HealTicker({ said.add($0) }, every: interval)
+            let report = try await HealCheck.compare(
+                before: preflight(before, limits: ReadLimits(), log: QuietLog()),
+                after: preflight(after, limits: ReadLimits(), log: QuietLog()), ticked: pair.ticked,
+                ownAddIns: HealPair.probes, ticker: ticker)
+            #expect(report.outcome == .same)
+            return said.steps
+        }
+        let all = try await steps(every: .zero)
+        let sheets = all.last?.sheets ?? 0
+        #expect(sheets > 1)
+        #expect(all.map(\.doneSheets) == all.map(\.doneSheets).sorted())
+        for sheet in 0...sheets { #expect(all.count { $0.doneSheets == sheet } > 1) }
+        #expect(try await steps(every: .seconds(3_600)).isEmpty)
     }
 
     @Test func theProbeWasNotClean() async throws {
@@ -201,4 +225,10 @@ import XLPackage
         #expect(report.outcome == .different, "\(report.unreadable)")
         #expect(report.lines.sorted() == damage.found.sorted())
     }
+}
+
+private final class Said: Sendable {
+    private let list = Mutex<[HealProgress]>([])
+    var steps: [HealProgress] { list.withLock { $0 } }
+    func add(_ step: HealProgress) { list.withLock { $0.append(step) } }
 }

@@ -15,7 +15,7 @@ import XLReport
 ///
 /// - `/in/request.json`, `/in/book` and, for `check`, `/in/before`: read, never written;
 /// - `/out/response.json`: the answer, there only if the exit code is 0. A workbook that is refused is an answer too;
-/// - stdout: how far it is, a line of JSON at a time; stderr: a log without a word of the workbook.
+/// - stdout: how far it is, a line of JSON at a time, and the last one again while a sheet takes long; stderr: a log without a word of the workbook.
 ///
 /// It is built for WebAssembly. Elsewhere it is the other side of a comparison (`Tools/wasm-compare.mjs`), and
 /// `XLCORE_ROOT` is the folder that holds `in` and `out`.
@@ -78,7 +78,9 @@ import XLReport
         progress("open", 1, 3)
         let new = await opened(after)
         progress("open", 2, 3)
-        let report = try await CheckReport.make(before: old, after: new, asked: tasks, language: language)
+        let report = try await CheckReport.make(before: old, after: new, asked: tasks, language: language) {
+            progress("sheet", $0.doneSheets, $0.sheets)
+        }
         progress("compare", 3, 3)
         return report
     }
