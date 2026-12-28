@@ -42,7 +42,7 @@ const books = new Set([...steps.matchAll(/^\{.*"book":"([^"]+)"/gm)].map((match)
 for (const book of books) if (!existsSync(join(values.books, book))) fail(`steps.txt needs the workbook ${book}`);
 
 // The rows a step cleans must be the empty ones of the very workbook that goes into the kit.
-for (const [line, range] of steps.matchAll(/^\{.*"range":"([^"]+)".*\}$/gm)) {
+for (const [line, range] of steps.matchAll(/^\{"do":"heal".*"range":"([^"]+)".*\}$/gm)) {
   const sheet = execFileSync("unzip", ["-p", join(values.books, JSON.parse(line).book), "xl/worksheets/sheet1.xml"],
     { encoding: "utf8", maxBuffer: 1 << 28 });
   const empty = [...sheet.matchAll(/<row r="(\d+)"[^>]*>(.*?)<\/row>/gs)].filter(([, , cells]) => !/<(v|f|is)\b/.test(cells)).map(([, row]) => Number(row));

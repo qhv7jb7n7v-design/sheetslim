@@ -219,7 +219,7 @@ test("a page of another task is packed for Windows, and nothing else of its fold
     "trial.xml": manifest("https://localhost:3000/trial.html"),
   })) writeFileSync(join(page, name), text);
   assert.match(pack(page, books, out).stderr, /needs the workbook/);
-  for (const book of ["trial-d0.xlsx", "trial-20mb.xlsx", "other.xlsx"]) workbook(join(books, book), 700);
+  for (const book of ["trial-d0.xlsx", "trial-20mb.xlsx", "trial-names.xlsx", "other.xlsx"]) workbook(join(books, book), 700);
 
   workbook(join(books, "trial-d0.xlsx"), 600);
   assert.match(pack(page, books, out).stderr, /empty rows/);
@@ -232,7 +232,7 @@ test("a page of another task is packed for Windows, and nothing else of its fold
   const done = pack(page, books, out);
   assert.equal(done.status, 0, done.stderr);
   const kit = join(out, "SheetSlim-D0");
-  assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["README.txt", "books", "books/trial-20mb.xlsx", "books/trial-d0.xlsx",
+  assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["README.txt", "books", "books/trial-20mb.xlsx", "books/trial-d0.xlsx", "books/trial-names.xlsx",
     "install-windows.ps1", "page", "page/core.wasm", "page/icons", "page/icons/i.png", "page/manifest.xml", "page/trial.html", "page/trial.js",
     "serve-windows.ps1", "steps.txt", "windows-common.ps1"]);
   assert.equal(readFileSync(join(kit, "page/core.wasm"), "utf8"), "\0a/xxxxxxxxxxxxxxxx/Sources/a.c\0b");

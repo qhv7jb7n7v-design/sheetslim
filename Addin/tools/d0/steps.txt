@@ -4,7 +4,8 @@
 #   ??     a question to the person, 1 yes, 2 no
 #   !      a workbook the person has saved: a copy of it goes to the result
 # The commands are those of the trial page of A1. "range" is the empty rows of trial-d0.xlsx: Excel does not
-# see rows that have only a number format, so the page cannot find them itself. pack.mjs checks the range.
+# see rows that have only a number format, so the page cannot find them itself. pack.mjs checks the range of "heal".
+# "twins" and "late" ask what the check on a Mac found (D1): names with the same word, and events that come late.
 
 ? Откройте в Excel книгу trial-d0.xlsx из папки books. Если сверху есть «Разрешить редактирование», нажмите. На вкладке «Главная» нажмите кнопку Trial
 ?? Справа открылась панель с заголовком SheetSlim Trial?
@@ -40,8 +41,14 @@
 ? Панель не закрывайте. Нажмите Ctrl+S (книга пробная, её можно), потом закройте книгу
 ! trial-d0.xlsx
 ?? Откройте trial-d0.xlsx ещё раз, кнопку Trial не нажимайте. Панель открылась сама или Excel что-то о ней спросил?
+? Закройте книгу без сохранения. Откройте trial-names.xlsx и нажмите кнопку Trial. Дальше листы в книге будут переключаться сами
+{"do":"twins","book":"trial-names.xlsx"}
+{"do":"late","range":"21:520","book":"trial-names.xlsx"}
+? Внизу окна Excel щёлкните по листу «График»: на нём одна диаграмма
+{"do":"twins","stay":true,"book":"trial-names.xlsx"}
 ? Закройте книгу без сохранения. Откройте trial-20mb.xlsx и нажмите кнопку Trial
 {"do":"state","book":"trial-20mb.xlsx"}
 {"do":"analyze","book":"trial-20mb.xlsx"}
 {"do":"analyze","book":"trial-20mb.xlsx"}
+{"do":"late","range":"501:1000","book":"trial-20mb.xlsx"}
 ? Всё. Закройте книгу без сохранения
