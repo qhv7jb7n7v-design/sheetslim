@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The report of `xlopt validate` (design 3.2, section 5.6): two workbooks, what differs, what is missing on purpose and
 // what could not be read. One value for Markdown and JSON; names of parts and sheets, checks and rows, never a value.

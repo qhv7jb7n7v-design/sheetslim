@@ -1,6 +1,11 @@
-import Foundation
 import XLCore
 import XLModules
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 extension PanelReport {
     /// The answer to `panel`. A workbook that cannot be read is an answer too: `refused`, with the reason.

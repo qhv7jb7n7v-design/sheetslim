@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The text of a VBA project: `vbaProject.bin` is a compound file ([MS-CFB]); its stream `VBA/dir` names the code page
 // and the modules ([MS-OVBA] 2.3.4.2), and each module holds its source compressed (2.4.1). Forms keep the names they
@@ -319,8 +323,30 @@ struct VBACodePage: Sendable {
 
     private let kind: Kind
 
+    /// By `SingleBytePages`, without Foundation. nil: the pages of Asia too, their macros are not read.
+    init?(byTable page: Int) {
+        if page == 65001 {
+            kind = .utf8
+            return
+        }
+        guard let upper = SingleBytePages.upper[page], upper.count == 0x80 else { return nil }
+        kind = .singleByte(
+            (0..<256).map { byte in
+                let value = byte < 0x80 ? UInt32(byte) : UInt32(upper[byte - 0x80])
+                return Array(String(Unicode.Scalar(value) ?? "\u{FFFD}").utf8)
+            })
+    }
+
     /// nil: a page not listed here, or not known to Foundation on this system.
     init?(_ page: Int) {
+        #if os(WASI)
+            self.init(byTable: page)
+        #else
+            self.init(byFoundation: page)
+        #endif
+    }
+
+    private init?(byFoundation page: Int) {
         // Windows page → `CFStringEncoding`; Foundation takes one as a raw value with the high bit set
         let singleByte: [Int: UInt] = [
             874: 0x041D, 1250: 0x0501, 1251: 0x0502, 1252: 0x0500, 1253: 0x0503, 1254: 0x0504, 1255: 0x0505,

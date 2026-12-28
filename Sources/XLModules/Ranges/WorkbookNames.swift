@@ -1,9 +1,14 @@
 // Pass 0 of A-05 (design 3.2, 3): the defined names of the workbook as the resolver of `CELL` references needs
 // them (RANGE-001, 2.8), and whether the workbook runs XLM, which blocks it whole. The part is read by `NameTable`.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 struct WorkbookNames: Sendable {
     enum Lookup: Equatable, Sendable {

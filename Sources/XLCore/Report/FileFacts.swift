@@ -1,5 +1,10 @@
 import Crypto
-import Foundation
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// What the report says about the file itself. The path is never part of it.
 public struct FileFacts: Encodable, Sendable {

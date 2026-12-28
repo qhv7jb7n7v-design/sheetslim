@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // What the names of a workbook are to L2, whatever the plan says of them (design 4.2, 7.2; NAME-001, 2.3-2.4): which
 // may not go, and which names in use make an address of a text. Its own list and its own reading of `xl/workbook.xml`.

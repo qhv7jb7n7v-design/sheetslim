@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Opens the file read-only, decides what it is (F-01) and reads what every analyzer needs (ADR-0007, §6).
 /// It does not check for cancellation: only headers and metadata parts are read. The caller checks after it.

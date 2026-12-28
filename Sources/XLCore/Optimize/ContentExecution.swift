@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The first write of a repair or an adaptation (ADR-0015, design 7.1 §2): the workbook of the person → the corrected
 // temporary file. The third entry of `Executor`, on the same steps (`WritePipeline`): checkboxes → target ≠ source →

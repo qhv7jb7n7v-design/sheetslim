@@ -1,9 +1,14 @@
 // Where a workbook may point at a differential format (O-06, 2.1; design 5.2, 6.1). The table is closed: any other
 // attribute that ends in `DxfId` is a reference of an unknown kind.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The kinds of references the report A-04 counts.
 enum DxfReferenceKind: String, Sendable, CaseIterable {

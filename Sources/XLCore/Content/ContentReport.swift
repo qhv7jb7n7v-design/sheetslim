@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Why L2 refused the corrected workbook. No texts of the workbook here.
 public struct ContentL2Failure: Codable, Sendable, Hashable {

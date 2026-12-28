@@ -1,5 +1,10 @@
-import Foundation
 import Synchronization
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The life of the corrected file (design 7.1 §2, T16): the list of fixes → the corrected temporary file → an ordinary
 // optimization of it. The session writes nothing itself: the first write is `ContentWriting`, the second is `Executor`

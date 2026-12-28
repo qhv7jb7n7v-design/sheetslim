@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Half of a SHA-256.
 struct HealDigest: Hashable, Sendable {

@@ -1,5 +1,10 @@
-import Foundation
 import XLModules
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The Markdown of `OptimizationReport` (design 2.2, section 7). Every value from the file goes through
 /// `TextSafety.markdown`, every sensitive one through the redaction first (as `MarkdownRenderer` does).

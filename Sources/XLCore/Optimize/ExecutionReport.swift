@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// What Execution wrote (design 2.2, 4.1, step 9): sizes, what happened to every planned part, L1, codecs, time.
 /// The saving of every opportunity and the "service" line are made by the same `Attribution` as the dry run's

@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Thresholds of the signal findings (techcard A-02, §14).
 enum SignalThresholds {

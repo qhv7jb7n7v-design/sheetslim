@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Cell styles for L2 (design 5.2, sections 4.4 and 5; ADR-0014 §7): every cell format of the copy is on the sample and
 // under the names it was, or, where names were merged, on a sample that looks the same under a name that stayed; what

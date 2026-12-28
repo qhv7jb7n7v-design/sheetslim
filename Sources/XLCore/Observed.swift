@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 public enum UnavailableReason: String, Codable, Sendable, CaseIterable {
     case binaryPart  // .xlsb level A (A-02)

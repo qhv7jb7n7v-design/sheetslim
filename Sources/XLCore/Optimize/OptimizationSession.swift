@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The API of the App's optimization screens (design 2.2, section 8; task T16): one object per opened workbook
 // that ties together the analysis result (`PreflightResult`), the optimizers' proposals, the plan (`Planner`),

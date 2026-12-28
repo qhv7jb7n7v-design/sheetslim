@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The main part of an XML workbook without `<sheets>`, which Preflight already read (`context.sheets`).
 enum WorkbookScanner {

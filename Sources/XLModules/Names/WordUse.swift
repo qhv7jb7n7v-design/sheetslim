@@ -2,9 +2,14 @@
 // links by their number, and whether an address is computed. Found in the one reading of the sheet (`SheetScanner`).
 // Every doubt goes one way: the name or the link stays.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Of one sheet, or of the part of a book one reader has seen.
 struct WordUse: Sendable, Equatable {

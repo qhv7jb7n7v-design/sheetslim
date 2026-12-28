@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Which part `[N]` leads to, for L2 (design 4.2, section 7; ADR-0013, item 7). Nothing here is shared with the code
 // that writes: the tables come from the two workbooks, the list of places and the search for numbers are its own.

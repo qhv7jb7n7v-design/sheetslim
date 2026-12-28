@@ -1,7 +1,12 @@
 import Crypto
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 #if canImport(ImageIO)
     import CoreGraphics

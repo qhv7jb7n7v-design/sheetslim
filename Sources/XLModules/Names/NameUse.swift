@@ -2,9 +2,14 @@
 // A name is in use when it is reached from a place outside the names, then through the bodies of names in use. Names
 // are matched by text: a word keeps the names of all sheets that are spelled like it.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// What the bodies of the names mention, in flat arrays: a book has up to 122 thousand of them.
 struct NameBodies: Sendable {

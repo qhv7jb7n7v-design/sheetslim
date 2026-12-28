@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// How much a confirmed fix loses (design 7.1, section 5; techcard REPAIR-001, section 2). Every rule starts from the
 /// strictest answer the place allows, and only what it proves with the source itself makes it milder. The words of the

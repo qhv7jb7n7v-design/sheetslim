@@ -1,9 +1,14 @@
 // Causes in the package itself: a sheet whose link leads nowhere (33), a lost theme or custom XML (32), parts without a
 // content type (31, never corrected), two sheets of one name (34, never corrected).
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 extension RepairRun {
     static let worksheetType =

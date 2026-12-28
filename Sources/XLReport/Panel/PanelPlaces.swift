@@ -1,6 +1,11 @@
-import Foundation
 import XLCore
 import XLModules
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The sheets of a workbook as the person sees them.
 struct PanelPlaces {

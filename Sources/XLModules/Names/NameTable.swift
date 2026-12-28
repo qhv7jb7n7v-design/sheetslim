@@ -2,9 +2,14 @@
 // their offsets and a hash table; per name its text, scope, flags and kind. Bodies are not kept: the reader hands each
 // definition on while the part is read.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 struct NameTable: Sendable {
     /// One `definedName` as written; `body` lives only as long as the call.

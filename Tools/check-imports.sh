@@ -5,19 +5,34 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-allowed="Foundation FoundationEssentials Synchronization Dispatch Crypto CXML CZlib CLibdeflate"
-platform="Darwin Glibc Musl" # only in Sources/<target>/Platform/ and xlopt, each under an `#if canImport` of its own
+allowed="Foundation Synchronization Dispatch Crypto CXML CZlib CLibdeflate"
+platform="Darwin Glibc Musl WASILibc" # only in Sources/<target>/Platform/ and xlopt, each under an `#if canImport` of its own
 images="ImageIO CoreGraphics" # only in XLModules, under `#if canImport(ImageIO)`: the pictures the anonymizer draws
+wasm="XLPackage XLCore XLModules XLReport" # what is compiled for WebAssembly, without the whole Foundation
+text=Sources/XLPackage/Platform/WASIText.swift # what these four take from Foundation beside FoundationEssentials
+# Where else the code of WebAssembly may differ; nothing in Sources/ but these and the choice of Foundation asks for it
+differ="$text
+Sources/XLPackage/Platform/FileProtection.swift
+Sources/XLPackage/Platform/OutputFile.swift
+Sources/XLPackage/Platform/ReadOnlyFile.swift
+Sources/XLPackage/CFB/VBAReader.swift
+Sources/XLCore/Content/RepairFolder.swift
+Sources/XLCore/Names/NameBody.swift
+Sources/XLCore/Optimize/PartTransformer.swift
+Sources/XLCore/Optimize/Rewrite.swift
+Sources/XLCore/Optimize/WritePipeline.swift"
 failed=0
 
 # "<file> <line> <module> <yes|no>" for every import below a folder, with any attributes, access level or kind:
 # `@preconcurrency public import struct A.B`. yes: an `#if canImport(<module>)` around it; `#else` promises nothing.
 imports() {
     find "$1" -name '*.swift' -exec awk '
+        # `os(WASI)` promises FoundationEssentials, WASILibc and what the standard library keeps to itself
         # `canImport(A)` alone: a condition with "!", "||" or anything else promises nothing
         function named(line) {
             sub(/^[[:space:]]*#(if|elseif)[[:space:]]+/, "", line)
             sub(/[[:space:]]*(\/\/.*)?$/, "", line)
+            if (line == "os(WASI)") return "WASI"
             if (line !~ /^canImport\([[:alnum:]_]+\)$/) return ""
             sub(/^canImport\(/, "", line)
             sub(/\)$/, "", line)
@@ -25,13 +40,17 @@ imports() {
         }
         function covered(module, i) {
             if (module == "CoreGraphics") module = "ImageIO"
-            for (i = 1; i <= depth; i++) if (guard[i] == module) return "yes"
+            for (i = 1; i <= depth; i++) {
+                if (guard[i] == module) return "yes"
+                if (guard[i] == "WASI" && module ~ /^(FoundationEssentials|WASILibc|Swift)$/) return "wasi"
+                if (guard[i] == "else WASI" && module == "Foundation") return "yes"
+            }
             return "no"
         }
         FNR == 1 { depth = 0 }
         /^[[:space:]]*#if[[:space:]]/ { guard[++depth] = named($0); next }
         /^[[:space:]]*#elseif[[:space:]]/ { guard[depth] = named($0); next }
-        /^[[:space:]]*#else/ { guard[depth] = ""; next }
+        /^[[:space:]]*#else/ { guard[depth] = guard[depth] == "WASI" ? "else WASI" : ""; next }
         /^[[:space:]]*#endif/ { depth--; next }
         /^[[:space:]]*((@[[:alnum:]_]+(\([^)]*\))?|public|package|internal|fileprivate|private)[[:space:]]+)*import[[:space:]]/ {
             module = $0
@@ -46,7 +65,15 @@ imports() {
 check_target() {
     local target=$1 extra=$2 file line module guarded
     while read -r file line module guarded; do
+        if [[ "$module" == Foundation && "$guarded" == no && " $wasm " == *" $target "* ]]; then
+            echo "$file:$line: import Foundation belongs in the #else of an #if os(WASI) (design 9.1, section 2)"
+            failed=1
+            continue
+        fi
         if [[ " $allowed $extra " == *" $module "* ]]; then continue; fi
+        if [[ "$guarded" == wasi && " $wasm " == *" $target "* ]]; then
+            [[ "$module" == FoundationEssentials || "$file" == "$text" ]] && continue
+        fi
         if [[ " $platform " == *" $module "* && ("$file" == "Sources/$target/Platform/"* || "$target" == xlopt) ]] ||
             [[ " $images " == *" $module "* && "$target" == XLModules ]]; then
             [[ "$guarded" == yes ]] && continue
@@ -63,6 +90,27 @@ check_target XLCore "XLPackage"
 check_target XLModules "XLPackage XLCore"
 check_target XLReport "XLPackage XLCore XLModules"
 check_target xlopt "XLPackage XLCore XLModules XLReport"
+
+# Design 9.1, section 2: the module of the pane is the same core. A place that differs is a place of the list above, and
+# what is not supported there is an error, not the end of the program.
+while IFS=: read -r file line _; do
+    [[ $'\n'"$differ"$'\n' == *$'\n'"$file"$'\n'* ]] && continue
+    echo "$file:$line: os(WASI) is not allowed here (design 9.1, section 2)"
+    failed=1
+done < <(find Sources App/Sources -name '*.swift' -exec awk '
+    FNR == 1 { held = 0 }
+    held == 3 && !/^#endif/ { print FILENAME ":" start ":" }
+    held == 2 { held = /^    import Foundation$/ ? 3 : 0; if (!held) print FILENAME ":" start ":"; next }
+    held == 1 && /^    import FoundationEssentials$/ { held = 4; next }
+    held == 1 { print FILENAME ":" start ":"; held = 0 }
+    held == 4 { held = /^#else$/ ? 2 : 0; if (!held) print FILENAME ":" start ":"; next }
+    held == 3 { held = 0 }
+    /^#if os\(WASI\)$/ { held = 1; start = FNR; next }
+    /WASI\)|arch\(wasm|canImport\(WASILibc/ { print FILENAME ":" FNR ":" }' {} + | sort -u)
+while IFS= read -r hit; do
+    echo "$hit: an error, not the end of the program (design 9.1, section 2)"
+    failed=1
+done < <(grep -rnE '(^|[^[:alnum:]_])fatalError([^[:alnum:]_]|$)' Sources --include='*.swift' || true)
 
 view_models="Foundation Observation XLPackage XLCore XLModules XLReport"
 

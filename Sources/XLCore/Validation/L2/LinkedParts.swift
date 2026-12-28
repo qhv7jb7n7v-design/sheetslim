@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Parts of the copy other than sheets, for L2 (design 4.2, 7.2, items 3 and 4): the ones the plan edits are the
 // source's bytes once the numbers of links are read back, and no part mentions a removed name or keeps a number that

@@ -1,9 +1,14 @@
 // What the search reads only when it has to (NAME-001, 2.3): the texts of cells, once some `HYPERLINK` has a computed
 // address, and the saved state of ActiveX controls.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Which names the text of a cell may lead a `HYPERLINK` to. `"#"&A1` has its `#` in the formula and the name in the
 /// cell, so a cell counts when a name is all of its text, and every word after a `#` counts too.

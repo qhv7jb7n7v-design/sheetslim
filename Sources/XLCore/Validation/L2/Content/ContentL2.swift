@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The check of a repaired copy against the list the person agreed to (design 7.1, sections 4 and 5; ADR-0015, item 4):
 /// the source with the confirmed edits made in it is the copy, no more and no less, and none of them loses more than was
@@ -579,8 +584,8 @@ private struct ContentCheck {
     /// keep their place only.
     private func outline(_ pair: PartPair, _ side: PairSide) throws(PairWalkError) -> ObservedElement {
         let stretches = side == .source ? pair.source : pair.copy
-        var changed = IndexSet()
-        for change in pair.changes { changed.insert(integersIn: side == .source ? change.source : change.copy) }
+        var changed = RangeSet<Int>()
+        for change in pair.changes { changed.insert(contentsOf: side == .source ? change.source : change.copy) }
         let reader = try StretchReader(pair.part, side, stretches, books)
         var bytes: [UInt8] = []
         for (index, stretch) in stretches.stretches.enumerated() {

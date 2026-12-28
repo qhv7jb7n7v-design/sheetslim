@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The plan as writer actions and new entry data (design 2.2, 3.1–3.3): delete, recompress, splice + deflate;
 // and, for a rewrite (ADR-0011), the content a `PartRewriter` streams anew at the same length. The patches of content
@@ -276,7 +280,11 @@ final class PartTransformer {
             .filter { $0.sourceSize <= bufferLimit }
         self.package = package
         self.xmlLimits = xmlLimits
-        let cores = ProcessInfo.processInfo.activeProcessorCount
+        #if os(WASI)
+            let cores = 1
+        #else
+            let cores = ProcessInfo.processInfo.activeProcessorCount
+        #endif
         self.window = max(1, min(window, cores))
     }
 

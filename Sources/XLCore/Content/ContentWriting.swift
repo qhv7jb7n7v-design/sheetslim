@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The first write of a repair: the workbook of the person → the corrected temporary file. `ContentExecution` is the
 /// real one; `RepairSession` is tested with another.

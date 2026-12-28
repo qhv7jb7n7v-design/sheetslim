@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The steps of a write that do not depend on what is written (design 2.2, section 4; С-1 of the content design):
 // target ≠ source, free space, SourceIntegrity, the temporary file, the writer, fsync, L1, the last checks and the
@@ -390,21 +394,28 @@ extension Executor {
     }
 
     static func posixCode(_ error: any Error) -> Int32 {
-        let error = error as NSError
-        if error.domain == NSPOSIXErrorDomain { return Int32(truncatingIfNeeded: error.code) }
-        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError, underlying.domain == NSPOSIXErrorDomain {
-            return Int32(truncatingIfNeeded: underlying.code)
-        }
-        if error.domain == NSCocoaErrorDomain {
-            switch error.code {
-            case NSFileWriteFileExistsError: return POSIXErrorCode.EEXIST.rawValue
-            case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return POSIXErrorCode.ENOENT.rawValue
-            case NSFileWriteOutOfSpaceError: return POSIXErrorCode.ENOSPC.rawValue
-            case NSFileWriteNoPermissionError, NSFileReadNoPermissionError: return POSIXErrorCode.EACCES.rawValue
-            default: break
+        #if os(WASI)
+            // nothing is written there, so nothing of Foundation can fail with a code worth telling
+            return (error as? POSIXError)?.code.rawValue ?? POSIXErrorCode.ENOTSUP.rawValue
+        #else
+            let error = error as NSError
+            if error.domain == NSPOSIXErrorDomain { return Int32(truncatingIfNeeded: error.code) }
+            if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError,
+                underlying.domain == NSPOSIXErrorDomain
+            {
+                return Int32(truncatingIfNeeded: underlying.code)
             }
-        }
-        return POSIXErrorCode.EIO.rawValue
+            if error.domain == NSCocoaErrorDomain {
+                switch error.code {
+                case NSFileWriteFileExistsError: return POSIXErrorCode.EEXIST.rawValue
+                case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return POSIXErrorCode.ENOENT.rawValue
+                case NSFileWriteOutOfSpaceError: return POSIXErrorCode.ENOSPC.rawValue
+                case NSFileWriteNoPermissionError, NSFileReadNoPermissionError: return POSIXErrorCode.EACCES.rawValue
+                default: break
+                }
+            }
+            return POSIXErrorCode.EIO.rawValue
+        #endif
     }
 }
 

@@ -1,9 +1,14 @@
 // The named styles of a workbook and what may happen to each (STYLE-003, 2 and 14; STYLE-002, O-06 2.4; design 5.2,
 // 4.1 and 5). It holds names of the workbook: never print it, never put it into a report as it is.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 struct StyleGraph: Sendable {
     /// Why a named style stays; the raw values are the codes of the card.

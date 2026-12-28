@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 public enum ModuleStatus: Codable, Sendable, Hashable {
     case completed

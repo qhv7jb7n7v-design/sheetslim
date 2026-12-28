@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The report of `xlopt anonymize` (design 2.6, section 7): numbers and names of the format only. No value of the
 // book, no replacement, no name of the source file; the table of what became what is never kept anywhere.

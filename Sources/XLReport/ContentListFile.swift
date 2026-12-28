@@ -1,5 +1,10 @@
-import Foundation
 import XLCore
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// One line of the list of changes. The texts are whole and as they are in the workbook; nil: the words of the kind.
 public struct ContentListRow: Sendable {
@@ -64,7 +69,7 @@ public struct ContentListFile: Sendable, Equatable {
     private static let nameLimit = 255
 
     private static func name(of book: String, _ localizer: Localizer) -> String {
-        var stem = String((TextSafety.line(book) as NSString).deletingPathExtension.drop { $0 == "." || $0 == " " })
+        var stem = String(NSString(string: TextSafety.line(book)).deletingPathExtension.drop { $0 == "." || $0 == " " })
         func name() -> String { localizer.string("ui.repair.list.fileName", [.literal(stem)]) }
         while !stem.isEmpty, name().utf8.count + ".csv".utf8.count > nameLimit { stem.removeLast() }
         return stem.isEmpty ? String(name().drop { !$0.isLetter }) : name()

@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 #if canImport(Darwin)
     import Darwin
@@ -6,6 +10,8 @@ import Foundation
     import Glibc
 #elseif canImport(Musl)
     import Musl
+#elseif canImport(WASILibc)
+    import WASILibc
 #endif
 
 /// What a copy could not take over from its source. The copy itself is whole.
@@ -93,9 +99,13 @@ package enum FileProtection {
     /// The umask cannot be read without setting it. Once, under the lock of a static: two threads doing it together
     /// could leave the wrong one behind.
     private static let mask: mode_t = {
-        let mask = umask(0o077)
-        umask(mask)
-        return mask
+        #if os(WASI)
+            return 0o077  // it has none
+        #else
+            let mask = umask(0o077)
+            umask(mask)
+            return mask
+        #endif
     }()
 
     /// The mark as it is, so that macOS and Excel know as much about the copy as about the source. A mark that the

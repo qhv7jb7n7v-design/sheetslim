@@ -1,5 +1,10 @@
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The names and links of a workbook as L2 compares them (design 4.2, 7.2, item 1): its own reading of
 /// `xl/workbook.xml`, in digests. Of the plan only the positions that go are used.

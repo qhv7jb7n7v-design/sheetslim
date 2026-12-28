@@ -82,6 +82,8 @@ var targets: [Target] = [
     .testTarget(
         name: "XLReportTests", dependencies: ["XLReport", .product(name: "Crypto", package: "swift-crypto")]),
     .testTarget(name: "XLoptTests", dependencies: ["xlopt", "XLReport"]),
+    // design 9.1, section 2: the texts of the core in WebAssembly against a table of Foundation, for CI
+    .executableTarget(name: "wasmtext", dependencies: ["XLCore", "XLPackage"], path: "Tests/WasmText"),
 ]
 
 // ADR-0004: everything but the app builds on macOS and Linux.

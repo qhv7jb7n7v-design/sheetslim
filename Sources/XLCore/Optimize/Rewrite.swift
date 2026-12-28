@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Length-preserving rewrite of parts (ADR-0011; design 2.6, section 4.4). The anonymizer's second way into
 // Execution: not a ChangeSet of opportunities, but a set of parts whose content a `PartRewriter` streams anew,
@@ -358,123 +362,136 @@ final class BoundedSink: ByteSink {
     }
 }
 
-/// The rewriter pushes, the streamed deflate (zlib, parts above `Deflater.bufferLimit`) pulls: the rewriter runs
-/// on a thread of its own and hands chunks over through a queue of at most `capacity` chunks.
-final class RewritePipe: @unchecked Sendable {
-    static let capacity = 4
-
-    private let condition = NSCondition()
-    // guarded by `condition`
-    private var queue: [[UInt8]] = []
-    private var head: [UInt8] = []
-    private var headOffset = 0
-    private var finished = false
-    private var closed = false
-    private var producerDone = false
-    private var failure: RewriteError?
-    private var count: Int64 = 0
-    private var overflow = false
-    private let limit: Int64
-
-    init(limit: Int64) {
-        self.limit = limit
-    }
-
-    /// Starts the rewriter on its own thread. `stream` is handed over: no one else touches it afterwards.
-    func start(
-        _ rewriter: any PartRewriter, part: PartName, kind: RewriteKind, stream: any ByteSource
-    ) {
-        let box = StreamBox(stream)
-        let thread = Thread { [self] in
-            let sink = PipeSink(self)
-            var outcome: RewriteError?
-            do throws(RewriteError) {
-                try rewriter.rewrite(part, kind: kind, from: box.stream, to: sink)
-            } catch {
-                outcome = error
-            }
-            condition.lock()
-            if failure == nil { failure = outcome }
-            finished = true
-            producerDone = true
-            condition.broadcast()
-            condition.unlock()
+#if os(WASI)
+    /// There are no threads and nothing is written (ADR-0016): the pipe that would need one fails before a byte.
+    final class RewritePipe {
+        init(limit: Int64) {}
+        func start(_ rewriter: any PartRewriter, part: PartName, kind: RewriteKind, stream: any ByteSource) {}
+        func pull(into buffer: UnsafeMutableRawBufferPointer) -> Int { 0 }
+        func close() {}
+        var outcome: (failure: RewriteError?, overflowed: Bool, count: Int64) {
+            (.read(.io(errno: ENOTSUP)), false, 0)
         }
-        thread.stackSize = 4 << 20
-        thread.start()
     }
+#else
+    /// The rewriter pushes, the streamed deflate (zlib, parts above `Deflater.bufferLimit`) pulls: the rewriter runs
+    /// on a thread of its own and hands chunks over through a queue of at most `capacity` chunks.
+    final class RewritePipe: @unchecked Sendable {
+        static let capacity = 4
 
-    /// Producer side.
-    fileprivate func push(_ bytes: UnsafeRawBufferPointer) throws {
-        condition.lock()
-        defer { condition.unlock() }
-        if count + Int64(bytes.count) > limit {
-            overflow = true
-            throw RewriteError.cancelled
+        private let condition = NSCondition()
+        // guarded by `condition`
+        private var queue: [[UInt8]] = []
+        private var head: [UInt8] = []
+        private var headOffset = 0
+        private var finished = false
+        private var closed = false
+        private var producerDone = false
+        private var failure: RewriteError?
+        private var count: Int64 = 0
+        private var overflow = false
+        private let limit: Int64
+
+        init(limit: Int64) {
+            self.limit = limit
         }
-        while queue.count >= Self.capacity, !closed { condition.wait() }
-        if closed { throw RewriteError.cancelled }
-        queue.append(Array(bytes))
-        count += Int64(bytes.count)
-        condition.broadcast()
-    }
 
-    fileprivate var written: Int64 {
-        condition.lock()
-        defer { condition.unlock() }
-        return count
-    }
-
-    /// Consumer side: 0 at the end of the rewriter's output (or after it failed; see `outcome`).
-    func pull(into buffer: UnsafeMutableRawBufferPointer) -> Int {
-        if headOffset >= head.count {
-            condition.lock()
-            while queue.isEmpty, !finished { condition.wait() }
-            if queue.isEmpty {
+        /// Starts the rewriter on its own thread. `stream` is handed over: no one else touches it afterwards.
+        func start(
+            _ rewriter: any PartRewriter, part: PartName, kind: RewriteKind, stream: any ByteSource
+        ) {
+            let box = StreamBox(stream)
+            let thread = Thread { [self] in
+                let sink = PipeSink(self)
+                var outcome: RewriteError?
+                do throws(RewriteError) {
+                    try rewriter.rewrite(part, kind: kind, from: box.stream, to: sink)
+                } catch {
+                    outcome = error
+                }
+                condition.lock()
+                if failure == nil { failure = outcome }
+                finished = true
+                producerDone = true
+                condition.broadcast()
                 condition.unlock()
-                return 0
             }
-            head = queue.removeFirst()
-            headOffset = 0
+            thread.stackSize = 4 << 20
+            thread.start()
+        }
+
+        /// Producer side.
+        fileprivate func push(_ bytes: UnsafeRawBufferPointer) throws {
+            condition.lock()
+            defer { condition.unlock() }
+            if count + Int64(bytes.count) > limit {
+                overflow = true
+                throw RewriteError.cancelled
+            }
+            while queue.count >= Self.capacity, !closed { condition.wait() }
+            if closed { throw RewriteError.cancelled }
+            queue.append(Array(bytes))
+            count += Int64(bytes.count)
             condition.broadcast()
+        }
+
+        fileprivate var written: Int64 {
+            condition.lock()
+            defer { condition.unlock() }
+            return count
+        }
+
+        /// Consumer side: 0 at the end of the rewriter's output (or after it failed; see `outcome`).
+        func pull(into buffer: UnsafeMutableRawBufferPointer) -> Int {
+            if headOffset >= head.count {
+                condition.lock()
+                while queue.isEmpty, !finished { condition.wait() }
+                if queue.isEmpty {
+                    condition.unlock()
+                    return 0
+                }
+                head = queue.removeFirst()
+                headOffset = 0
+                condition.broadcast()
+                condition.unlock()
+            }
+            let take = min(buffer.count, head.count - headOffset)
+            head.withUnsafeBytes { bytes in
+                buffer.copyMemory(from: UnsafeRawBufferPointer(rebasing: bytes[headOffset..<(headOffset + take)]))
+            }
+            headOffset += take
+            return take
+        }
+
+        /// Stops the producer (if it still runs) and waits for its thread to end.
+        func close() {
+            condition.lock()
+            closed = true
+            condition.broadcast()
+            while !producerDone { condition.wait() }
             condition.unlock()
         }
-        let take = min(buffer.count, head.count - headOffset)
-        head.withUnsafeBytes { bytes in
-            buffer.copyMemory(from: UnsafeRawBufferPointer(rebasing: bytes[headOffset..<(headOffset + take)]))
+
+        /// After `close`: what the rewriter reported, whether it wrote too much, and how much it wrote.
+        var outcome: (failure: RewriteError?, overflowed: Bool, count: Int64) {
+            condition.lock()
+            defer { condition.unlock() }
+            return (failure, overflow, count)
         }
-        headOffset += take
-        return take
     }
 
-    /// Stops the producer (if it still runs) and waits for its thread to end.
-    func close() {
-        condition.lock()
-        closed = true
-        condition.broadcast()
-        while !producerDone { condition.wait() }
-        condition.unlock()
+    private final class StreamBox: @unchecked Sendable {
+        let stream: any ByteSource
+        init(_ stream: any ByteSource) { self.stream = stream }
     }
 
-    /// After `close`: what the rewriter reported, whether it wrote too much, and how much it wrote.
-    var outcome: (failure: RewriteError?, overflowed: Bool, count: Int64) {
-        condition.lock()
-        defer { condition.unlock() }
-        return (failure, overflow, count)
+    private final class PipeSink: ByteSink {
+        private let pipe: RewritePipe
+        init(_ pipe: RewritePipe) { self.pipe = pipe }
+        var bytesWritten: Int64 { pipe.written }
+        func write(_ bytes: UnsafeRawBufferPointer) throws { try pipe.push(bytes) }
     }
-}
-
-private final class StreamBox: @unchecked Sendable {
-    let stream: any ByteSource
-    init(_ stream: any ByteSource) { self.stream = stream }
-}
-
-private final class PipeSink: ByteSink {
-    private let pipe: RewritePipe
-    init(_ pipe: RewritePipe) { self.pipe = pipe }
-    var bytesWritten: Int64 { pipe.written }
-    func write(_ bytes: UnsafeRawBufferPointer) throws { try pipe.push(bytes) }
-}
+#endif
 
 /// The pipe as a source for `Deflater.stream`.
 final class PipeSource: ByteSource {

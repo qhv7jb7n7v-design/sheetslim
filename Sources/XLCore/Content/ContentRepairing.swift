@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 public enum RepairPhase: String, Codable, Sendable, CaseIterable {
     case fixing, checking, measuring

@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Dry run and savings estimate (design 2.2, section 6; E-01).
 //

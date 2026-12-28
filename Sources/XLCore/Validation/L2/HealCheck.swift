@@ -1,6 +1,11 @@
 import Crypto
-import Foundation
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Two exports of one open workbook, compared (design 9.1, section 5). Excel writes a file anew: numbers of formats
 /// and of texts, the list of names, the time of saving are others even if nobody touched the workbook, so neither

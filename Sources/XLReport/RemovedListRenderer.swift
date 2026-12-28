@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The removed names and links in words: a row of the Markdown report and a line of the file `--removed-list`
 /// (techcard NAME-001, 11.1). Names are in clear unless the redaction hides them, an address is always a hash.

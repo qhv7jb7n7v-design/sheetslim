@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The Markdown of `AnonymizationReport` (design 2.6, section 7). Names of parts and of markup go through
 /// `TextSafety.markdown`; there is nothing else from the book to show.

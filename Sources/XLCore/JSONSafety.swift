@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// A JSON report may be printed in a terminal, and names come from the workbook. JSON itself only requires the escape of
 /// U+0000…U+001F, which `JSONEncoder` makes; the other characters that control a terminal or turn the direction of the

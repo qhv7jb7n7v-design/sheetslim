@@ -3,9 +3,14 @@
 // matches is read properly, a GUID that matches keeps its style. The same pass looks for what may be a formula that
 // tells the name of a style. The text of the macros is searched for the names themselves: `StyleMacroText`.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// What is looked for in the bytes of the parts.
 struct StyleSearch: Sendable {

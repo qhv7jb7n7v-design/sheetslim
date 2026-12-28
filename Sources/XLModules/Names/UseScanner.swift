@@ -2,9 +2,14 @@
 // 2.2–2.3 and 2.6): the other XML and VML parts, the workbook itself, hyperlinks kept as relationships, queries and
 // macros. Every doubt goes one way: the name or the link stays. No text of a query or a macro leaves this file.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Everything outside the bodies of the names that may use a name or a link.
 struct BookMentions: Sendable {

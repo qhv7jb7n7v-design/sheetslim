@@ -1,7 +1,11 @@
 // What a defined name is made of (techcard NAME-001, 1 and 2.1): the key names are compared by, the words a body
 // mentions, its link numbers and its kind. Words and kinds follow `Tools/name001_measure.py`.
 
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The key two names are compared by, wider than Excel may be, so that a doubt keeps a name: `ß` = `ss`,
 /// `İ` = `ı` = `i`, `ς` = `σ`, a letter with its accent apart is the same letter (`fold` of the reference).
@@ -221,9 +225,75 @@ package struct NameBody: Equatable, Sendable {
     package static func callsXLM(_ body: String) -> Bool {
         var text = body
         guard text.withUTF8({ holds($0, "get.") || holds($0, "evaluate") }) else { return false }
-        return body.range(
-            of: #"(?<![\w.])(?:_xl[a-z]*\.)*(?:GET\.[A-Z.]+|EVALUATE)[\s\x0B\x1C-\x1F\x85]*\("#,
-            options: [.regularExpression, .caseInsensitive]) != nil
+        #if os(WASI)
+            return callsXLMByHand(body)
+        #else
+            return body.range(
+                of: #"(?<![\w.])(?:_xl[a-z]*\.)*(?:GET\.[A-Z.]+|EVALUATE)[\s\x0B\x1C-\x1F\x85]*\("#,
+                options: [.regularExpression, .caseInsensitive]) != nil
+        #endif
+    }
+
+    /// The pattern of `callsXLM` where there are no regular expressions; `NameBodyXLMTests` holds it against them.
+    static func callsXLMByHand(_ body: String) -> Bool {
+        let text = Array(body.unicodeScalars)
+        /// `[A-Z]` without regard to case: "ſ" and the sign of the kelvin are cases of "S" and "K".
+        func letter(_ at: Int) -> UInt8? {
+            guard at < text.count else { return nil }
+            switch text[at].value {
+            case 0x41...0x5A, 0x61...0x7A: return UInt8(text[at].value) | 0x20
+            case 0x017F: return UInt8(ascii: "s")
+            case 0x212A: return UInt8(ascii: "k")
+            default: return nil
+            }
+        }
+        /// `[\w.]`
+        func isWord(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.value {
+            case 0x2E, 0x200C, 0x200D: return true
+            default: break
+            }
+            if scalar.properties.isAlphabetic { return true }
+            switch scalar.properties.generalCategory {
+            case .nonspacingMark, .spacingMark, .enclosingMark, .decimalNumber, .connectorPunctuation: return true
+            default: return false
+            }
+        }
+        func isSpace(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.value {
+            case 0x09...0x0D, 0x1C...0x1F, 0x85: return true
+            default: break
+            }
+            switch scalar.properties.generalCategory {
+            case .spaceSeparator, .lineSeparator, .paragraphSeparator: return true
+            default: return false
+            }
+        }
+        func holds(_ word: StaticString, _ at: Int) -> Bool {
+            word.withUTF8Buffer { $0.enumerated().allSatisfy { letter(at + $0.offset) == $0.element } }
+        }
+        func isDot(_ at: Int) -> Bool { at < text.count && text[at] == "." }
+        func opens(_ at: Int) -> Bool {
+            let next = text[min(at, text.count)...].firstIndex { !isSpace($0) }
+            return next.map { text[$0] == "(" } ?? false
+        }
+        for start in text.indices where start == 0 || !isWord(text[start - 1]) {
+            var i = start
+            while true {
+                if holds("evaluate", i), opens(i + 8) { return true }
+                if holds("get", i), isDot(i + 3) {
+                    var end = i + 4
+                    while letter(end) != nil || isDot(end) { end += 1 }
+                    if end > i + 4, opens(end) { return true }
+                }
+                guard text[i...].first == "_", holds("xl", i + 1) else { break }
+                var dot = i + 3
+                while letter(dot) != nil { dot += 1 }
+                guard isDot(dot) else { break }
+                i = dot + 1
+            }
+        }
+        return false
     }
 
     /// Whether it may call a function that takes an address as a text: a cheap test before the calls are read.

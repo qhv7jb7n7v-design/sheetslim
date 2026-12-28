@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 #if canImport(Darwin)
     import Darwin
@@ -6,7 +10,22 @@ import Foundation
     import Glibc
 #elseif canImport(Musl)
     import Musl
+#elseif canImport(WASILibc)
+    import WASILibc
 #endif
+
+/// Where a method is called `close` too, only the name of the module leads to this one.
+private func closeFile(_ descriptor: Int32) -> Int32 {
+    #if canImport(Darwin)
+        return Darwin.close(descriptor)
+    #elseif canImport(Glibc)
+        return Glibc.close(descriptor)
+    #elseif canImport(Musl)
+        return Musl.close(descriptor)
+    #else
+        return WASILibc.close(descriptor)
+    #endif
+}
 
 /// Which file on the disk a path or descriptor leads to (links followed): the target must never be the source
 /// (НФТ-1, design 2.2, 4.1, step 2). One type for the CLI and the App.
@@ -51,6 +70,7 @@ package enum OutputFileError: Error, Sendable, Equatable {
 
 /// A new file written by positional I/O: `pwrite`, `ftruncate`, `F_FULLFSYNC` (design 2.2, 3.1, 4.1).
 /// Created with `O_EXCL` — it never opens an existing file, so it cannot write into the source.
+/// WebAssembly writes no workbooks (ADR-0016): there every way in this file refuses with `ENOTSUP`.
 /// Not Sendable: one task owns it.
 package final class OutputFile: PositionalByteSink {
     package let url: URL
@@ -59,16 +79,20 @@ package final class OutputFile: PositionalByteSink {
 
     /// Creates the file for its owner alone (0600): `FileProtection` opens it as far as the source is, at the end.
     package init(creating url: URL) throws(OutputFileError) {
-        let descriptor = url.withUnsafeFileSystemRepresentation { path -> Int32 in
-            guard let path else { return -1 }
-            return open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
-        }
-        guard descriptor >= 0 else {
-            let code = errno
-            throw code == EEXIST ? .exists : .io(errno: code)
-        }
-        self.url = url
-        self.descriptor = descriptor
+        #if os(WASI)
+            throw .io(errno: ENOTSUP)
+        #else
+            let descriptor = url.withUnsafeFileSystemRepresentation { path -> Int32 in
+                guard let path else { return -1 }
+                return open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+            }
+            guard descriptor >= 0 else {
+                let code = errno
+                throw code == EEXIST ? .exists : .io(errno: code)
+            }
+            self.url = url
+            self.descriptor = descriptor
+        #endif
     }
 
     deinit {
@@ -128,14 +152,18 @@ package final class OutputFile: PositionalByteSink {
 
     /// Free bytes for an unprivileged writer on the volume of `directory` (`statvfs`, design 2.2, 4.1, step 3).
     package static func availableSpace(at directory: URL) throws(OutputFileError) -> Int64 {
-        var status = statvfs()
-        let result = directory.withUnsafeFileSystemRepresentation { path -> Int32 in
-            guard let path else { return -1 }
-            return statvfs(path, &status)
-        }
-        guard result == 0 else { throw .io(errno: errno) }
-        let (bytes, overflow) = UInt64(status.f_bavail).multipliedReportingOverflow(by: UInt64(status.f_frsize))
-        return overflow || bytes > UInt64(Int64.max) ? Int64.max : Int64(bytes)
+        #if os(WASI)
+            throw .io(errno: ENOTSUP)
+        #else
+            var status = statvfs()
+            let result = directory.withUnsafeFileSystemRepresentation { path -> Int32 in
+                guard let path else { return -1 }
+                return statvfs(path, &status)
+            }
+            guard result == 0 else { throw .io(errno: errno) }
+            let (bytes, overflow) = UInt64(status.f_bavail).multipliedReportingOverflow(by: UInt64(status.f_frsize))
+            return overflow || bytes > UInt64(Int64.max) ? Int64.max : Int64(bytes)
+        #endif
     }
 
     private func pwriteAll(_ bytes: UnsafeRawBufferPointer, at offset: Int64) throws {
@@ -155,13 +183,7 @@ package final class OutputFile: PositionalByteSink {
 
     /// 0 or the errno of `close`.
     private static func closeRetrying(_ descriptor: Int32) -> Int32 {
-        #if canImport(Darwin)
-            return Darwin.close(descriptor) == 0 ? 0 : errno
-        #elseif canImport(Glibc)
-            return Glibc.close(descriptor) == 0 ? 0 : errno
-        #else
-            return Musl.close(descriptor) == 0 ? 0 : errno
-        #endif
+        closeFile(descriptor) == 0 ? 0 : errno
     }
 }
 
@@ -170,31 +192,39 @@ package final class OutputFile: PositionalByteSink {
 package enum FileCommit {
     /// `rename(2)` over the target: replaces an existing file atomically (or creates the name).
     package static func replace(_ target: URL, with temporary: URL) throws(OutputFileError) {
-        let result = withPaths(temporary, target) { from, to in rename(from, to) }
-        guard result == 0 else { throw .io(errno: errno) }
+        #if os(WASI)
+            throw .io(errno: ENOTSUP)
+        #else
+            let result = withPaths(temporary, target) { from, to in rename(from, to) }
+            guard result == 0 else { throw .io(errno: errno) }
+        #endif
     }
 
     /// Takes a name that must not exist: `.exists` if it does, checked by the kernel in the same step as the move.
     /// Darwin — `renamex_np(RENAME_EXCL)`; elsewhere, and on volumes that refuse it, `link(2)` + `unlink(2)`.
     package static func moveExclusive(_ temporary: URL, to target: URL) throws(OutputFileError) {
-        #if canImport(Darwin)
-            let renamed = withPaths(temporary, target) { from, to in renamex_np(from, to, UInt32(RENAME_EXCL)) }
-            if renamed == 0 { return }
-            let code = errno
-            if code == EEXIST { throw .exists }
-            guard code == ENOTSUP || code == EINVAL else { throw .io(errno: code) }
+        #if os(WASI)
+            throw .io(errno: ENOTSUP)
+        #else
+            #if canImport(Darwin)
+                let renamed = withPaths(temporary, target) { from, to in renamex_np(from, to, UInt32(RENAME_EXCL)) }
+                if renamed == 0 { return }
+                let code = errno
+                if code == EEXIST { throw .exists }
+                guard code == ENOTSUP || code == EINVAL else { throw .io(errno: code) }
+            #endif
+            let linked = withPaths(temporary, target) { from, to in link(from, to) }
+            guard linked == 0 else {
+                let code = errno
+                if code == EEXIST { throw .exists }
+                // exFAT: no RENAME_EXCL and no hard links; the name is taken with an empty file instead
+                guard code == ENOTSUP else { throw .io(errno: code) }
+                try reserveNameThenReplace(temporary, target: target)
+                return
+            }
+            // the result is in place; a leftover temporary name is only clutter
+            _ = temporary.withUnsafeFileSystemRepresentation { path in path.map { unlink($0) } }
         #endif
-        let linked = withPaths(temporary, target) { from, to in link(from, to) }
-        guard linked == 0 else {
-            let code = errno
-            if code == EEXIST { throw .exists }
-            // exFAT: no RENAME_EXCL and no hard links; the name is taken with an empty file instead
-            guard code == ENOTSUP else { throw .io(errno: code) }
-            try reserveNameThenReplace(temporary, target: target)
-            return
-        }
-        // the result is in place; a leftover temporary name is only clutter
-        _ = temporary.withUnsafeFileSystemRepresentation { path in path.map { unlink($0) } }
     }
 
     /// For volumes with neither `RENAME_EXCL` nor `link(2)` (exFAT): `open(O_CREAT|O_EXCL|O_NOFOLLOW)` takes the
@@ -216,13 +246,7 @@ package enum FileCommit {
         var made = stat()
         let known = fstat(descriptor, &made) == 0
         let statFailure = errno
-        #if canImport(Darwin)
-            _ = Darwin.close(descriptor)
-        #elseif canImport(Glibc)
-            _ = Glibc.close(descriptor)
-        #else
-            _ = Musl.close(descriptor)
-        #endif
+        _ = closeFile(descriptor)
         guard known else {
             // nothing to recognise the placeholder by: it was made a moment ago, empty, and is taken back by name
             _ = target.withUnsafeFileSystemRepresentation { path in path.map { unlink($0) } }
@@ -249,14 +273,10 @@ package enum FileCommit {
         guard descriptor >= 0 else { return }
         #if canImport(Darwin)
             if fcntl(descriptor, F_FULLFSYNC) != 0 { _ = fsync(descriptor) }
-            _ = Darwin.close(descriptor)
-        #elseif canImport(Glibc)
-            _ = fsync(descriptor)
-            _ = Glibc.close(descriptor)
         #else
             _ = fsync(descriptor)
-            _ = Musl.close(descriptor)
         #endif
+        _ = closeFile(descriptor)
     }
 
     private static func withPaths(

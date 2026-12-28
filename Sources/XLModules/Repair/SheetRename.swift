@@ -2,9 +2,14 @@
 // know is a leftover. Texts of formulas, macros, queries and connections stay as they are and are only counted: their
 // author has to correct them.
 
-import Foundation
 import XLCore
 import XLPackage
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// The sheets that get another name.
 struct SheetRenames {

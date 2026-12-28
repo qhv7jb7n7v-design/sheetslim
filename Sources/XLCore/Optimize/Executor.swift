@@ -1,4 +1,8 @@
-import Foundation
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // Execution (F-09; design 2.2, section 4; ADR-0010): the only code that writes a workbook (rule 4 of CLAUDE.md).
 // Gates → target ≠ source → free space → SourceIntegrity → temporary file → writer → fsync → L1 → L2 of the

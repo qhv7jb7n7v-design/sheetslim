@@ -1,5 +1,10 @@
-import Foundation
 import XLCore
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 // The report of `xlopt optimize` (design 2.2, section 7): what was offered, what was chosen, what the dry run
 // and the write gave, and why nothing was written when nothing was. One value for Markdown and JSON.

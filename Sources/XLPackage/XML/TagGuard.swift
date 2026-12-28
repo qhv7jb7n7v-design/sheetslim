@@ -1,5 +1,10 @@
 import CXML
-import Foundation
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 /// Finds a tag past the limits before libxml2 gets its end (ADR-0009, item 1). libxml2 parses a tag in one call that
 /// cannot be cancelled and compares its attributes pairwise.

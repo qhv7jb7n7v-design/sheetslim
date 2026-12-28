@@ -1,5 +1,10 @@
 import Crypto
-import Foundation
+
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
 
 public enum Sensitivity: String, Codable, Sendable {
     case address  // external link / external image target
