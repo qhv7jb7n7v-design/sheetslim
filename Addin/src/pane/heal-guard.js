@@ -251,8 +251,11 @@ const LAST_COLUMN = 16_384;
 const STOP_MS = 5_000;
 const OWN_MS = 5_000;
 /** Without these two nobody hears of an edit of cells. */
-const OF_CELLS = ['onChanged', 'onFormatChanged'];
-const EVENTS = ['onChanged', 'onFormatChanged', 'onAdded', 'onDeleted', 'onNameChanged', 'onVisibilityChanged'];
+const OF_CELLS = [(sheets) => sheets.onChanged, (sheets) => sheets.onFormatChanged];
+/** Written as properties, not as words: so Tools/check-addin.sh sees what is listened to. */
+const EVENTS = [
+  ...OF_CELLS, (sheets) => sheets.onAdded, (sheets) => sheets.onDeleted, (sheets) => sheets.onNameChanged, (sheets) => sheets.onVisibilityChanged,
+];
 
 /** `B5`, `C2:D9`, `5:9`, `C:D`, several with commas → rectangles; null: not understood. */
 export function areasOf(address) {
@@ -291,18 +294,18 @@ export class Edits {
    */
   async start(excel, how, signal) {
     signal?.addEventListener('abort', () => { void this.#end(excel); });
-    const listen = (names) => inExcel(excel, how, async (context, sync) => {
+    const listen = (events) => inExcel(excel, how, async (context, sync) => {
       // kept before `sync`: after an error they may be there all the same
-      const handlers = names.map((name) => context.workbook.worksheets[name].add(async (event) => { this.#hear(event); }));
+      const handlers = events.map((of) => of(context.workbook.worksheets).add(async (event) => { this.#hear(event); }));
       this.#batches.set(context, handlers);
       await sync();
     });
     try { await listen(EVENTS); } catch (error) {
       if (error.isHopeless) throw error;
-      for (const name of EVENTS) {
-        try { await listen([name]); } catch (one) {
-          if (one.isHopeless) throw one;
-          this.#isDeaf ||= OF_CELLS.includes(name); // the others came later than Excel 2021
+      for (const one of EVENTS) {
+        try { await listen([one]); } catch (refusal) {
+          if (refusal.isHopeless) throw refusal;
+          this.#isDeaf ||= OF_CELLS.includes(one); // the others came later than Excel 2021
         }
       }
     }

@@ -926,6 +926,38 @@
         }
       }
     },
+    "panel.early.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If Excel cannot undo, close the workbook without saving: the earlier file is still on the disk, unless you have saved since the clean-up began."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если отменить нельзя, закройте книгу без сохранения: на диске остался прежний файл, если после начала лечения вы её не сохраняли."
+          }
+        }
+      }
+    },
+    "panel.early.copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If Excel cannot undo, only a copy will take you back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если отменить нельзя, вернуться можно только к копии."
+          }
+        }
+      }
+    },
     "panel.early.do": {
       "comment": "Arguments: keys",
       "localizations": {

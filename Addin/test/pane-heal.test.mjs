@@ -99,7 +99,11 @@ test('every answer of the clean-up has a screen, and none promises too much', as
     if (isLive) assert.ok(!/Не сохраняйте эту книгу|ещё не сохранена|акройте её без сохранения/.test(text), name);
     if (gate?.wasSaved === false || gate?.isFileCleaned) assert.ok(!/акройте её без сохранения/.test(text), name);
     if (gate?.isFileCleaned) assert.ok(kind === 'early' || /прежнего файла на диске уже нет/.test(text), name);
-    assert.equal(Boolean(it.button('Сохранить прежнюю книгу…')), kind !== 'early', name);
+    assert.ok(it.button('Сохранить прежнюю книгу…'), name);
+    if (kind === 'early') {
+      const isOnDisk = !isLive && gate.wasSaved && !gate.isFileCleaned;
+      assert.match(text, isOnDisk ? /Если отменить нельзя, закройте книгу без сохранения: .*, если после начала лечения вы её не сохраняли/ : /Если отменить нельзя, вернуться можно только к копии/, name);
+    }
     assert.equal(it.button('Проверить заново') === undefined, ['early', 'late'].includes(kind), name);
   }
   assert.deepEqual([...titles].sort(), [

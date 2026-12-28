@@ -232,8 +232,9 @@ class Healing {
         continue; // the person was away from the pane: always read again
       }
 
-      // styles go for good: that this workbook can be compared at all is found out before, not after
-      if (!hasFirst && !isCompared && !(await this.#isSameBook(state, state))) throw new CompareError();
+      // Styles go for good, and without one step of undo names and rows do too: that this workbook can be compared at all
+      // is found out before, not after. Where undo works, the comparison after the names is in time for the styles.
+      if ((!hasFirst || !this.#support.hasOneUndo) && !isCompared && !(await this.#isSameBook(state, state))) throw new CompareError();
 
       const tasks = inBoth(this.#lines, listed);
       const miss = hasFirst ? await this.#namesAndRows(state, tasks) : await this.#styles(state, tasks.styles);

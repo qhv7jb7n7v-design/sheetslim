@@ -111,6 +111,13 @@ test('after "I have undone it" an incomplete undo is seen', async () => {
 test('an Excel without 1.20: no promise of undo; without 1.14: nothing at all', async () => {
   const old = await run({ ticks: NAMES, excel: { api: 14 } });
   assert.deepEqual([old.result.outcome, old.result.canUndo], ['done', false]);
+  assert.deepEqual(old.brain.log.asked.filter((want) => want === 'check').length, 2, 'nothing brings it back: a comparison first');
+  const asIs = await run({ ticks: NAMES });
+  assert.equal(asIs.brain.log.asked.filter((want) => want === 'check').length, 1, 'undo brings it back');
+  for (const ticks of [['names'], ['rows'], ['names', 'rows', 'styles']]) {
+    const { result, at } = await run({ ticks, excel: { api: 14 }, core: { core: (_, want) => (want === 'check' ? { result: 'failed' } : null) } });
+    assert.deepEqual([result.outcome, result.error.code, at.log.changes], ['refused', 'notCompared', []]);
+  }
   const older = await run({ excel: { api: 13 } });
   assert.deepEqual([older.result.reason, older.at.log.calls, older.brain.log.reads], ['old', [], 0]);
 });

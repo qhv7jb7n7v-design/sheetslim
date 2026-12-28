@@ -612,7 +612,7 @@ const ON = {
   /** «Save a copy…» in the line of step 2 and «Save the earlier workbook…» of step 3. */
   copy(state) {
     const { name, kind } = state.screen;
-    const isOffered = name === 'choose' ? offersCopy(state) : name === 'result' && kind !== 'early' && state.result.hasCopy;
+    const isOffered = name === 'choose' ? offersCopy(state) : name === 'result' && state.result.hasCopy;
     if (state.job !== null || !isOffered) return state;
     return begin(state, { kind: 'copy' }, { said: { at: 'copy', key: 'panel.choose.copySaid', values: {}, bad: false } });
   },
