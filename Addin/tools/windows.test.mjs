@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { assertKit } from "./kit-check.mjs";
 import { MANIFESTS, render } from "./make-manifests.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -295,17 +296,20 @@ test("the kit for Windows: its files, its line ends, the same archive every time
   const made = make();
   assert.equal(made.status, 0, made.stderr);
   const kit = join(out, "SheetSlim-Windows");
-  const files = ["README.txt", "install-windows.ps1", "page/1.5.0/xlcore.wasm", "page/index.html", "page/manifest.xml", "serve-windows.ps1", "windows-common.ps1"];
+  const files = ["LICENSE", "NOTICE", "README.txt", "install-windows.ps1", "page/1.5.0/xlcore.wasm", "page/index.html", "page/manifest.xml", "serve-windows.ps1", "windows-common.ps1"];
   const listed = execFileSync("unzip", ["-Z1", kit + ".zip"], { encoding: "utf8" }).trimEnd().split("\n");
   assert.deepEqual(listed, files.map((name) => `SheetSlim-Windows/${name}`));
-  for (const name of [...scripts, "README.txt"]) {
+  for (const name of [...scripts, "LICENSE", "NOTICE", "README.txt"]) {
     const text = readFileSync(join(kit, name), "utf8");
     assert.match(text, /^\ufeff[^\ufeff]/);
     assert.doesNotMatch(text, /[^\r]\n/);
-    if (name !== "README.txt") assert.equal(text.replaceAll("\r\n", "\n"), source(name));
+    if (scripts.includes(name)) assert.equal(text.replaceAll("\r\n", "\n"), source(name));
   }
   assert.equal(readFileSync(join(kit, "page/index.html"), "utf8"), "page\n", "the page goes as it was built");
   assert.match(make().stderr, /already there/);
+
+  assertKit(kit);
+  assert.doesNotMatch(readFileSync(join(kit, "README.txt"), "utf8"), /bypass|Set-ExecutionPolicy|Unblock-File/i, "no way round a ban");
 
   // What the text tells to type and to click is there.
   const text = readFileSync(join(kit, "README.txt"), "utf8");
