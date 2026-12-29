@@ -17,7 +17,7 @@ export function assertKit(kit) {
   for (const words of [
     "Copyright 2016 Eric Biggers", "Copyright (C) The Libxml2 Contributors", "Gary Pennington and Daniel Veillard", "Copyright (C) 2003-2012 Daniel Veillard",
     "Mark Adler", "BoringSSL", "fiat-crypto", "The SwiftCrypto Project", "Runtime Library Exception to the Apache 2.0 License", "Brian Gladman",
-    "LLVM Exceptions to the Apache 2.0 License", "musl as a whole is licensed", "Copyright (c) 2015 Nuxi",
+    "LLVM Exceptions to the Apache 2.0 License", "musl as a whole is licensed", "Copyright (c) 2015-2017 Nuxi",
   ]) assert.ok(notice.includes(words), words);
 
   // Both languages say first what this is, and what to do so that nothing is lost.

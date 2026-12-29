@@ -35,7 +35,7 @@ Addin/tools/licenses:
   Copyright Apple Inc. and the Swift project authors
 - wasi-libc (https://github.com/WebAssembly/wasi-libc), Apache License 2.0 with LLVM Exceptions, with parts of musl
   (https://musl.libc.org), MIT License, Copyright (c) 2005-2020 Rich Felker, et al.; of cloudlibc, BSD 2-Clause License,
-  Copyright (c) 2015 Nuxi, https://nuxi.nl/; and of dlmalloc by Doug Lea, public domain
+  Copyright (c) 2015-2017 Nuxi (https://nuxi.nl/) and contributors; and of dlmalloc by Doug Lea, public domain (CC0)
 - libc++, libc++abi and compiler-rt of the LLVM Project (https://llvm.org), Apache License 2.0 with LLVM Exceptions
 
 Test data, not part of any release (Tests/Corpus/public/, details: docs/licensing.md and
