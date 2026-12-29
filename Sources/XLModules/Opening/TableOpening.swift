@@ -37,6 +37,7 @@ struct TableOpening: Sendable {
             found.failures += table.failures
             let ids = links.filter { $0.target == .part(part) }.map(\.id)
             found.tables += table.tables.map { HeadingCheck.Table(ids: Set(ids), headings: $0.headings) }
+            await giveStackBack()
         }
         return found
     }

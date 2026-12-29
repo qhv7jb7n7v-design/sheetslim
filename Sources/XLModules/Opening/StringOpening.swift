@@ -31,6 +31,7 @@ struct StringOpening: Sendable {
                 for table in try await TableOpening.load(for: sheet, of: package, context: context).tables {
                     if table.headings.row != nil { wanted.formUnion(table.headings.names.compactMap { $0 }) }
                 }
+                await giveStackBack()
             }
             do {
                 var found = try read(limits: context.limits, wanted: wanted) { try package.stream(part) }

@@ -9,13 +9,12 @@ func forEachPart<Item: Sendable, Output: Sendable>(
 ) async throws -> [Output] {
     try Task.checkCancellation()
     #if os(WASI)
-        // One thread. Every `await` that goes on at once is a deeper call there, in a group as in a loop: only a task
-        // that waits its turn anew gives the stack back.
+        // one thread
         var results: [Output] = []
         results.reserveCapacity(items.count)
         for item in items {
             results.append(try await body(item))
-            await Task.yield()
+            await giveStackBack()
             try Task.checkCancellation()
         }
         return results
@@ -42,5 +41,15 @@ func forEachPart<Item: Sendable, Output: Sendable>(
             try Task.checkCancellation()
             return results.compactMap { $0 }
         }
+    #endif
+}
+
+/// For the end of every turn of a loop with an `await`, if the workbook says how many turns there are.
+///
+/// In WebAssembly an `await` that goes on at once is a deeper call, in a group as in a loop, and the stack of a browser
+/// is small: only a task that waits its turn anew gives it back. Elsewhere this does nothing.
+func giveStackBack() async {
+    #if os(WASI)
+        await Task.yield()
     #endif
 }

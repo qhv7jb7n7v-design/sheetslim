@@ -8,10 +8,10 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { crc32, deflateRawSync } from 'node:zlib';
 import { MemFs } from '../src/worker/memfs.js';
 import { CoreClient } from '../src/pane/core-client.js';
 import { createWasi } from '../src/worker/wasi.js';
+import { workbook } from './made-workbook.mjs';
 import { spawner, workerSource } from './worker-harness.mjs';
 
 const modulePath = process.env.SHEETSLIM_WASM;
@@ -91,47 +91,6 @@ const skip = modulePath ? false : 'SHEETSLIM_WASM is not set';
 const STACK = 8 << 20;
 const NOTHING = { names: [], styles: [], rows: [] };
 
-function zip(parts) {
-  const [body, central] = [[], []];
-  let offset = 0;
-  for (const [name, text] of Object.entries(parts)) {
-    const [title, data] = [Buffer.from(name), Buffer.from(text)];
-    const packed = deflateRawSync(data);
-    const fields = Buffer.alloc(26);
-    [[20, 0, 2], [8, 4, 2], [crc32(data), 10, 4], [packed.length, 14, 4], [data.length, 18, 4], [title.length, 22, 2]]
-      .forEach(([value, at, size]) => fields.writeUIntLE(value, at, size));
-    const rest = Buffer.alloc(14);
-    rest.writeUInt32LE(offset, 10);
-    body.push(Buffer.from('PK\x03\x04'), fields, title, packed);
-    central.push(Buffer.from('PK\x01\x02\x14\x00'), fields, rest, title);
-    offset += 30 + title.length + packed.length;
-  }
-  const directory = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.write('PK\x05\x06', 'latin1');
-  [[central.length / 4, 8, 2], [central.length / 4, 10, 2], [directory.length, 12, 4], [offset, 16, 4]]
-    .forEach(([value, at, size]) => end.writeUIntLE(value, at, size));
-  return new Uint8Array(Buffer.concat([...body, directory, end]));
-}
-
-/** @param {{sheets?: number, rows?: number, styles?: string}} options every sheet has a broken name of its own */
-function workbook({ sheets = 1, rows = 1, styles = '' }) {
-  const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-  const links = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  const type = (kind) => `application/vnd.openxmlformats-officedocument.spreadsheetml.${kind}+xml`;
-  const each = (make) => Array.from({ length: sheets }, (_, index) => make(index + 1)).join('');
-  const lines = Array.from({ length: rows }, (_, row) => `<row r="${row + 1}"><c r="A${row + 1}"><v>${row}</v></c><c r="B${row + 1}"><f>A${row + 1}*2</f><v>${row * 2}</v></c></row>`).join('');
-  const parts = {
-    '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="${type('sheet.main')}"/><Override PartName="/xl/styles.xml" ContentType="${type('styles')}"/>${each((n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="${type('worksheet')}"/>`)}</Types>`,
-    '_rels/.rels': `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${links}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${main}" xmlns:r="${links}"><sheets>${each((n) => `<sheet name="S${n}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets><definedNames>${each((n) => `<definedName name="n" localSheetId="${n - 1}">#REF!</definedName>`)}</definedNames></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((n) => `<Relationship Id="rId${n}" Type="${links}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="s" Type="${links}/styles" Target="styles.xml"/></Relationships>`,
-    'xl/styles.xml': `<styleSheet xmlns="${main}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="1"><xf/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>${styles}</styleSheet>`,
-  };
-  for (let n = 1; n <= sheets; n += 1) parts[`xl/worksheets/sheet${n}.xml`] = `<worksheet xmlns="${main}"><sheetData>${lines}</sheetData></worksheet>`;
-  return zip(parts);
-}
-
 /** @param {number} [top] of the stack @param {bigint} [hurry] nanoseconds that pass with every look at the clock */
 async function ask(module, request, files, { top = STACK, hurry = 0n } = {}) {
   const fs = new MemFs();
@@ -187,8 +146,8 @@ function withStackTop(bytes, top) {
 test('a workbook of hundreds of sheets does not fill the stack', { skip, timeout: 300_000 }, async (t) => {
   const module = await WebAssembly.compile(readFileSync(modulePath));
   const taken = {};
-  for (const sheets of [600, 2_000]) {
-    const book = workbook({ sheets });
+  for (const [sheets, options] of [[600, {}], [2_000, {}], [1_000, { isFull: true, tables: 1_000 }]]) {
+    const book = workbook({ sheets, ...options });
     const panel = await ask(module, { want: 'panel', extension: 'xlsx' }, { book });
     const names = panel.report.treatments.flatMap(({ tasks }) => tasks.names);
     assert.equal(names.length, sheets);

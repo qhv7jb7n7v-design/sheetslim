@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { workbook } from './made-workbook.mjs';
 import { full } from './panel-reports.js';
 import { moduleBytes, workerSource } from './worker-harness.mjs';
 
@@ -30,6 +31,7 @@ const core = chromium && corePath ? readFileSync(corePath) : Buffer.from(moduleB
 const book = chromium && corePath ? readFileSync(new URL('../../Tests/Fixtures/heal/link-0.xlsx', import.meta.url))
   : Buffer.from(JSON.stringify(full('ru', { problems: [{ title: NAME, why: NAME, places: [{ text: NAME, sheet: NAME, address: 'A1' }], morePlaces: 0 }] })));
 
+const SHEETS = 1_000;
 const page = readFileSync(join(PANE, 'index.html'), 'utf8');
 const BLANK = '<!DOCTYPE html><meta charset="utf-8"><title>open</title><body><div id="pane"></div><div id="live"></div>';
 const FILES = {
@@ -37,6 +39,7 @@ const FILES = {
   '/shut.html': BLANK.replace('<title>', `${/<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(page)[0]}<title>`).replace('<body>', '<body><script src="/attempts.js"></script>'),
   '/open.html': BLANK.replace('<body>', '<body><script src="/attempts.js"></script>'),
   '/attempts.js': ATTEMPTS, '/worker.js': workerSource(), '/core.wasm': core, '/book': book,
+  ...(chromium && corePath ? { '/many-sheets': workbook({ sheets: SHEETS, isFull: true, tables: SHEETS }) } : {}),
 };
 
 const servers = [];
@@ -333,4 +336,17 @@ test('the same page without its policy does not touch the workbook', options, as
   await until('no');
   assert.deepEqual(await run('[reads, workers]'), [0, 0]);
   assert.ok(!requests.includes(`${origin}/core.wasm`));
+});
+
+test('a workbook of a thousand sheets: the stack of the browser is enough', { ...options, skip: options.skip || (corePath ? false : 'SHEETSLIM_WASM is not set') }, async () => {
+  await go('/shut.html');
+  const said = await run(`(async () => {
+    const { loadCore, CoreClient } = await import('/core-client.js');
+    const client = new CoreClient(await loadCore({ moduleURL: '/core.wasm', moduleSHA256: ${JSON.stringify(createHash('sha256').update(core).digest('hex'))}, workerURL: '/worker.js' }));
+    const book = await (await fetch('/many-sheets')).blob();
+    const panel = await client.examine({ book, extension: 'xlsx', language: 'en' });
+    const check = await client.compare({ before: book, book, language: 'en' });
+    return [panel.report.treatments.flatMap(({ tasks }) => tasks.names).length, panel.report.unchecked, check.report.result];
+  })()`);
+  assert.deepEqual(said, [SHEETS, [], 'asPlanned']);
 });
