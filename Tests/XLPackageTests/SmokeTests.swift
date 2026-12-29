@@ -1,6 +1,7 @@
 import Synchronization
 import Testing
-import XLPackage
+
+@testable import XLPackage
 
 @Suite struct PackageSmokeTests {
     @Test func systemLibrariesLink() {
@@ -15,19 +16,17 @@ import XLPackage
     }
 }
 
-/// A counter tells whoever listened when it was made, wherever it is used later; elsewhere nobody listens.
-@Test func readingBeatsOnlyForWhoListens() async {
+/// A counter tells its listener of every piece, and so does one made from it; without a listener nobody hears.
+@Test func aCounterTellsItsListener() {
     let beats = Beats()
-    let beat: @Sendable () -> Void = { beats.add() }
-    let silent = DecompressionBudget(limit: 10)
-    await ReadingPulse.$beat.withValue(beat) {
-        #expect(silent.consume(1))
-        let heard = await Task { DecompressionBudget(limit: 1) }.value
-        #expect(heard.consume(1))
-        #expect(!heard.consume(1))
-    }
-    #expect(ReadingPulse.beat == nil)
+    let heard = DecompressionBudget(limit: 1) { beats.add() }
+    #expect(DecompressionBudget(limit: 10).consume(1))
+    #expect(heard.consume(1))
+    #expect(!heard.consume(1))
     #expect(beats.count == 2)
+    #expect(heard.anew(limit: 5).consume(5))
+    #expect(beats.count == 3)
+    #expect(!heard.consume(1))
 }
 
 private final class Beats: Sendable {

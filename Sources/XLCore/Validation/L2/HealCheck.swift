@@ -488,8 +488,7 @@ private final class HealRun {
         func search(_ styles: [HealStyles.Style]) async -> L2StyleMentions.Answer? {
             let removal = L2StyleRemoval(gone: styles.flatMap(\.spellings))
             var mentions = L2StyleMentions(
-                book.package, contentTypes: book.graph.contentTypes, limits: book.limits,
-                onUse: { [ticker] in ticker.tick() })
+                book.package, contentTypes: book.graph.contentTypes, limits: book.limits)
             mentions.skips = Set(ofAddIns)
             do throws(L2Error) {
                 return try await mentions.search(for: removal)

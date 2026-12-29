@@ -738,12 +738,8 @@ struct L2StyleMentions: Sendable {
     /// `HealCheck` reads the data of add-ins itself.
     var skips: Set<PartName> = []
 
-    init(
-        _ package: ZipPackage, contentTypes: ContentTypes, limits: ReadLimits, onUse: (@Sendable () -> Void)? = nil
-    ) {
-        self.package = ZipPackage(
-            file: package.file, index: package.index, limits: limits,
-            budget: DecompressionBudget(limit: limits.maxTotalUncompressedBytes, onUse: onUse))
+    init(_ package: ZipPackage, contentTypes: ContentTypes, limits: ReadLimits) {
+        self.package = package.anotherReading(limits: limits)
         self.contentTypes = contentTypes
         self.limits = limits
     }

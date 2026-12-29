@@ -31,11 +31,16 @@ public struct AnalysisRunner: Sendable {
     private let analyzers: [any Analyzer]
     private let limits: ReadLimits
     private let log: any CoreLog
+    private let onRead: (@Sendable () -> Void)?
 
-    public init(analyzers: [any Analyzer], limits: ReadLimits, log: any CoreLog) {
+    /// - Parameter onRead: called with every piece read of a workbook, now and later through the result.
+    public init(
+        analyzers: [any Analyzer], limits: ReadLimits, log: any CoreLog, onRead: (@Sendable () -> Void)? = nil
+    ) {
         self.analyzers = analyzers
         self.limits = limits
         self.log = log
+        self.onRead = onRead
     }
 
     /// Throws only `CancellationError`; a failure of a module becomes `ModuleStatus.failed` and a finding.
@@ -52,7 +57,7 @@ public struct AnalysisRunner: Sendable {
         do throws(FileOpenError) {
             let opened = try ReadOnlyFile(url: file)
             handle = opened
-            gate = preflight(opened, fileExtension: named.pathExtension, limits: limits, log: log)
+            gate = preflight(opened, fileExtension: named.pathExtension, limits: limits, log: log, onRead: onRead)
         } catch {
             handle = nil
             gate = rejected(error, log: log)

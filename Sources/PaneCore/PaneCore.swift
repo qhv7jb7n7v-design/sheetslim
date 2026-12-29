@@ -67,12 +67,10 @@ import XLReport
     private static func panel(_ book: URL, _ ending: String?, _ language: ReportLanguage) async throws -> PanelReport {
         let counter = StepCounter()
         let beat: @Sendable () -> Void = { counter.beat(of: steps) }
-        return try await ReadingPulse.$beat.withValue(beat) {
-            let result = try await analyze(book, ending, more: 1, counter)
-            let report = try await PanelReport.make(result, file: book, language: language)
-            progress("plan", steps, steps)
-            return report
-        }
+        let result = try await analyze(book, ending, more: 1, counter, onRead: beat)
+        let report = try await PanelReport.make(result, file: book, language: language)
+        progress("plan", steps, steps)
+        return report
     }
 
     private static func check(
@@ -107,11 +105,12 @@ import XLReport
     private static let steps = analyzers.count + 2
 
     private static func analyze(
-        _ book: URL, _ ending: String?, more: Int, _ counter: StepCounter
+        _ book: URL, _ ending: String?, more: Int, _ counter: StepCounter,
+        onRead: (@Sendable () -> Void)? = nil
     ) async throws -> AnalysisResult {
         let ending = await self.ending(of: book, ending)
         let total = analyzers.count + 1 + more
-        return try await AnalysisRunner(analyzers: analyzers, limits: ReadLimits(), log: Quiet())
+        return try await AnalysisRunner(analyzers: analyzers, limits: ReadLimits(), log: Quiet(), onRead: onRead)
             .run(book, named: "book." + ending) { event in
                 switch event {
                 case .preflightFinished(let verdict):

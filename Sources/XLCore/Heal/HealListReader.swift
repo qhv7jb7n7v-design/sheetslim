@@ -16,9 +16,7 @@ extension HealList {
             let workbook = source.format.mainPart
         else { throw .unreadable(source.format.mainPart ?? .contentTypes) }
         // what else has been read says nothing about these passes
-        let package = ZipPackage(
-            file: opened.file, index: opened.index, limits: context.limits,
-            budget: DecompressionBudget(limit: context.limits.maxTotalUncompressedBytes))
+        let package = opened.anotherReading(limits: context.limits)
         let limits = context.limits
         let sheets = HealListSheets(context.sheets)
         let book = try HealListNames.scan(workbook, of: package, limits: limits)

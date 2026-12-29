@@ -13,6 +13,12 @@ public final class ZipPackage: ReadOnlyPackage {
         self.budget = budget
     }
 
+    /// The same file for one more reading of it, with a budget of its own. Whoever listens to this one hears it too.
+    package func anotherReading(limits: ReadLimits) -> ZipPackage {
+        ZipPackage(
+            file: file, index: index, limits: limits, budget: budget.anew(limit: limits.maxTotalUncompressedBytes))
+    }
+
     public func stream(_ part: PartName) throws(PartReadError) -> PartStream {
         try open(part, prefixLimit: nil)
     }

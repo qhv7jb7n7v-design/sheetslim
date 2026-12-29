@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import XLCore
@@ -215,6 +216,26 @@ private func objects(_ tasks: HealTasks) -> [String] {
             let report = try await PanelReport.make(healthy.result, healthy.source, blocked, language: .ru)
             #expect(report.health.kind == .refused && !report.unchecked.isEmpty && report.treatments.isEmpty)
         }
+    }
+
+    /// The pane ends a core that says nothing: the reading for the list is heard as well as the one of the analyzers.
+    @Test func whoListensHearsEveryReading() async throws {
+        let url = Fixtures.url("NAME-001/pos_groups_all.xlsx")
+        let heard = Mutex(0)
+        let result = try await AnalysisRunner(
+            analyzers: ModuleCatalog.release01, limits: ReadLimits(), log: QuietLog(),
+            onRead: { heard.withLock { $0 += 1 } }
+        ).run(url)
+        let analyzed = heard.withLock { $0 }
+        #expect(analyzed > 0)
+        let source = try #require(result.preflight)
+        let proposal = await OptimizationSession(
+            preflight: source, optimizers: ModuleCatalog.optimizers05, sourceURL: url
+        ).proposals()
+        let proposed = heard.withLock { $0 }
+        let lists = try await PanelLists(proposal, source)
+        #expect(!lists.all.tasks.names.isEmpty)
+        #expect(heard.withLock { $0 } > proposed)
     }
 
     @Test func cancelledIsNoReport() async throws {

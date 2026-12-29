@@ -33,11 +33,12 @@ func rejected(_ error: FileOpenError, log: any CoreLog) -> PreflightResult {
     return rejected(.rejected(.unsupported, reason: "io.\(reason)"), log: log)
 }
 
-/// The steps after the file is open; tests hand in a file with a failing disk.
+/// The steps after the file is open; tests hand in a file with a failing disk. `onRead`: see `AnalysisRunner`.
 func preflight(
-    _ handle: ReadOnlyFile, fileExtension: String, limits: ReadLimits, log: any CoreLog
+    _ handle: ReadOnlyFile, fileExtension: String, limits: ReadLimits, log: any CoreLog,
+    onRead: (@Sendable () -> Void)? = nil
 ) -> PreflightResult {
-    let budget = DecompressionBudget(limit: limits.maxTotalUncompressedBytes)
+    let budget = DecompressionBudget(limit: limits.maxTotalUncompressedBytes, onUse: onRead)
     let detection = FormatDetector.detect(
         file: handle, fileExtension: fileExtension, limits: limits, budget: budget)
     let format = detection.format
