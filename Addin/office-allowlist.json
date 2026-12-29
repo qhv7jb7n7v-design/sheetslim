@@ -1,7 +1,7 @@
 {
   "about": [
     "What the pane may ask of Excel and of the page: design 9.1, section 9; ADR-0016. Checked by Tools/check-addin.sh.",
-    "files: only these hold objects of Excel. `excel`: names of Office.js after a dot; `loads`: what `load` may ask for; `own`: fields of the pane itself; `changes`: the only calls that change the workbook or listen to it, word for word, and how many times each stands there; `sets`: the same words for a Set, a Map, an array of bytes or a text; `exact`: calls and links that take an address out, word for word; `writes`: fields that are written; `except`: what is forbidden elsewhere.",
+    "files: only these hold objects of Excel. `excel`: names of Office.js after a dot; `loads`: what `load` may ask for; `own`: fields of the pane itself; `changes`: the only calls that change the workbook or listen to it, word for word, and how many times each stands there; `sets`: the same words for a Set, a Map, an array of bytes or a text; `exact`: calls and links that take an address out, and what is written by a key or into a property, word for word; `writes`: fields that are written; `except`: what is forbidden elsewhere.",
     "A new name of Office.js here is a decision, not a formality: does it change the workbook, does it carry something out of it?"
   ],
   "language": [
@@ -17,6 +17,7 @@
   "exact": ["openBrowserWindow", "openPage"],
   "never": {
     "anywhere": [
+      "clipboard",
       "eval", "Function", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection", "SharedWorker",
       "importScripts", "fetch", "Worker", "DOMParser", "Reflect", "Proxy", "location", "navigation"
     ],
@@ -38,9 +39,8 @@
       ],
       "loads": ["isDirty", "name"],
       "own": ["ask", "closeMs", "excel", "keep", "limit", "mac", "office", "onChunk", "other", "parts", "silenceMs", "waitMs"],
-      "writes": ["data", "isDirty"],
       "sets": ["seen.add(print)"],
-      "except": ["[]="]
+      "exact": ["bytes[at]=value", "slice.data=null", "workbook.isDirty=true"]
     },
     "src/pane/navigate.js": {
       "excel": [
@@ -128,8 +128,8 @@
         "storage"
       ],
       "writes": ["check"],
-      "exact": ["openPage(Office,PAGE)", "open({Office,Excel:globalThis.Excel,document})"],
-      "except": ["[]="]
+      "exact": ["openPage(Office,PAGE)", "open({Office,Excel:globalThis.Excel,document})", "jobs[name]??=service"],
+      "except": ["defaultView"]
     },
     "src/pane/screens/services.js": {
       "excel": ["Excel", "Office", "context", "focus", "run", "sync", "workbook"],
@@ -139,7 +139,8 @@
         "getHours", "getItem", "getMinutes", "hasChanged", "kind", "language", "listen", "name", "offer", "offered", "quietMs",
         "read", "removeItem", "report", "result", "send", "setBook", "setItem", "silenceMs", "stage", "storage", "tasks",
         "template", "total", "value", "window"
-      ]
+      ],
+      "except": ["window"]
     },
     "src/pane/lockdown.js": {
       "addresses": ["https://sheetslim.invalid/"],
@@ -154,18 +155,25 @@
     },
     "src/pane/core-client.js": {
       "writes": ["timer"],
-      "except": ["[]=", "fetch", "Worker"]
+      "exact": ["read[file]=sourceinstanceofBlob?awaitgiveBlob(source,give,signal):awaitsource(give,signal)"],
+      "except": ["fetch", "Worker"]
     },
     "src/pane/state.js": {
       "writes": ["count", "doubt", "extension", "lines", "opening", "over", "together", "warnings"],
-      "except": ["[]="]
+      "exact": [
+        "report.totals[item.kind]=total", "report.lines[id]??={count:0,tasks:noTasks()}", "ticks[id]=false"
+      ]
     },
     "src/pane/screens/health.js": {
       "addresses": ["https://", "https://github.com/qhv7jb7n7v-design/sheetslim/releases"],
+      "sets": ["answers.set(item.id,answer)"],
       "except": ["open"]
     },
+    "src/pane/strings.js": {
+      "sets": ["used.add(name)"]
+    },
     "src/worker/main.js": {
-      "except": [".call", "self[]"]
+      "except": [".call", "self", "self[]"]
     },
     "src/worker/memfs.js": {
       "writes": ["length"],

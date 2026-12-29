@@ -122,6 +122,10 @@ case "$page" in
   https://localhost/* | https://localhost:[0-9]*) ;;
   *) fail "описание ведёт не на этот компьютер / the manifest leads to another computer: $page" ;;
 esac
+# An address may also be spelled by numbers of its letters or stand in the head of the document: nobody writes ours so.
+if grep -Eq '&#|<!(DOCTYPE|ENTITY)' "$source_file"; then
+  fail "описание записано необычно, поставить нельзя / unusual writing in the manifest: $source_file"
+fi
 foreign="$(grep -Eio 'https?://[^"<> '"'"']*' "$source_file" |
   grep -Ev '^(https://localhost(:[0-9]+)?/.*|http://schemas\.microsoft\.com/.*|http://www\.w3\.org/.*|https://github\.com/qhv7jb7n7v-design/sheetslim)$' |
   head -n 1 || true)"

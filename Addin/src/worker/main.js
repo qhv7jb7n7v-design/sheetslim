@@ -10,6 +10,8 @@ const NETWORK = [
 ];
 const MAX_EVENTS = 10_000;
 const MAX_LINE = 1_000;
+const HALF_BYTES = 512 << 20; // of what the module may have: `--max-memory` of Tools/build-wasm.sh
+const SOME_PAGES = (16 << 20) / 65_536;
 
 /**
  * Takes away what could carry the workbook out of the pane, from the global object and all it inherits from. The policy
@@ -66,11 +68,27 @@ function start({ module, request, inputs, answerLimit }) {
   work = { fs, files: new Map(inputs.map((name) => [name, fs.addInput(name)])), module, answerLimit };
 }
 
+/**
+ * The core that gets no memory falls like the core with any other fault: `RuntimeError: unreachable`, and how much it
+ * asked for last nobody can see. A list that grows asks for twice its size, so it is refused long before the limit: a
+ * real fall came at 780 MB. An ordinary workbook takes less than 100 MB. So more than a half taken counts as "no memory",
+ * and so does a system that gives not even a little more. The Worker is over either way.
+ */
+function hasRoom({ exports: { memory } }) {
+  if (memory.buffer.byteLength > HALF_BYTES) return false;
+  try { memory.grow(SOME_PAGES); } catch { return false; }
+  return true;
+}
+
 async function run() {
   const { fs, module, answerLimit } = work;
   const wasi = createWasi({ fs, args: ['xlcore'], stdout: progressLines() });
   const instance = await WebAssembly.instantiate(module, wasi.imports);
-  const code = wasi.start(instance);
+  let code;
+  try { code = wasi.start(instance); } catch (error) {
+    if (error instanceof WebAssembly.RuntimeError && !hasRoom(instance)) return fail({ name: 'OutOfMemory' });
+    throw error;
+  }
   const chunks = code === 0 ? fs.outputChunks('response.json') ?? [] : [];
   const size = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const parts = size > answerLimit ? [] : chunks.map((chunk) => chunk.slice());

@@ -12,10 +12,16 @@ const BEFORE_VALUE = new Set('return typeof case in of do else void delete throw
 const PUNCTUATION = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.',
   '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '**', '<<', '>>'];
 const ASSIGNS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '&&=', '||=', '??=', '&=', '|=', '^=', '<<=', '>>=', '>>>=', '++', '--']);
+const DECLARES = new Set(['const', 'let', 'var']);
 /** Read before the names: a call through any of these is a call of a name nobody sees. */
 const ROUNDABOUT = new Set(['call', 'apply', 'bind']);
 /** The window under its names: what is taken from it by a key, or handed on whole, is taken unseen. */
-const WINDOWS = new Set(['globalThis', 'window', 'self', 'defaultView']);
+const WINDOWS = new Set(['globalThis', 'window', 'self', 'defaultView', 'document']);
+const HANDED_ON = new Set(['globalThis', 'window', 'self', 'defaultView']);
+/** Other windows, as names of their own. */
+const OTHERS = new Set(['top', 'parent', 'frames', 'opener']);
+/** Ends of a line for JavaScript that an editor or a review may not show as such. */
+const HIDDEN_END = /\r(?!\n)|[\u2028\u2029]/;
 /** Elements and attributes that load something or lead somewhere. */
 const LEADING = /^(?:iframe|frame|frameset|object|embed|portal|meta|base|form|script|link)$/i;
 const HARMLESS = /^(?:aria-[a-z]+|class|data-theme|lang|value)$/;
@@ -76,7 +82,7 @@ export function tokens(source) {
       const number = /^(?:0[xb][0-9a-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)n?/i.exec(source.slice(at, at + 80));
       if (number) { add('number', number[0]); move(at + number[0].length); continue; }
       const last = found.at(-1);
-      if (sign === '/' && (last === undefined || (last.kind === 'sign' && ![')', ']'].includes(last.text)) || (last.kind === 'name' && BEFORE_VALUE.has(last.text)))) {
+      if (sign === '/' && (last === undefined || (last.kind === 'sign' && (![')', ']'].includes(last.text) || isCondition(found))) || (last.kind === 'name' && BEFORE_VALUE.has(last.text)))) {
         let stop = at + 1;
         for (let isSet = false; source[stop] !== '/' || isSet; stop += 1) {
           if (stop >= source.length || source[stop] === '\n') fail('a pattern without an end');
@@ -101,6 +107,11 @@ export function tokens(source) {
   return found;
 }
 
+/** Does the bracket that ends at the last token hold the condition of an `if`? After it a slash begins a pattern. */
+function isCondition(list) {
+  return list.at(-1).text === ')' && ['if', 'while', 'for', 'with'].includes(list[opening(list, list.length - 1) - 1]?.text);
+}
+
 /** The texts of the tokens from `at` to the bracket that closes the one at `at`. */
 function bracket(list, at) {
   const words = [];
@@ -119,10 +130,12 @@ const ADDRESS = /^\s*(?:[a-z][a-z0-9+.-]*:)?\/\/|^\s*(?:data|javascript|file|blo
 export function checkCode(file, source, rules) {
   const wrong = [];
   let list;
+  if (HIDDEN_END.test(source)) return [`${file}: an end of a line that is not one for everybody`];
   try { list = tokens(source); } catch (error) { return [`${file}: cannot be read: ${error.message}`]; }
   const say = (token, what) => wrong.push(`${file}:${token.line}: ${what}`);
   const own = rules.files[file] ?? {};
   const isExcel = own.excel !== undefined;
+  const isPane = file.startsWith('src/pane/'); // the Worker has nothing of Excel, whatever it is handed
   const names = new Set(isExcel ? [...rules.language, ...own.excel, ...own.own] : []);
   const loads = new Set(own.loads ?? []);
   const writes = new Set([...rules.writes, ...(own.writes ?? [])]);
@@ -158,30 +171,38 @@ export function checkCode(file, source, rules) {
       }
       if (word === 'open' && isMember && !except.has('.open')) say(token, '.open: a window with an address of its own');
       if (WINDOWS.has(word) && ['[', '?.['].includes(`${next?.text}${next?.text === '?.' ? after?.text : ''}`) && !except.has(`${word}[]`)) say(token, `${word}[…]: something of the window is taken by a key`);
-      if (word === 'globalThis' && !['.', '?.', '['].includes(next?.text) && !except.has(word)) say(token, 'globalThis is handed on whole');
+      if (HANDED_ON.has(word) && !['.', '?.', '['].includes(next?.text) && !except.has(word)) say(token, `${word} is handed on whole`);
+      if (OTHERS.has(word) && !isMember && ['.', '?.', '['].includes(next?.text) && !except.has(word)) say(token, `${word}: another window`);
+      if (word === 'for') {
+        // `for (range.values of …)` writes at every turn
+        const start = next?.text === 'await' ? i + 3 : i + 2;
+        const first = list[start];
+        if (first?.kind === 'name' && !DECLARES.has(first.text) && ['.', '?.', '['].includes(list[start + 1]?.text) && list.slice(start, closing(list, start - 1)).some(({ kind, text }) => kind === 'name' && ['of', 'in'].includes(text))) say(token, 'for: a property is written at every turn');
+      }
       if (rules.exact.includes(word)) {
         const call = next?.text === '(' ? `${chain(list, i)}${bracket(list, i + 1)}` : null;
         if (call === null ? !['{', ','].includes(before?.text) || ![',', '}'].includes(next?.text) : !exact.has(call)) say(token, `${call ?? word}: an address goes out only in the calls of the list`);
       }
+      if (word === 'href' && !isMember && ['{', ','].includes(before?.text) && ['}', ','].includes(next?.text)) say(token, '{ href }: only the addresses of the list');
       if (word === 'href' && (ASSIGNS.has(next?.text) || next?.text === ':')) {
         const value = list.slice(i + 2, list.findIndex((one, at) => at > i && one.kind === 'sign' && [';', ',', '}'].includes(one.text))).map(({ text }) => text).join('');
         if (next.text !== '=' || !exact.has(`href=${value}`)) say(token, `href ${next.text} ${value}: only the addresses of the list`);
       }
       if (['createElement', 'el'].includes(word) && next?.text === '(' && before?.text !== 'function') {
-        if (after?.kind === 'text' ? LEADING.test(after.text) || list[i + 3]?.text === '+' : word === 'createElement' && !except.has(word)) say(token, `${word}: an element that may lead elsewhere`);
+        if (after?.kind === 'text' ? LEADING.test(after.text) || ![')', ','].includes(list[i + 3]?.text) : word === 'createElement' && !except.has(word)) say(token, `${word}: an element that may lead elsewhere`);
       }
       if (word === 'setAttribute' && !except.has(word) && !(after?.kind === 'text' && HARMLESS.test(after.text) && list[i + 3]?.text === ',')) say(token, 'setAttribute: not one of the harmless attributes');
       if (isMember && !word.startsWith('#')) {
         if (ROUNDABOUT.has(word) && !except.has(`.${word}`)) say(token, `.${word}: a call that hides what is called`);
         if (isExcel && !names.has(word) && !changing.has(word)) say(token, `.${word} is not on the list`);
-        if (ASSIGNS.has(next?.text) && list[i - 2]?.text !== 'this' && word !== 'href' && !writes.has(word)) say(token, `.${word} ${next.text}: a property is written`);
+        if (ASSIGNS.has(next?.text) && list[i - 2]?.text !== 'this' && word !== 'href' && !writes.has(word) && !exact.has(written(list, i))) say(token, `.${word} ${next.text}: a property is written`);
         if (['++', '--'].includes(list[startOf(list, i) - 1]?.text) && list[i - 2]?.text !== 'this' && !writes.has(word)) say(token, `.${word}: a property is written`);
         if (word === 'assign' && isExcel && (next?.text !== '(' || !['this', '{', 'new'].includes(after?.text))) say(token, 'Object.assign writes the properties of something that may be of Excel');
         if (word === 'load' && isExcel && next?.text === '(') {
           if (after?.kind !== 'text' || list[i + 3]?.text !== ')') say(token, 'load: the names must stand in one plain text');
           else for (const path of after.text.split(',')) if (!loads.has(path.trim())) say(token, `load of ${path.trim()} is not on the list`);
         }
-        if (isExcel && changing.has(word)) {
+        if (isPane && changing.has(word)) {
           const call = `${chain(list, i)}${next?.text === '(' ? bracket(list, i + 1) : ''}`;
           const known = changes.get(call);
           if (known) known.seen += 1;
@@ -190,15 +211,13 @@ export function checkCode(file, source, rules) {
       }
       return;
     }
-    if (token.text === ']' && ASSIGNS.has(next?.text) && !except.has('[]=')) {
+    if (token.text === ']' && ASSIGNS.has(next?.text) && !except.has('[]=') && !exact.has(written(list, i))) {
       // `const [a, b] = …` takes apart, it does not write
-      const open = opening(list, i);
-      if (!['const', 'let', 'var', ',', '('].includes(list[open - 1]?.text)) say(token, 'a property is written by a key');
+      if (!['const', 'let', 'var', ',', '('].includes(list[opening(list, i) - 1]?.text)) say(token, 'a property is written by a key');
     }
-    if (isExcel && token.text === '}' && next?.text === '=') {
-      // `({ a: range.values } = other)` writes too
-      const part = list.slice(opening(list, i), i);
-      if (part.some((one, at) => one.text === '.' && part[startOf(part, at + 1) - 1]?.text === ':')) say(token, 'a property is written by taking apart');
+    // `({ a: range.values } = other)`, `([range.values] = other)`, `for ([range.values] of others)` write too
+    if (token.kind === 'sign' && [']', '}'].includes(token.text) && ['=', 'of', 'in'].includes(next?.text) && isPattern(list, opening(list, i)) && writesApart(list, opening(list, i))) {
+      say(token, 'a property is written by taking apart');
     }
     if (isExcel && token.text === ']' && ['(', '?.'].includes(next?.text) && !except.has('[]()')) say(token, 'a call by a key');
     if (isExcel && token.kind === 'sign' && token.text === '{' && isTakingApart(list, i)) {
@@ -221,6 +240,42 @@ function startOf(list, i) {
   return from;
 }
 const chain = (list, i) => list.slice(startOf(list, i), i + 1).map(({ text }) => text).join('');
+
+/** `bytes[at]=value`, `book.isDirty=true`: what is written, where and with what, up to the end of the statement. */
+function written(list, i) {
+  const from = list[i].text === ']' ? opening(list, i) - 1 : i;
+  let to = i + 1;
+  for (let depth = 0; to < list.length; to += 1) {
+    if (list[to].kind !== 'sign') continue;
+    if (depth === 0 && (list[to].text === ';' || ')]}'.includes(list[to].text))) break;
+    if ('([{'.includes(list[to].text)) depth += 1;
+    if (')]}'.includes(list[to].text)) depth -= 1;
+  }
+  return list.slice(startOf(list, from), to).map(({ kind, text }) => (kind === 'text' ? `'${text}'` : text)).join('');
+}
+
+/** `a[b] = …` names one property by a key: that is no pattern. */
+function isPattern(list, i) {
+  const before = list[i - 1];
+  return list[i].text === '{' || !(before?.kind === 'name' ? !DECLARES.has(before.text) && !BEFORE_VALUE.has(before.text) : [')', ']', '?.'].includes(before?.text));
+}
+
+/** Does the pattern that begins at `i` put anything into a property? `[a.b]`, `{ c: a.b }`, `[...a[0]]`; a default is only read. */
+function writesApart(list, i) {
+  const end = closing(list, i);
+  for (let at = i + 1; at < end; at += 1) {
+    const sign = list[at - 1];
+    if (list[at].text === '=' && list[at].kind === 'sign') { // over the default
+      while (at < end && list[at].text !== ',') at = '([{'.includes(list[at].text) && list[at].kind === 'sign' ? closing(list, at) + 1 : at + 1;
+      continue;
+    }
+    if (sign.kind !== 'sign' || !['[', ',', ':', '...'].includes(sign.text)) continue;
+    const isOwn = list[at].text === 'this' && list[at + 2]?.text.startsWith('#') && !['.', '?.', '['].includes(list[at + 3]?.text);
+    if (list[at].kind === 'name' && !isOwn && ['.', '?.', '['].includes(list[at + 1]?.text)) return true;
+    if (list[at].kind === 'sign' && '[{'.includes(list[at].text) && [',', ':', '...', '['].includes(sign.text) && writesApart(list, at)) return true;
+  }
+  return false;
+}
 
 function closing(list, i) {
   for (let depth = 0, at = i; at < list.length; at += 1) {
@@ -274,6 +329,8 @@ function opening(list, i) {
 /** The page: its policy word for word, scripts and styles only from files, nothing inline. */
 export function checkPage(file, source, rules) {
   const wrong = [];
+  // Where a comment ends, a browser and a pattern may disagree about these.
+  if (/<!--(?:-?>|(?:(?!-->)[\s\S])*(?:--!>|<!--))/.test(source)) wrong.push(`${file}: a comment that ends in an unusual way`);
   const text = source.replace(/<!--[\s\S]*?-->/g, '');
   const policy = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i.exec(text)?.[1];
   if (policy !== rules.policy) wrong.push(`${file}: the policy is not the one of the list`);
@@ -291,7 +348,7 @@ export function checkPage(file, source, rules) {
 }
 
 export function checkStyle(file, source) {
-  return /@import|url\s*\(/i.test(source.replace(/\/\*[\s\S]*?\*\//g, '')) ? [`${file}: a style that loads something`] : [];
+  return /@import|(?:url|src|image|image-set)\s*\(|\/\/|\\/i.test(source.replace(/\/\*[\s\S]*?\*\//g, '')) ? [`${file}: a style that loads something`] : [];
 }
 
 export function checkFolder(folder) {
