@@ -10,12 +10,14 @@
 До версии 0.5 программа называлась Excel Optimizer. Excel – товарный знак Microsoft; SheetSlim не связан с Microsoft и
 не одобрен ею.
 
-## Что умеет версия 1.4 «Пакет»
+## Что умеет версия 1.5 «Здоровье книги»
 
 Приложение ведёт по шагам: книга, что нашли, разрешения, копия. Все операции и отчёты по отдельности — в расширенном
 виде.
 
-**Новое в 1.4.** Можно дать сразу несколько книг или папку: программа посмотрит все, один раз задаст вопросы и сложит копии в
+**Новое в 1.5.** Панель внутри Excel, для Mac и Windows: см. [Панель для Excel](#панель-для-excel).
+
+**С версии 1.4.** Можно дать сразу несколько книг или папку: программа посмотрит все, один раз задаст вопросы и сложит копии в
 новую папку. Перетащите их в окно и посмотрите, что найдётся. Подробно — в
 [справке](docs/help/ru.md#несколько-книг-сразу).
 
@@ -71,13 +73,27 @@
 командная строка `xlopt`; ещё она чинит книги (`xlopt repair`), адаптирует
 книги из Google Таблиц (`xlopt adapt`) и сравнивает две книги (`xlopt validate`).
 
-| Формат | Что доступно в 1.4 |
+| Формат | Что доступно в приложении 1.5 |
 | --- | --- |
 | .xlsx, .xlsm, .xltx, .xltm | полный анализ, в том числе Strict Open XML; оптимизация; починка и адаптация, кроме Strict |
 | .xlsb | анализ на уровне пакета: части, вес, листы, картинки; содержимое листов глубже структуры не разбирается; оптимизация упаковки. Диапазоны, правила, имена, связи, стили и формулы не проверяются и не меняются, `xlopt validate` такие книги не сравнивает. Починки и адаптации нет |
 | .xlam | только анализ |
 | .xls (Excel 97–2003) | отказ с советом сохранить как .xlsx |
 | зашифрованные и защищённые паролем | отказ с советом снять пароль в Excel |
+
+## Панель для Excel
+
+Панель открывается в самом Excel, на Mac и на Windows. Она проверяет открытую книгу и убирает отмеченное вами: имена и стили
+ячеек, которыми книга не пользуется, и формат пустых строк ниже данных. Потом сверяет книгу с тем, что было.
+
+**В отличие от приложения, панель меняет открытую книгу, а сохраняете её вы.** Сначала сохраните копию: удалённые стили
+вернуть нельзя, а в Excel 2021 для Windows Ctrl+Z не отменит ничего из сделанного панелью. Файл панель не сжимает.
+
+Панель берёт книги .xlsx и .xlsm до 60 МБ на Mac и до 25 МБ на Windows. Книга остаётся на вашем компьютере, но интернет
+нужен: Excel загружает для надстройки библиотеку Microsoft.
+
+В приложение панель не входит и пока ставится вручную: [как поставить, обновить и удалить](Addin/README.md). Как ей
+пользоваться и что проверено — в [справке](docs/help/ru.md#панель-в-excel).
 
 ## Системные требования
 
@@ -388,6 +404,8 @@ Excel перенумеровывает стили и общие строки. К
 ## Приватность
 
 - Файлы не покидают Mac: у приложения нет доступа к сети, телеметрии и журналов нет.
+- Панель для Excel тоже не отправляет книгу, но Excel загружает для неё библиотеку с сервера Microsoft. В сохранённую книгу
+  Excel сам добавляет отметку о панели, ваших данных в ней нет.
 - Исходный файл открывается только для чтения. Приложение не может сохранить отчёт поверх анализируемой книги.
 - **Сохранённый отчёт (Markdown или JSON) содержит имя файла, имена листов, таблиц и сводных таблиц, кодовые имена VBA,
   до 200 неиспользуемых имён, до пяти имён стилей, адреса ячеек с проблемами и SHA-256 книги.** Путь к файлу и значения
@@ -597,12 +615,14 @@ workbooks from Google Sheets. The source file is only read and never modified, a
 Up to version 0.5 the app was called Excel Optimizer. Excel is a trademark of Microsoft; SheetSlim is not affiliated with
 or endorsed by Microsoft.
 
-### What version 1.4 "Batch" does
+### What version 1.5 "Workbook Health" does
 
 The app leads you through steps: workbook, findings, permissions, copy. All the operations and reports one by one are in the
 advanced view.
 
-**New in 1.4.** You can give several workbooks or a folder at once: the app looks at all of them, asks its questions once
+**New in 1.5.** A panel inside Excel, for Mac and Windows: see [The panel for Excel](#the-panel-for-excel).
+
+**Since version 1.4.** You can give several workbooks or a folder at once: the app looks at all of them, asks its questions once
 and puts the copies into a new folder. Drop them on the window and see what it finds. Details are in the
 [help](docs/help/en.md#several-workbooks-at-once).
 
@@ -659,13 +679,30 @@ The analysis report and the optimization report can be saved as Markdown (in the
 command line does the same; it also repairs workbooks (`xlopt repair`), adapts workbooks from Google
 Sheets (`xlopt adapt`) and compares two workbooks (`xlopt validate`).
 
-| Format | In 1.4 |
+| Format | In the app, 1.5 |
 | --- | --- |
 | .xlsx, .xlsm, .xltx, .xltm | full analysis, Strict Open XML included; optimization; repair and adaptation, except Strict |
 | .xlsb | package-level analysis: parts, weight, sheets, images; sheet content is not read beyond its structure; packaging optimization. Ranges, rules, names, links, styles and formulas are neither checked nor changed, and `xlopt validate` does not compare such workbooks. No repair or adaptation |
 | .xlam | analysis only |
 | .xls (Excel 97–2003) | rejected, with advice to save as .xlsx |
 | encrypted and password-protected | rejected, with advice to remove the password in Excel |
+
+### The panel for Excel
+
+The panel opens in Excel itself, on Mac and on Windows. It checks the open workbook and removes what you ticked: names and
+cell styles that the workbook does not use, and the format of empty rows below the data. Then it compares the workbook with
+what there was.
+
+**Unlike the app, the panel changes the open workbook, and you save it.** Save a copy first: removed styles cannot be
+brought back, and in Excel 2021 for Windows Ctrl+Z undoes nothing of what the panel did. The panel does not compress the
+file.
+
+The panel takes .xlsx and .xlsm workbooks of up to 60 MB on a Mac and up to 25 MB on Windows. The workbook stays on your
+computer, but the internet is needed: Excel loads a Microsoft library for the add-in.
+
+The panel is not part of the app and for now is installed by hand:
+[how to install, update and remove it](Addin/README.md#sheetslim-in-excel-installing-it-for-testing). How to use it and what
+has been checked is in the [help](docs/help/en.md#the-panel-in-excel).
 
 ### Requirements
 
@@ -977,6 +1014,8 @@ repair` or `xlopt adapt` says what was changed, and the full list is in the `--l
 ### Privacy
 
 - Files never leave your Mac: the app has no network access, no telemetry and no logs.
+- The panel for Excel does not send the workbook either, but Excel loads a library for it from a Microsoft server. Excel
+  itself adds a mark of the panel to the saved workbook; it holds none of your data.
 - The source file is opened read-only. The app cannot save a report over the workbook it analyzes.
 - **A saved report (Markdown or JSON) contains the file name, the names of sheets, tables and PivotTables, VBA code
   names, up to 200 unused defined names, up to five style names, the addresses of cells with problems and the SHA-256 of

@@ -5,6 +5,36 @@
 
 All notable changes by version. Full release notes (RU/EN) are in [docs/release-notes/](docs/release-notes/).
 
+## [1.5.0]
+
+«Здоровье книги»: SheetSlim есть и внутри Excel, на Mac и на Windows. Панель проверяет открытую книгу и убирает из неё
+отмеченное вами; сохраняете книгу вы. / “Workbook Health”: SheetSlim also works inside Excel, on Mac and on Windows. The
+panel checks the open workbook and removes from it what you ticked; you save the workbook.
+
+### Панель в Excel / The panel in Excel
+
+- Убирает имена и стили ячеек, которыми книга не пользуется, и формат пустых строк ниже данных. Заранее ничего не
+  отмечено. / It removes names and cell styles that the workbook does not use, and the format of empty rows below the data.
+  Nothing is ticked in advance.
+- Остальное, например ошибки в формулах и связи с другими книгами, только показывает; «Показать в книге» ведёт к нужной
+  ячейке. / The rest, such as errors in formulas and links to other workbooks, is only shown; “Show in Workbook” takes you
+  to the cell.
+- После лечения сверяет значения, формулы и вид листов с тем, что было. / After the clean-up it compares the values, the
+  formulas and the look of the sheets with what there was.
+- Перед лечением предлагает сохранить копию. Удалённые стили вернуть нельзя, а в Excel 2021 для Windows Ctrl+Z не отменяет
+  ничего из сделанного панелью. / Before the clean-up it offers to save a copy. Removed styles cannot be brought back, and
+  in Excel 2021 for Windows Ctrl+Z undoes nothing of what the panel did.
+- Берёт книги .xlsx и .xlsm: до 60 МБ на Mac, до 25 МБ на Windows. / It takes .xlsx and .xlsm workbooks: up to 60 MB on a
+  Mac, up to 25 MB on Windows.
+- Книгу никуда не отправляет. Ставится пока вручную. / It does not send the workbook anywhere. For now it is installed by
+  hand.
+
+### Приложение и xlopt / The app and xlopt
+
+- Исправлено: если закрыть программу или прервать `xlopt` во время починки, изредка оставался временный файл. Так было в
+  1.2.0–1.4.0. / Fixed: if you closed the app or interrupted `xlopt` during a repair, a temporary file was left behind once
+  in a while. This was so in 1.2.0–1.4.0.
+
 ## [1.4.0]
 
 «Пакет»: много книг сразу. Один ответ на все книги, копии – в новой папке. / “Batch”: many workbooks at once. One answer
