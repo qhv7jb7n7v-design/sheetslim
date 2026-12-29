@@ -11,7 +11,7 @@ const PIECE_BYTES = 4 << 20;
  * Why there is no answer. `code`:
  * - `load`: the module did not come, is not the one of this version, or the Worker did not start;
  * - `crashed`: the module stopped half way;
- * - `outOfMemory`: there was no memory for it;
+ * - `outOfMemory`: there was no memory for it, or it fell with more than a half of what it may have;
  * - `silent`: it said nothing in time or took too long;
  * - `badAnswer`: what it said is not an answer of the core;
  * - `stopped`: the signal was aborted.
@@ -149,7 +149,7 @@ class Session {
       return this.#onProgress(step);
     }
     if (data?.type === 'failed') {
-      const isMemory = data.name === 'RangeError';
+      const isMemory = ['RangeError', 'OutOfMemory'].includes(data.name); // the second: `hasRoom` of the Worker
       return this.end(new CoreError(isMemory ? 'outOfMemory' : 'crashed', `the core failed: ${String(data.name).slice(0, 40)}`));
     }
     if (!this.#waiter || data?.type !== this.#waiter.type) return this.end(new CoreError('badAnswer', 'a message out of turn'));

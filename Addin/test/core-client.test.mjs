@@ -137,6 +137,16 @@ test('a module that falls, ends with an error, or says nothing', async () => {
 test('no memory for the module', async () => {
   const at = client(answersBook, { source: workerSource("const WebAssembly = { instantiate() { throw new RangeError('Out of memory'); } };") });
   await fails(at, examine(at, blob(PANEL)), 'outOfMemory');
+  // the core that gets no memory falls as with any other fault: what it has taken tells one from the other
+  const pages = (megabytes) => (megabytes << 20) / 65_536;
+  for (const [taken, code] of [[100, 'crashed'], [500, 'crashed'], [780, 'outOfMemory'], [1_023, 'outOfMemory']]) {
+    const full = client(moduleOf(['grow', pages(taken)], ['trap']));
+    await fails(full, examine(full, blob(PANEL)), code);
+  }
+  const refused = client(moduleOf(['trap']), { source: workerSource("WebAssembly.Memory.prototype.grow = () => { throw new RangeError('no'); };") });
+  await fails(refused, examine(refused, blob(PANEL)), 'outOfMemory');
+  const ended = client(moduleOf(['grow', pages(1_000)], ['exit', 3]));
+  await fails(ended, examine(ended, blob(PANEL)), 'crashed');
 });
 
 test('a Worker that does not start, falls, or cannot be made', async () => {

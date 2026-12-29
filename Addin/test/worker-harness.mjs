@@ -93,6 +93,7 @@ const STEPS = {
   ],
   exit: (code) => [...num(code), ...call(EXIT)],
   trap: () => [0x00],
+  grow: (pages) => [...num(pages), 0x40, 0, DROP],
   hang: () => [0x03, 0x40, 0x0c, 0, 0x0b],
   /** Says the first line of the file "before" for ever. */
   chatter: (length) => [
@@ -116,7 +117,7 @@ export function moduleBytes(...steps) {
     ])),
     ...section(2, vector([imported('path_open', 0), imported('fd_read', 1), imported('fd_write', 1), imported('proc_exit', 2)])),
     ...section(3, vector([[3]])),
-    ...section(5, vector([[0, 2]])),
+    ...section(5, vector([[1, 2, ...unsigned((1 << 30) / 65_536)]])),
     ...section(7, vector([[...name('memory'), 2, 0], [...name('_start'), 0, 4]])),
     ...section(10, vector([[...unsigned(body.length), ...body]])),
     ...section(11, vector(Object.entries(NAMES).map(([file, at]) => [0, ...num(at), 0x0b, ...name(file)]))),
