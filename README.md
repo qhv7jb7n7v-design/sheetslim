@@ -92,8 +92,9 @@
 Панель берёт книги .xlsx и .xlsm до 60 МБ на Mac и до 25 МБ на Windows. Книга остаётся на вашем компьютере, но интернет
 нужен: Excel загружает для надстройки библиотеку Microsoft.
 
-В приложение панель не входит и пока ставится вручную: [как поставить, обновить и удалить](Addin/README.md). Как ей
-пользоваться и что проверено — в [справке](docs/help/ru.md#панель-в-excel).
+Панель пробная, в приложение не входит и ставится вручную из отдельного архива: для Mac нужен Node, для Windows хватает
+PowerShell. [Как поставить, обновить и удалить](Addin/README.md). Как ей пользоваться и что проверено — в
+[справке](docs/help/ru.md#панель-в-excel).
 
 ## Системные требования
 
@@ -109,7 +110,11 @@
 | --- | --- |
 | `SheetSlim-<версия>-macos-arm64.zip` | приложение `SheetSlim.app` |
 | `xlopt-<версия>-macos-arm64.zip` | командная строка `xlopt`, `LICENSE`, `NOTICE` |
-| `SHA256SUMS` | контрольные суммы двух архивов |
+| `SheetSlim-Panel-<версия>-macos.zip` | пробная панель для Excel на Mac, [ставится вручную](Addin/README.md#готовая-панель-на-mac) |
+| `SheetSlim-Panel-<версия>-windows.zip` | пробная панель для Excel на Windows, [ставится вручную](Addin/README.md#готовая-панель-на-windows) |
+| `SHA256SUMS` | контрольные суммы четырёх архивов |
+
+Как поставить приложение:
 
 1. Скачайте архив и распакуйте его (двойной щелчок в Finder).
 2. Перенесите `SheetSlim.app` в папку «Программы».
@@ -459,7 +464,7 @@ Tools/build-app.sh
 Tools/check-app.sh
 ```
 
-Файлы версии (`.build/dist/<версия>/`: два архива и `SHA256SUMS`) собирает `Tools/package-release.sh`. Перед
+Файлы приложения и `xlopt` (`.build/dist/<версия>/`: два архива и `SHA256SUMS`) собирает `Tools/package-release.sh`. Перед
 выпуском — с `--release`: дерево без изменений, версия `xlopt` (`Sources/XLReport/Version.swift`) и приложения
 (`MARKETING_VERSION`) совпадают. Скрипт распаковывает готовые архивы и проверяет их снова. В CI те же файлы
 собираются на macOS 26 и запускаются на macOS 15 (задание `macos15`): сверка `xlopt analyze` с эталонами по всем
@@ -469,8 +474,8 @@ Tools/check-app.sh
 Tools/package-release.sh --release
 ```
 
-**Панель для Excel.** Модуль для выпуска — только из CI (артефакт `xlcore-wasm`), порядок сборки — в
-[Addin/README.md](Addin/README.md). Перед выпуском, в котором есть панель, исходники libxml2 и zlib обязательно сверить с
+**Панель для Excel.** Её архивы для Mac и Windows выходят вместе с версией, их суммы — в том же `SHA256SUMS`.
+Модуль для выпуска — только из CI (артефакт `xlcore-wasm`), порядок сборки — в [Addin/README.md](Addin/README.md). Перед выпуском, в котором есть панель, исходники libxml2 и zlib обязательно сверить с
 официальными архивами: `Tools/check-vendored.py` без архивов сравнивает их только с суммами из самого репозитория.
 
 1. Взять архивы по адресам `source` из `Sources/CXMLVendored/VERSION` и `Sources/CZlibVendored/VERSION`, сложить в одну папку.
@@ -700,9 +705,9 @@ file.
 The panel takes .xlsx and .xlsm workbooks of up to 60 MB on a Mac and up to 25 MB on Windows. The workbook stays on your
 computer, but the internet is needed: Excel loads a Microsoft library for the add-in.
 
-The panel is not part of the app and for now is installed by hand:
-[how to install, update and remove it](Addin/README.md#sheetslim-in-excel-installing-it-for-testing). How to use it and what
-has been checked is in the [help](docs/help/en.md#the-panel-in-excel).
+The panel is a trial. It is not part of the app and is installed by hand from an archive of its own: a Mac needs Node, for
+Windows PowerShell is enough. [How to install, update and remove it](Addin/README.md#sheetslim-in-excel-a-trial-panel-installed-by-hand).
+How to use it and what has been checked is in the [help](docs/help/en.md#the-panel-in-excel).
 
 ### Requirements
 
@@ -717,7 +722,11 @@ Versions are published on the [Releases](https://github.com/qhv7jb7n7v-design/sh
 | --- | --- |
 | `SheetSlim-<version>-macos-arm64.zip` | the app, `SheetSlim.app` |
 | `xlopt-<version>-macos-arm64.zip` | the `xlopt` command line, `LICENSE`, `NOTICE` |
-| `SHA256SUMS` | checksums of the two archives |
+| `SheetSlim-Panel-<version>-macos.zip` | the trial panel for Excel on a Mac, [installed by hand](Addin/README.md#the-ready-panel-on-a-mac) |
+| `SheetSlim-Panel-<version>-windows.zip` | the trial panel for Excel on Windows, [installed by hand](Addin/README.md#the-ready-panel-on-windows) |
+| `SHA256SUMS` | checksums of the four archives |
+
+To install the app:
 
 1. Download the archive and unpack it (double-click in Finder).
 2. Move `SheetSlim.app` to the Applications folder.

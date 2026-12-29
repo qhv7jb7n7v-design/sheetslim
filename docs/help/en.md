@@ -1002,19 +1002,28 @@ compare the results.
 
 ### How to install, update and remove the panel
 
-There is no ready-made installer yet. The panel opens from your own computer, so it takes commands in Terminal or
+The panel is a trial and is installed by hand. It opens from your own computer, so it takes commands in Terminal or
 PowerShell, a certificate for 30 days and a window that stays open while you use the panel. All the steps are in the
-[instructions](../../Addin/README.md#sheetslim-in-excel-installing-it-for-testing).
+[instructions](../../Addin/README.md#installing-the-ready-panel).
 
-- **Install.** Prepare the folder of the panel, run its script, trust the certificate and restart Excel. On a Mac the button
-  appears on the Home tab. On Windows, the first time open Insert → Add-ins, then the arrow next to My Add-ins, and choose
-  “SheetSlim (dev)” under Developer Add-ins.
-- **Update.** The panel does not update itself. Replace its folder with the new one and open the panel again.
+- **Download.** From the [Releases](https://github.com/qhv7jb7n7v-design/sheetslim/releases) page:
+  `SheetSlim-Panel-1.5.0-macos.zip` for a Mac (it also needs Node) or `SheetSlim-Panel-1.5.0-windows.zip` for Windows.
+  Compare the archive with `SHA256SUMS`.
+- **Install.** Unpack the archive, start the server, run the installation script, trust the certificate and
+  restart Excel. On a Mac the button appears on the Home tab. On Windows, the first time open Insert → Add-ins, then the
+  arrow next to My Add-ins, and choose “SheetSlim (dev)” under Developer Add-ins.
+- **Update.** The panel does not update itself. Stop the server, close Excel, replace the folder with the new one and
+  install again. The certificate stays.
 - **Remove.** Run the installation script with `--remove` on a Mac or `-Remove` on Windows. Restart Excel and delete the
   folder of the panel. On a Mac also delete from Keychain Access the `localhost` certificates of the organization SheetSlim,
   one for every 30 days. On Windows the script does it.
 
-If the computer forbids scripts, the certificate or add-ins, do not get around that: ask the administrator.
+Do not give the key and the certificate of your computer to anyone, and do not install someone else’s.
+
+Windows often does not run downloaded scripts. Whether to allow them is for the owner of the computer to decide, and on a
+work computer for the administrator. If scripts, the certificate or add-ins are forbidden, do not get around the ban.
+
+We have not checked installing from the archive and the new removal on Windows yet.
 
 ### Privacy
 

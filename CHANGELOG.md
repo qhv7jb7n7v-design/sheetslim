@@ -26,8 +26,9 @@ panel checks the open workbook and removes from it what you ticked; you save the
   in Excel 2021 for Windows Ctrl+Z undoes nothing of what the panel did.
 - Берёт книги .xlsx и .xlsm: до 60 МБ на Mac, до 25 МБ на Windows. / It takes .xlsx and .xlsm workbooks: up to 60 MB on a
   Mac, up to 25 MB on Windows.
-- Книгу никуда не отправляет. Ставится пока вручную. / It does not send the workbook anywhere. For now it is installed by
-  hand.
+- Книгу никуда не отправляет. / It does not send the workbook anywhere.
+- Пробная, установка вручную из архивов `SheetSlim-Panel-1.5.0-macos.zip` и `SheetSlim-Panel-1.5.0-windows.zip`. / A trial,
+  installed by hand from the archives `SheetSlim-Panel-1.5.0-macos.zip` and `SheetSlim-Panel-1.5.0-windows.zip`.
 
 ### Приложение и xlopt / The app and xlopt
 
