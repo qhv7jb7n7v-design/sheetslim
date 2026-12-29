@@ -18,6 +18,26 @@ Part of the builds for WebAssembly and Windows only; on macOS the libraries of t
 - zlib 1.4 (https://zlib.net), zlib License, (C) 1995-2026 Jean-loup Gailly and Mark Adler; vendored in
   Sources/CZlibVendored, full text in Sources/CZlibVendored/LICENSE
 
+Part of the module of the panel for Excel only (xlcore.wasm), besides swift-crypto, libdeflate, libxml2 and zlib above
+(swift-asn1 is not in it). The NOTICE inside the archives of the panel goes on with the full texts, which are in
+Addin/tools/licenses:
+
+- BoringSSL (https://boringssl.googlesource.com/boringssl), as swift-crypto carries it, Apache License 2.0,
+  Copyright The BoringSSL Authors, Copyright 1995-2021 The OpenSSL Project Authors, Copyright (c) 2002 Oracle and/or its
+  affiliates, Copyright (c) 2012, 2014 Intel Corporation, Copyright Amazon.com, Inc. or its affiliates; with field
+  arithmetic made by fiat-crypto (https://github.com/mit-plv/fiat-crypto), Apache License 2.0,
+  Copyright 2015-2020 the fiat-crypto authors
+- XKCP (https://github.com/XKCP/XKCP), as swift-crypto carries it, CC0 1.0 (public domain); its brg_endian.h,
+  Copyright (c) 1998-2008 Brian Gladman, has a license of its own
+- the standard library and runtime of Swift 6.4.4, with FoundationEssentials and the parts of swift-collections in it
+  (https://github.com/swiftlang/swift, https://github.com/swiftlang/swift-foundation,
+  https://github.com/apple/swift-collections), Apache License 2.0 with Runtime Library Exception,
+  Copyright Apple Inc. and the Swift project authors
+- wasi-libc (https://github.com/WebAssembly/wasi-libc), Apache License 2.0 with LLVM Exceptions, with parts of musl
+  (https://musl.libc.org), MIT License, Copyright (c) 2005-2020 Rich Felker, et al.; of cloudlibc, BSD 2-Clause License,
+  Copyright (c) 2015 Nuxi, https://nuxi.nl/; and of dlmalloc by Doug Lea, public domain
+- libc++, libc++abi and compiler-rt of the LLVM Project (https://llvm.org), Apache License 2.0 with LLVM Exceptions
+
 Test data, not part of any release (Tests/Corpus/public/, details: docs/licensing.md and
 Tests/Corpus/public/SOURCES.md). The files are unmodified and stay under the licenses of their projects:
 

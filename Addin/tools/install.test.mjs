@@ -12,6 +12,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { assertKit } from "./kit-check.mjs";
 import { ICON_SIZES, MANIFESTS, render } from "./make-manifests.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -284,7 +285,21 @@ test("the kit for a Mac installs and serves its own page", () => {
   const made = pack("--panel", panel(1));
   assert.equal(made.status, 0, made.stderr);
   const kit = join(kits, "SheetSlim-Mac");
-  assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["README.txt", "install-mac.sh", "page", "page/index.html", "page/manifest.xml", "serve.mjs"]);
+  assert.deepEqual(readdirSync(kit, { recursive: true }).sort(), ["LICENSE", "NOTICE", "README.txt", "install-mac.sh", "page", "page/index.html", "page/manifest.xml", "serve.mjs"]);
+  assertKit(kit);
+  // What must not go to others stops the kit, and nothing is left of it.
+  const other = mkdtempSync(join(scratch, "bad kit "));
+  for (const [name, text] of [
+    ["localhost-key.pem", ""], [".DS_Store", ""], ["a.js", "// /Users/somebody/a.js"], ["b.js", `-----BEGIN PRIVATE KEY-----\n${"A".repeat(64)}\n`],
+  ]) {
+    const folder = panel(1);
+    writeFileSync(join(folder, name), text);
+    const bad = spawnSync("node", [join(tools, "kit-mac.mjs"), "--out", other, "--panel", folder], { encoding: "utf8" });
+    rmSync(join(folder, name));
+    assert.equal(bad.status, 1, name);
+    assert.ok(bad.stderr.includes(name), bad.stderr);
+    assert.deepEqual(readdirSync(other), []);
+  }
   const archive = readFileSync(kit + ".zip");
   assert.match(pack("--panel", panel(1)).stderr, /already there/);
   rmSync(kits, { recursive: true });

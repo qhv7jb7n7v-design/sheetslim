@@ -9,8 +9,9 @@ import { makeKit } from "./pack-kit.mjs";
 const script = fileURLToPath(import.meta.url);
 const here = dirname(script);
 // Windows PowerShell 5.1 takes a file without the mark for the local code page.
-const windowsText = (path) => "\ufeff" + readFileSync(join(here, path), "utf8").replace(/^\ufeff/, "").replace(/\r?\n/g, "\r\n");
+const asWindows = (text) => "\ufeff" + text.replace(/^\ufeff/, "").replace(/\r?\n/g, "\r\n");
+const windowsText = (path) => asWindows(readFileSync(join(here, path), "utf8"));
 makeKit(script, "SheetSlim-Windows", resolve(here, "../dist"), (kit) => {
   for (const name of ["windows-common.ps1", "install-windows.ps1", "serve-windows.ps1"]) writeFileSync(join(kit, name), windowsText(name));
   writeFileSync(join(kit, "README.txt"), windowsText("windows/README.txt"));
-});
+}, asWindows);
