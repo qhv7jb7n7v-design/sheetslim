@@ -11,7 +11,7 @@
 - Книга остаётся на этом компьютере. **Интернет всё равно нужен:** Excel загружает свою библиотеку `office.js` с сервера Microsoft. В сохранённую книгу Excel сам добавляет отметку о панели, данных книги в ней нет.
 - Установка без сайта – **только для своих проб**. Ей нужны свой сервер и доверенный сертификат на каждом компьютере, новый каждые 30 дней. Другим людям её не раздавать: для них будет сайт после ревью безопасности.
 
-**Состояние на 28.12.2026.** Панель прошла весь путь – проверка, лечение, сверка, сохранение – в Excel для Mac 16.118 и в Excel LTSC 2021 для Windows, оба русские, на тестовых книгах до 20 МБ. Не проверены: Microsoft 365 и Office 2024 для Windows, английский Excel, автосохранение и совместная работа, книги с макросами, работа без интернета, экранный диктор.
+**Состояние на 29.12.2026.** Панель прошла весь путь – проверка, лечение, сверка, сохранение – в Excel для Mac 16.118 на тестовых книгах до 60 МБ и в Excel LTSC 2021 для Windows на книгах до 20 МБ, оба русские. На Mac вылечена и книга с макросами: текст макросов остался прежним. Предел книги – 60 МБ на Mac и 25 МБ на Windows; считается размер, с которым её отдаёт Excel. Не проверены: Microsoft 365 и Office 2024 для Windows, английский Excel, автосохранение и совместная работа, книги с макросами на Windows, работа без интернета, экранный диктор.
 
 Как пользоваться панелью, что она умеет и чего нет – в [справке](../docs/help/ru.md#панель-в-excel).
 
@@ -25,7 +25,7 @@
 | `office-allowlist.json` | что панель может спросить у Excel; новое имя – решение, а не формальность. Проверка: `Tools/check-addin.sh` |
 | `tools/` | сервер, установка, проверки |
 | `tools/d0/` | набор для пробы на Windows |
-| `tools/kit-mac.mjs` | архив для Mac: собранная панель, сервер, установка, инструкция |
+| `tools/kit-mac.mjs`, `tools/kit-windows.mjs` | архивы для Mac и для Windows: собранная панель, сервер, установка, инструкция |
 
 ## Порядок
 
@@ -33,7 +33,7 @@
 2. **Сборка.** `node Addin/build.mjs --module xlcore.wasm` → `Addin/dist`. Печатает список файлов и их SHA-256; две сборки одного коммита с одним модулем равны побайтно.
 3. **Сервер и сертификат**, 4. **установка** – ниже, свои для Mac и Windows. Обе берут готовую `Addin/dist`.
 
-Чтобы поставить панель на Mac без репозитория: `node Addin/tools/kit-mac.mjs --out ПАПКА` делает `SheetSlim-Mac.zip` с инструкцией. На том Mac нужен Node.
+Чтобы поставить панель на Mac без репозитория: `node Addin/tools/kit-mac.mjs --out ПАПКА` делает `SheetSlim-Mac.zip` с инструкцией. На том Mac нужен Node. Для Windows – `node Addin/tools/kit-windows.mjs --out ПАПКА`, получится `SheetSlim-Windows.zip`; Node там не нужен. На самой Windows этот набор ещё не ставили. Оба берут `Addin/dist`, другая папка – `--panel`; два набора из одной панели равны побайтно.
 
 В `dist/` лежат `index.html`, `manifest.xml`, `icons/` и папка версии (`1.5.0/`): страницы, `core.js` с суммой модуля, `worker.js` одним файлом, `xlcore.wasm` и `xlcore.json` (`version`, `sha256`, `bytes`). Для `localhost` описание пробное, «SheetSlim (dev)»; с `--site https://…` – рабочее.
 
@@ -54,12 +54,12 @@ node Addin/tools/make-manifests.mjs
 Команды – из корня репозитория. Нужны Node и `openssl`.
 
 1. **Сервер.** `node Addin/tools/serve.mjs` – отдаёт `Addin/dist` на `https://localhost:3000`, только этому Mac. Другая папка – `--root`. Окно не закрывать, остановить – Ctrl+C.
-2. **Сертификат, один раз.** Сервер создаёт его в `~/Library/Application Support/SheetSlim-addin-dev/` на 30 дней. Доверенным его делаете вы: откройте `localhost-cert.pem` в «Связке ключей», «Доверие» → «Всегда доверять». Сертификат от пробной панели подойдёт, пока не истёк.
+2. **Сертификат, один раз.** Сервер создаёт его в `~/Library/Application Support/SheetSlim-addin-dev/` на 30 дней. Доверенным его делаете вы: откройте `localhost-cert.pem` в «Связке ключей», «Доверие» → строка «Протокол SSL (Secure Sockets Layer)» → «Всегда доверять», остальные строки не трогать. Сертификат от пробной панели подойдёт, пока не истёк.
 3. Проверка: `https://localhost:3000` открывается в Safari без предупреждения.
 4. **Установка.** `Addin/tools/install-mac.sh`. Скрипт напишет, какой файл и куда положил. Заранее посмотреть, ничего не записывая: добавить `--dry-run`. macOS может спросить, можно ли Терминалу обращаться к данным других программ.
 5. Перезапустить Excel, открыть книгу. Кнопка SheetSlim – на вкладке «Главная»; если её нет – «Главная» → «Надстройки».
 
-Другая собранная папка – `--panel ПАПКА`. Панели, собранной для сайта, сервер и сертификат не нужны.
+Другая собранная папка – `--panel ПАПКА`. Скрипт ставит только описание, все адреса которого ведут на `localhost`; для панели с сайта он откажет, пока сайта нет.
 
 **Обновить.** Собрать заново. Изменились только страницы – закрыть и открыть панель. Изменилось описание или значки – поставить ещё раз и перезапустить Excel; если видно старое, очистить кэш.
 
@@ -79,7 +79,7 @@ node Addin/tools/make-manifests.mjs
 | --- | --- |
 | `install-windows.ps1` | создаёт сертификат `localhost` в личном хранилище пользователя (30 дней, ключ не выгружается), кладёт рядом файл `sheetslim-localhost.cer` и записывает путь к описанию в `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`. Посмотреть заранее: `-WhatIf` |
 | `serve-windows.ps1` | отдаёт папку панели на `https://localhost:3000`, только этому компьютеру. Остановить – Q |
-| `install-windows.ps1 -Remove` | убирает запись реестра, доверие, сертификат с ключом, его копию без ключа в «Промежуточных центрах» и файл `.cer`. Чужие записи и сертификаты не трогает |
+| `install-windows.ps1 -Remove` | убирает запись реестра, доверие, сертификат с ключом, его копии во всех хранилищах пользователя и файл `.cer`. Описание для этого не нужно. Чужие записи и сертификаты не трогает |
 
 Собранная папка `Addin\dist` должна лежать на этом компьютере (сборке нужен Node, её можно принести готовой).
 
@@ -88,13 +88,13 @@ node Addin/tools/make-manifests.mjs
 3. `.\Addin\tools\serve-windows.ps1`, окно не закрывать.
 4. Перезапустить Excel. В первый раз кнопки на «Главной» нет: «Вставка» → «Надстройки» → **стрелка** рядом с «Мои надстройки» → «Надстройки для разработчиков» → SheetSlim. Потом кнопка остаётся на «Главной».
 
-Собранной папки в репозитории нет, а сборке нужен Node. Готовую можно принести с другого компьютера: положите её под именем `page` рядом с `install-windows.ps1`, `serve-windows.ps1` и `windows-common.ps1` и запускайте скрипты оттуда.
+Собранной папки в репозитории нет, а сборке нужен Node. Готовую проще всего принести набором `kit-windows.mjs`. Или положите её под именем `page` рядом с `install-windows.ps1`, `serve-windows.ps1` и `windows-common.ps1` и запускайте скрипты оттуда.
 
 **Обновить.** Остановить сервер (Q), заменить собранную папку новой по тому же пути, снова запустить `serve-windows.ps1`, закрыть и открыть панель. Изменилось описание или значки – перезапустить Excel; если видно старое, очистить кэш ([инструкция Microsoft](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache)). Папка теперь в другом месте – ещё раз `install-windows.ps1`.
 
 **Сертификат истёк (30 дней).** `install-windows.ps1 -Remove`, потом шаги 1–4 заново.
 
-**Убрать.** `.\Addin\tools\install-windows.ps1 -Remove`; Windows спросит, удалить ли доверенный сертификат, – «Да». Дождаться «Готово», перезапустить Excel, удалить папку панели. Удаление копии сертификата из «Промежуточных центров сертификации» добавлено 28.12.2026 и на Windows ещё не запускалось. Проверить: `certmgr.msc` → «Промежуточные центры сертификации» → «Сертификаты»; сертификат `localhost`, в сведениях которого указано «SheetSlim local panel», удалить вручную.
+**Убрать.** `.\Addin\tools\install-windows.ps1 -Remove`; Windows спросит, удалить ли доверенный сертификат, – «Да». Дождаться «Готово», перезапустить Excel, удалить папку панели. Удаление без описания и из всех хранилищ сертификатов добавлено 28–29.12.2026 и на Windows ещё не запускалось. Проверить: `certmgr.msc` → «Промежуточные центры сертификации» → «Сертификаты»; сертификат `localhost`, в сведениях которого указано «SheetSlim local panel», удалить вручную.
 
 **Если Windows запрещает** скрипт, сертификат или надстройку, скрипты останавливаются и говорят об этом. Запрет не обходим: политику запуска скриптов ради панели не менять. В обычной Windows скрипты часто выключены (`Get-ExecutionPolicy` отвечает `Restricted`) – тогда решает владелец компьютера.
 
@@ -144,7 +144,7 @@ The add-in opens a panel in Excel that shows the health of the open workbook and
 - The workbook stays on this computer. **The internet is needed all the same:** Excel loads its library `office.js` from a Microsoft server. Excel itself adds a mark of the panel to the saved workbook; it holds no data of the workbook.
 - Installing without a site is **only for your own trials**. It takes a server and a trusted certificate on every computer, a new one every 30 days. Do not hand it out: other people will get a site after the security review.
 
-**State on 28 December 2026.** The panel has gone the whole way – check, clean-up, comparison, saving – in Excel for Mac 16.118 and in Excel LTSC 2021 for Windows, both Russian, on test workbooks of up to 20 MB. Not checked: Microsoft 365 and Office 2024 for Windows, the English Excel, AutoSave and working together, workbooks with macros, work without the internet, screen readers.
+**State on 29 December 2026.** The panel has gone the whole way – check, clean-up, comparison, saving – in Excel for Mac 16.118 on test workbooks of up to 60 MB and in Excel LTSC 2021 for Windows on workbooks of up to 20 MB, both Russian. On the Mac a workbook with macros was healed too, and the text of its macros stayed the same. The limit is 60 MB on a Mac and 25 MB on Windows; what counts is the size at which Excel hands the workbook over. Not checked: Microsoft 365 and Office 2024 for Windows, the English Excel, AutoSave and working together, workbooks with macros on Windows, work without the internet, screen readers.
 
 How to use the panel, what it can do and what it cannot is in the [help](../docs/help/en.md#the-panel-in-excel).
 
@@ -157,7 +157,7 @@ How to use the panel, what it can do and what it cannot is in the [help](../docs
 | `icons/` | made from the icon of the app by `tools/make-icons.sh` |
 | `tools/` | the servers, the installers, the tests |
 | `tools/d0/` | the kit of the trial on Windows |
-| `tools/kit-mac.mjs` | the archive for a Mac: the built panel, the server, the installer, instructions |
+| `tools/kit-mac.mjs`, `tools/kit-windows.mjs` | the archives for a Mac and for Windows: the built panel, the server, the installer, instructions |
 
 ## The order
 
@@ -165,7 +165,7 @@ How to use the panel, what it can do and what it cannot is in the [help](../docs
 2. **Build.** `node Addin/build.mjs --module xlcore.wasm` → `Addin/dist`. It prints the files with their SHA-256; two builds of one commit with one module are the same to the byte.
 3. **Server and certificate**, 4. **installing**: below, for Mac and for Windows. Both take the built `Addin/dist`.
 
-For a Mac without the repository, `node Addin/tools/kit-mac.mjs --out DIR` makes `SheetSlim-Mac.zip` with instructions in Russian. That Mac needs Node.
+For a Mac without the repository, `node Addin/tools/kit-mac.mjs --out DIR` makes `SheetSlim-Mac.zip` with instructions in Russian. That Mac needs Node. For Windows, `node Addin/tools/kit-windows.mjs --out DIR` makes `SheetSlim-Windows.zip`, which needs no Node; it has not been installed on Windows yet. Both take `Addin/dist`, or another folder with `--panel`; two kits of one panel are the same to the byte.
 
 `dist/` holds `index.html`, `manifest.xml`, `icons/` and a folder of the version (`1.5.0/`): the pages, `core.js` with the sum of the module, `worker.js` in one file, `xlcore.wasm` and `xlcore.json` (`version`, `sha256`, `bytes`). For `localhost` the manifest is the one for testing, "SheetSlim (dev)"; with `--site https://…` it is the working one.
 
@@ -182,12 +182,12 @@ The site gets the contents of a `dist/` built with the same `--site`. The addres
 Run the commands from the root of the repository. Node and `openssl` are needed.
 
 1. **Server.** `node Addin/tools/serve.mjs` serves `Addin/dist` at `https://localhost:3000`, to this Mac only. `--root` takes another folder. Keep the window open; Ctrl+C stops it.
-2. **Certificate, once.** The server makes one in `~/Library/Application Support/SheetSlim-addin-dev/` for 30 days. Trusting it is up to you: open `localhost-cert.pem` in Keychain Access, Trust → Always Trust.
+2. **Certificate, once.** The server makes one in `~/Library/Application Support/SheetSlim-addin-dev/` for 30 days. Trusting it is up to you: open `localhost-cert.pem` in Keychain Access, Trust → Secure Sockets Layer (SSL) → Always Trust, and leave the other lines alone.
 3. Check that `https://localhost:3000` opens in Safari without a warning.
 4. **Install.** `Addin/tools/install-mac.sh`. The script says which file it put where. Add `--dry-run` to see that first without writing anything. macOS may ask whether Terminal may access data of other apps.
 5. Restart Excel and open a workbook. The SheetSlim button is on the Home tab; if not, look in Home → Add-ins.
 
-Another built folder: `--panel DIR`. A panel built for a site needs no server or certificate.
+Another built folder: `--panel DIR`. The script installs only a manifest whose every address leads to `localhost`; while there is no site, it refuses a panel built for one.
 
 **Update.** Build again. If only the pages changed, close and open the panel. If the manifest or the icons changed, install again and restart Excel; if the old one is still there, clear the cache.
 
@@ -207,7 +207,7 @@ Windows PowerShell 5.1 is enough, and Windows has it. No administrator, no downl
 | --- | --- |
 | `install-windows.ps1` | makes a `localhost` certificate in the personal store of the user (30 days, the key cannot be exported), puts `sheetslim-localhost.cer` next to itself and writes the path of the manifest to `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`. `-WhatIf` shows the steps first |
 | `serve-windows.ps1` | serves the folder of the panel at `https://localhost:3000`, to this computer only. Q stops it |
-| `install-windows.ps1 -Remove` | removes the registry value, the trust, the certificate with its key, its copy without the key among the intermediate authorities, and the `.cer` file. Leaves the values and certificates of others alone |
+| `install-windows.ps1 -Remove` | removes the registry value, the trust, the certificate with its key, its copies in every store of the user, and the `.cer` file. It needs no manifest for that. Leaves the values and certificates of others alone |
 
 The built folder `Addin\dist` has to be on this computer (building takes Node; a ready one can be brought).
 
@@ -216,13 +216,13 @@ The built folder `Addin\dist` has to be on this computer (building takes Node; a
 3. `.\Addin\tools\serve-windows.ps1`, and keep the window open.
 4. Restart Excel. The first time there is no button on the Home tab: Insert → Add-ins → the **arrow** next to My Add-ins → Developer Add-ins → SheetSlim. After that the button stays on the Home tab. (The names of the menus are translated from a Russian Excel.)
 
-The repository holds no built folder, and building takes Node. A ready one can be brought from another computer: put it under the name `page` next to `install-windows.ps1`, `serve-windows.ps1` and `windows-common.ps1`, and run the scripts from there.
+The repository holds no built folder, and building takes Node. The easiest way to bring a ready one is the kit of `kit-windows.mjs`. Or put it under the name `page` next to `install-windows.ps1`, `serve-windows.ps1` and `windows-common.ps1`, and run the scripts from there.
 
 **Update.** Stop the server (Q), put the new built folder in the same place, start `serve-windows.ps1` again, close and open the panel. If the manifest or the icons changed, restart Excel; if the old one is still there, clear the cache ([Microsoft's page](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache)). If the folder is in another place now, run `install-windows.ps1` once more.
 
 **The certificate has expired (30 days).** `install-windows.ps1 -Remove`, then steps 1–4 again.
 
-**Remove.** `.\Addin\tools\install-windows.ps1 -Remove`; Windows asks whether to delete the trusted certificate: Yes. Wait for "Done", restart Excel, delete the folder of the panel. Removing the copy of the certificate from Intermediate Certification Authorities was added on 28 December 2026 and has not been run on Windows yet. To check: `certmgr.msc` → Intermediate Certification Authorities → Certificates; delete by hand the `localhost` certificate that has "SheetSlim local panel" in its details.
+**Remove.** `.\Addin\tools\install-windows.ps1 -Remove`; Windows asks whether to delete the trusted certificate: Yes. Wait for "Done", restart Excel, delete the folder of the panel. Removing without a manifest and from every certificate store was added on 28–29 December 2026 and has not been run on Windows yet. To check: `certmgr.msc` → Intermediate Certification Authorities → Certificates; delete by hand the `localhost` certificate that has "SheetSlim local panel" in its details.
 
 **If Windows forbids** the script, the certificate or the add-in, the scripts stop and say so. They do not get around it, and neither should you: do not change the execution policy for the panel. Scripts are often off in an ordinary Windows (`Get-ExecutionPolicy` says `Restricted`); then it is for the owner of the computer to decide.
 

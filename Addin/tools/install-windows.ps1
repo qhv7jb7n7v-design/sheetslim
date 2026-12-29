@@ -27,8 +27,10 @@ Assert-SheetSlimAllowed
 $developerKey = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
 $certificateFile = Join-Path $PSScriptRoot 'sheetslim-localhost.cer'
 $days = 30
-# The ids of make-manifests.mjs: they never change, so -Remove needs no manifest.
+# The ids of make-manifests.mjs: they never change, so -Remove takes them from here and not from a manifest.
 $ids = '6027a991-2c5f-496c-ae95-e3a3abed723d', '4c6af8d2-ae76-4245-a46c-b726bcdefed9'
+$trialId = 'a8192eec-43ba-4b66-81c3-46849973b803' # of the trial D0
+$ownAddress = '\A(https://localhost(:[0-9]+)?/\S*|https://github\.com/qhv7jb7n7v-design/sheetslim)\z'
 
 function Get-ManifestInfo([string]$Path) {
     $xml = New-Object System.Xml.XmlDocument
@@ -37,20 +39,26 @@ function Get-ManifestInfo([string]$Path) {
     $app = $xml.DocumentElement
     $id = $app['Id'].InnerText.Trim()
     $page = $app['DefaultSettings']['SourceLocation'].GetAttribute('DefaultValue')
+    # The page of the button is named apart from the first one. As parsed, so no spelling hides an address.
+    if ($null -ne $xml.DocumentType) { throw 'DOCTYPE' }
+    $foreign = ''
+    foreach ($node in $xml.SelectNodes('//@* | //text()')) {
+        if ($node.Value -match '//' -and $node.Value -notmatch $ownAddress) { $foreign = $node.Value }
+    }
     if ($id -notmatch '\A[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z') { throw 'Id' }
-    return [pscustomobject]@{ Path = $Path; Id = $id; Page = $page; Name = $app['DisplayName'].GetAttribute('DefaultValue') }
+    return [pscustomobject]@{ Path = $Path; Id = $id; Page = $page; Foreign = $foreign; Name = $app['DisplayName'].GetAttribute('DefaultValue') }
 }
 
 # Which manifests: the given one; the one of a page put next to the script; the built panel
-# of the repository, Addin\dist. To remove, a manifest only adds its id to the known two.
+# of the repository, Addin\dist. To remove, a given one is only checked to be ours.
 $beside = Join-Path $PSScriptRoot 'page\manifest.xml'
 $addin = Split-Path -Parent $PSScriptRoot
 if ($Manifest) {
     $files = @($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Manifest))
-} elseif (Test-Path -LiteralPath $beside -PathType Leaf) {
-    $files = @($beside)
 } elseif ($Remove) {
     $files = @()
+} elseif (Test-Path -LiteralPath $beside -PathType Leaf) {
+    $files = @($beside)
 } else {
     $files = @(Join-Path $addin 'dist\manifest.xml')
     if (-not (Test-Path -LiteralPath $files[0] -PathType Leaf)) {
@@ -68,11 +76,18 @@ foreach ($file in $files) {
     }
 }
 
+$known = @($ids) + $trialId
+foreach ($one in $manifests) {
+    if ($known -notcontains $one.Id) {
+        Stop-SheetSlim ('Это не описание SheetSlim, ничего не сделано. Чтобы убрать панель: install-windows.ps1 -Remove, без -Manifest. / ' +
+            "Not a manifest of SheetSlim, nothing was done: $($one.Path)")
+    }
+}
+
 if ($Remove) {
     $failed = $false
 
-    $wanted = @($ids) + @($manifests | ForEach-Object { $_.Id }) | Sort-Object -Unique
-    foreach ($id in $wanted) {
+    foreach ($id in $known) {
         if ($null -eq (Get-RegistryValue $developerKey $id)) { continue }
         if (-not $PSCmdlet.ShouldProcess("$developerKey, $id", 'Remove the value')) { continue }
         try {
@@ -124,8 +139,8 @@ if ($Remove) {
 
     if ($WhatIfPreference) { return }
     if ($failed) { Stop-SheetSlim 'Убрано не всё, см. выше / Something is left, see above.' }
-    Write-Host 'Готово: следов в реестре и сертификатах нет. Папку удалите сами. Перезапустите Excel.'
-    Write-Host 'Done: nothing of ours is left in the registry and certificates. Delete the folder yourself. Restart Excel.'
+    Write-Host 'Готово: наших записей в реестре и сертификатов нет. Папку удалите сами. Перезапустите Excel.'
+    Write-Host 'Done: no values and no certificates of ours are left. Delete the folder yourself. Restart Excel.'
     Write-Host 'В кэше надстроек Office остаётся код панели, книг в нём нет. Как очистить – README, «Убрать».'
     Write-Host 'The add-in cache of Office still holds the code of the panel, no workbooks. To clear it, see README.'
     return
@@ -148,6 +163,9 @@ if ($null -ne $rootFlags -and ($rootFlags -band 1)) {
 $one = $manifests[0]
 if ($one.Page -notmatch '\Ahttps://localhost(:[0-9]+)?/') {
     Stop-SheetSlim "Описание ведёт не на этот компьютер / the manifest leads to another computer: $($one.Page)"
+}
+if ($one.Foreign) {
+    Stop-SheetSlim "В описании чужой адрес / an address of another site in the manifest: $($one.Foreign)"
 }
 
 # --- Certificate -----------------------------------------------------------------------------

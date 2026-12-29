@@ -264,6 +264,22 @@ test("to remove, the script needs no manifest and looks into every store", () =>
   assert.match(removal, /Get-ChildItem -Path 'Cert:\\CurrentUser' \|/);
 });
 
+test("a manifest is taken only when it is ours and every address in it is", () => {
+  const install = source("install-windows.ps1");
+  assert.ok(install.indexOf("$known -notcontains $one.Id") < install.indexOf("if ($Remove) {\n    $failed"), "asked before anything is removed");
+  assert.match(install, /foreach \(\$id in \$known\)/);
+  assert.match(install, /^\} elseif \(\$Remove\) \{\n {4}\$files = @\(\)\n/m, "the manifest beside is not asked for an id");
+  // The pattern of the script over what the parser of Windows would give: attributes but xmlns, and texts.
+  const pattern = new RegExp(/^\$ownAddress = '(.*)'$/m.exec(install)[1].replace("\\A", "^").replace("\\z", "$"), "i");
+  const foreign = (text) => [...text.matchAll(/\s(?!xmlns)[\w:]+="([^"]*)"|>([^<]+)</g)].map(([, value, words]) => value ?? words)
+    .filter((value) => value.includes("//") && !pattern.test(value));
+  const text = readFileSync(join(tools, "../manifest.dev.xml"), "utf8");
+  assert.deepEqual(foreign(text), []);
+  for (const address of ["https://example.org/index.html", "//example.org/", "https://localhost.example.org/", "https://localhost:3000@example.org/", "https://localhost:3000/ https://example.org/", "https://github.com/qhv7jb7n7v-design/sheetslim.example.org"]) {
+    assert.deepEqual(foreign(text.replace(/(Page" DefaultValue=")[^"]*/, `$1${address}`)), [address]);
+  }
+});
+
 test("the kit for Windows: its files, its line ends, the same archive every time", () => {
   const out = mkdtempSync(join(scratch, "kit "));
   const folder = mkdtempSync(join(scratch, "panel "));

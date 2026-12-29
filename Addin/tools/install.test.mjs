@@ -174,6 +174,15 @@ test("our id with the pages of another site is not installed", () => {
     writeFileSync(join(folder, "manifest.xml"), text.replace(from, to));
     assert.match(install(home, "--panel", folder).output, /example\.org/);
   }
+  for (const [from, to] of [['Page" DefaultValue="h', 'Page" DefaultValue="&#104;'], ["<OfficeApp ", '<!DOCTYPE OfficeApp [<!ENTITY a "h">]>\n<OfficeApp ']]) {
+    const folder = panel(1);
+    const text = manifest("manifest.dev.xml");
+    assert.ok(text.includes(from), from);
+    writeFileSync(join(folder, "manifest.xml"), text.replace(from, to));
+    const { status, output } = install(home, "--panel", folder);
+    assert.equal(status, 1, to);
+    assert.match(output, /unusual writing/);
+  }
   assert.deepEqual(readdirSync(wef), []);
 });
 

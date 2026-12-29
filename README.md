@@ -451,6 +451,15 @@ Tools/check-app.sh
 Tools/package-release.sh --release
 ```
 
+**Панель для Excel.** Модуль для выпуска — только из CI (артефакт `xlcore-wasm`), порядок сборки — в
+[Addin/README.md](Addin/README.md). Перед выпуском, в котором есть панель, исходники libxml2 и zlib обязательно сверить с
+официальными архивами: `Tools/check-vendored.py` без архивов сравнивает их только с суммами из самого репозитория.
+
+1. Взять архивы по адресам `source` из `Sources/CXMLVendored/VERSION` и `Sources/CZlibVendored/VERSION`, сложить в одну папку.
+2. `python3 -I Tools/check-vendored.py --archives ПАПКА` — ответ без ошибок. При своей сборке модуля то же делает
+   `VENDOR_ARCHIVES=ПАПКА Tools/build-wasm.sh`.
+3. Если с прошлого выпуска менялись `VERSION` или `PINNED`, суммы архивов сравнить и с опубликованными авторами библиотек.
+
 ### Эталоны отчётов
 
 Отчёты по всем фикстурам лежат в `Tests/Fixtures/Report/` и сравниваются байт в байт на macOS и Linux. Правило
