@@ -2076,13 +2076,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is loaded from the internet. Check the connection and try again. The panel does not send your workbook anywhere."
+            "value": "Check that the SheetSlim server window is open and try again. The panel does not send your workbook anywhere."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Она загружается из интернета. Проверьте подключение и попробуйте ещё раз. Вашу книгу панель никуда не отправляет."
+            "value": "Проверьте, что окно сервера SheetSlim открыто, и попробуйте ещё раз. Вашу книгу панель никуда не отправляет."
           }
         }
       }
