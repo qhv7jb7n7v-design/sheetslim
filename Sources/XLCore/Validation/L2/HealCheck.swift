@@ -21,7 +21,11 @@ import XLPackage
 ///   `INDIRECT` of a text that is put together to any cell; one that changed for a reason is enough;
 /// - points of a chart whose cells are fewer than its formula says (hidden rows): one of the cells the point may be is
 ///   enough; the levels of a category are taken together;
-/// - compiled code of macros that does not fit the source, and numbers inside the redrawn picture of a camera;
+/// - compiled code of macros that does not fit the source;
+/// - what is inside the picture of a camera Excel has drawn anew, as long as it is of the same size, draws something if
+///   the old one did, and nothing but cameras shows it. Their cells are compared instead, so they must be a range on a
+///   sheet of this workbook, the same before and after, said directly or by a name for it. The picture of any other
+///   source (`#REF!`, another workbook, a calculation, a name that went) is compared byte by byte;
 /// - the name of a style inside a longer text of `customXml`: there it counts only as a whole text or attribute, letter
 ///   by letter, however long. Excel reads no style there, and a word such as `Formula` is in many of them;
 /// - a name that went and is still said where this check reads no names. `HealList` knows these places and offers no
@@ -112,6 +116,7 @@ private final class HealRun {
     private let ownAddIns: Set<String>
     private let ticker: HealTicker
     private var workbook: HealWorkbook?
+    private var newWorkbook: HealWorkbook?
 
     /// Sorted for the report; only so many are worth the memory.
     private static let storeLimit = 20_000
@@ -173,7 +178,7 @@ private final class HealRun {
         links = HealLinkChanges(try old.readExternals(numbers), try new.readExternals(numbers))
         let before = try HealWorkbook(old, numbers, links.old)
         let after = try HealWorkbook(new, numbers, links.new)
-        workbook = before
+        (workbook, newWorkbook) = (before, after)
         let gone = compareWorkbooks(old, before, after)
         compareParts(old, new)
         comparePanes(old, new)
@@ -623,8 +628,9 @@ private final class HealRun {
     ) throws(HealFailure) -> Bool {
         guard let own = try old.bytes(of: part), let others = try new.bytes(of: twin) else { return false }
         if HealShapes.isRedrawn(own, others) {
-            guard try old.isPictureOfCells(part) else { return false }
-            return try new.isPictureOfCells(twin)
+            // the cells themselves are compared; without cells in this workbook nothing says what the picture was
+            guard let workbook, let newWorkbook, let cells = try old.picturedCells(part, workbook) else { return false }
+            return try new.picturedCells(twin, newWorkbook) == cells
         }
         guard let project = HealMacros(own, textLimit: old.limits.maxVBATextBytes) else { return false }
         return project == HealMacros(others, textLimit: new.limits.maxVBATextBytes)

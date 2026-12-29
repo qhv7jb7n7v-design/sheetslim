@@ -166,12 +166,17 @@ import XLPackage
     private static let relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
     /// A header, `records` of the drawing and the end; `number`: what is up to the moment.
-    private static func metafile(_ number: UInt8, records: UInt8 = 1) -> [UInt8] {
+    /// `kind` of the records: 84 is a text, 70 a comment.
+    private static func metafile(_ number: UInt8, records: UInt8 = 1, kind: UInt8 = 84, _ sign: String = "") -> [UInt8]
+    {
         var bytes = [UInt8](repeating: 0, count: 108)
         (bytes[0], bytes[4]) = (1, 108)
         (bytes[48], bytes[52]) = (108 + records * 16 + 20, records + 2)
         bytes.replaceSubrange(40..<44, with: Array(" EMF".utf8))
-        for _ in 0..<records { bytes += [70, 0, 0, 0, 16, 0, 0, 0] + [UInt8](repeating: number, count: 8) }
+        for _ in 0..<records {
+            let content = [UInt8](repeating: number, count: 4) + Array(sign.utf8)
+            bytes += [kind, 0, 0, 0, 16, 0, 0, 0] + content + [UInt8](repeating: number, count: 8 - content.count)
+        }
         return bytes + [14, 0, 0, 0, 20, 0, 0, 0] + [UInt8](repeating: 0, count: 12)
     }
 
@@ -243,11 +248,14 @@ import XLPackage
             pair.new(drawing, "_x0000_s1\"", "_x0000_s108\"")
         case "other place": pair.new(drawing, "<a:ext>", #"<a:ext cx="9">"#)
         case "other place in the VML": pair.new(shapes, "<v:shape ", #"<v:shape style="width:9pt" "#)
-        case "other cells": pair.new(drawing, "$A$1", "$A$9")
+        // the picture too: it is of other cells now
+        case "other cells":
+            pair.new(drawing, "$A$1", "$A$9")
+            count = 2
         case "other cells everywhere":
             pair.new(drawing, "$A$2", "$A$9")
             pair.new(shapes, "$A$2", "$A$9")
-            count = 2
+            count = 3
         case "other size": pair.newBytes["xl/media/image2.emf"]?[32] = 1
         case "cut short": pair.newBytes["xl/media/image2.emf"]?.removeLast(20)
         case "more behind the end": pair.newBytes["xl/media/image2.emf"]? += [14, 0, 0, 0, 8, 0, 0, 0]
@@ -288,6 +296,96 @@ import XLPackage
         let report = try await pair.report()
         #expect(Set(report.lines) == ["partChanged"], "\(report.unreadable)")
         #expect(report.differenceCount == count)
+    }
+
+    /// Both cameras of the pair show `source`, before and after; `names`: of the workbook, before.
+    private func cameras(of source: String, names: String = "") async throws -> HealPair {
+        var pair = try await cameras()
+        for path in [\HealPair.before, \.after] {
+            for (part, start) in [
+                ("xl/drawings/drawing1.xml", "cellRange=\""), ("xl/drawings/v1.vml", "<x:FmlaPict>\r\n  "),
+            ] {
+                let text = pair[keyPath: path][part]?.replacing("<x:FmlaPict>", with: "<x:FmlaPict>\r\n  ")
+                pair[keyPath: path][part] = text?.replacing(start + "$A$1", with: start + source).replacing(
+                    start + "$A$2", with: start + source)
+            }
+        }
+        if !names.isEmpty { pair.both("xl/workbook.xml", "</definedNames>", names + "</definedNames>") }
+        return pair
+    }
+
+    private static let sheetTitle = "Данные"
+
+    @Test(arguments: [
+        "$A$1:$B$2", "$A:$C", "$1:$3", "TITLE!$A$1", "'TITLE'!$A$1:$B$2", "zzArea", "ZZAREA", "TITLE!zzArea",
+        "[0]!zzArea", "zzOwn",
+    ])
+    func aCameraOfCellsOfThisWorkbook(_ source: String) async throws {
+        let title = Self.sheetTitle
+        let names =
+            #"<definedName name="zzArea">'\#(title)'!$A$1:$B$4</definedName>"#
+            + #"<definedName name="zzOwn" localSheetId="0">\#(title)!$B:$B</definedName>"#
+        let report = try await cameras(of: source.replacing("TITLE", with: title), names: names).report()
+        #expect(report.outcome == .same, "\(report.lines)")
+    }
+
+    /// Nothing in this workbook says what the picture was: it is compared as it is.
+    @Test(arguments: [
+        "#REF!", "TITLE!#REF!", "Gone!$A$1", "[1]TITLE!$A$1", "'[1]TITLE'!$A$1", "[1]!zzArea", "zzNone", "zzLost",
+        "zzMoving", "zzOther", "zzBare", "zzTwice", "OFFSET($A$1,0,0)", "INDIRECT(\"A1\")", "$A$1,$B$1", "$A$1:zzArea",
+        "$A$1 $B$1", "$A$1#", "$A", "TITLE:TITLE!$A$1", "[0]!$A$1", "Table1[A]", "{1}", "1",
+    ])
+    func aCameraOfSomethingElse(_ source: String) async throws {
+        let title = Self.sheetTitle
+        let names = [
+            ("zzArea", "\(title)!$A$1"), ("zzLost", "\(title)!#REF!"), ("zzMoving", "OFFSET(\(title)!$A$1,0,0)"),
+            ("zzOther", "[1]\(title)!$A$1"), ("zzBare", "$A$1"), ("zzTwice", "zzArea"),
+        ].map { #"<definedName name="\#($0.0)">\#($0.1)</definedName>"# }.joined()
+        let said = source.replacing("TITLE", with: title).replacing("\"", with: "&quot;")
+        var pair = try await cameras(of: said, names: names)
+        let report = try await pair.report()
+        #expect(report.lines.contains("partChanged"))
+        // the pictures and nothing else
+        #expect(report.differenceCount == 2)
+        pair.newBytes = pair.newBytes.merging(pair.oldBytes) { $0.count < 1_000 ? $1 : $0 }
+        #expect(!(try await pair.report().lines.contains("partChanged")))
+    }
+
+    /// Ticked and gone, and still what a camera shows.
+    @Test func aNameOfACameraThatWent() async throws {
+        let line = #"<definedName name="zzArea">\#(Self.sheetTitle)!$A$1:$B$4</definedName>"#
+        var pair = try await cameras(of: "zzArea", names: line)
+        #expect(try await pair.report().outcome == .same)
+        pair.new("xl/workbook.xml", line, "")
+        pair.ticked.names.append(.init("zzArea"))
+        #expect(Set(try await pair.report().lines) == ["nameInUse zzArea", "partChanged"])
+        // the same pictures: the name is missed all the same
+        for image in ["xl/media/image1.emf", "xl/media/image2.emf"] { pair.newBytes[image] = pair.oldBytes[image] }
+        #expect(Set(try await pair.report().lines) == ["nameInUse zzArea"])
+        // one of the sheet went, and the one of the workbook shows other cells
+        let own = #"<definedName name="zzArea" localSheetId="0">\#(Self.sheetTitle)!$A$9</definedName>"#
+        pair = try await cameras(of: "zzArea", names: line + own)
+        #expect(try await pair.report().outcome == .same)
+        pair.new("xl/workbook.xml", own, "")
+        #expect(try await pair.report().lines.contains("partChanged"))
+    }
+
+    @Test func aPictureThatBecameEmpty() async throws {
+        func outcome(_ old: [UInt8], _ new: [UInt8]) async throws -> HealOutcome {
+            var pair = try await cameras()
+            (pair.oldBytes["xl/media/image1.emf"], pair.newBytes["xl/media/image1.emf"]) = (old, new)
+            return try await pair.report().outcome
+        }
+        let (full, empty) = (Self.metafile(1), Self.metafile(2, kind: 70))
+        #expect(try await outcome(full, empty) == .different)
+        #expect(try await outcome(full, Self.metafile(2, records: 0)) == .different)
+        #expect(try await outcome(empty, full) == .same)
+        #expect(try await outcome(empty, Self.metafile(3, kind: 70)) == .same)
+        // drawn in a way that is not read here
+        let other = Self.metafile(2, kind: 70, "EMF+")
+        #expect(try await outcome(full, other) == .different)
+        #expect(try await outcome(other, empty) == .different)
+        #expect(try await outcome(other, full) == .same)
     }
 
     /// Controls and notes are found by the number of their shape: another one is another button.

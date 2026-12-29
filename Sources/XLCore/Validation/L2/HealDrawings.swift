@@ -31,59 +31,168 @@ enum HealShapes {
             && inside.contains { tree.local($0) == "FmlaPict" && tree.text($0)?.isEmpty == false }
     }
 
-    /// Whether the picture with this `Id` is one of cells wherever this part shows it.
-    static func isOfCells(_ id: String, in tree: ElementTree, _ numbers: [String: Int]) -> Bool {
+    /// What the cameras that show the picture with this `Id` say of their cells, as it is written; nil: something else
+    /// in this part shows it too, or nothing does.
+    static func sources(of id: String, in tree: ElementTree, _ numbers: [String: Int]) -> [String]? {
         func shows(_ node: Int) -> Bool {
             (tree.attributes(node) ?? []).contains {
                 $0.value == id && ($0.uri.hasSuffix("/relationships") || $0.local == "relid")
             }
         }
-        func has(_ nodes: Range<Int>, _ local: String, _ isIt: (Int) -> Bool) -> Bool {
-            nodes.contains { tree.local($0) == local && isIt($0) }
-        }
-        let all = tree.nodes.indices.filter(shows).count
-        var ofCells = 0
+        let all = Set(tree.nodes.indices.filter(shows))
+        var ofCells = Set<Int>()
+        var sources: [String] = []
         for node in tree.nodes.indices where ["pic", "shape"].contains(tree.local(node)) {
             let inside = node..<Int(tree.nodes[node].next)
-            let isCamera =
-                tree.local(node) == "pic"
-                ? has(inside, "cameraTool") { camera in
-                    tree.attribute(camera, "cellRange")?.isEmpty == false
-                        && tree.attribute(camera, "spid").map { numbers[$0] != nil } ?? false
+            let shown = inside.filter(shows)
+            guard !shown.isEmpty else { continue }
+            var said: [String?] = []
+            if tree.local(node) == "pic" {
+                said = inside.filter { tree.local($0) == "cameraTool" }.map { camera in
+                    let isKnown = tree.attribute(camera, "spid").map { numbers[$0] != nil } ?? false
+                    return isKnown ? tree.attribute(camera, "cellRange") : nil
                 }
-                : self.isCamera(node, in: tree)
-            if isCamera { ofCells += inside.filter(shows).count }
+            } else if isCamera(node, in: tree) {
+                said = inside.filter { tree.local($0) == "FmlaPict" }.map { tree.text($0) }
+            }
+            // one that says two things says nothing
+            guard said.count == 1, let source = said[0], !source.isEmpty else { return nil }
+            sources.append(source)
+            ofCells.formUnion(shown)
         }
-        return all > 0 && ofCells == all
+        return all.isEmpty || ofCells != all ? nil : sources
     }
 
     /// Two metafiles of one size on the page and for one device. What is drawn may be more or less: a cell in the
     /// picture may show today's date, and Excel draws all cameras of a workbook anew when a name goes. Whether the cells
-    /// are the same is told by the cells, and which of them the picture shows by its shape.
+    /// are the same is told by the cells, and which of them the picture shows by its shape (`HealCameraSource`).
+    ///
+    /// One that drew something and draws nothing now is another picture.
     static func isRedrawn(_ old: [UInt8], _ new: [UInt8]) -> Bool {
-        guard isMetafile(old), isMetafile(new) else { return false }
+        guard let was = drawing(in: old), let now = drawing(in: new) else { return false }
+        guard now == .something || (was == .nothing && now == .nothing) else { return false }
         // all of the header but the edges of what is drawn, the length and the numbers of records and handles
         return [0..<8, 24..<48, 58..<108].allSatisfy { old[$0] == new[$0] }
     }
 
-    /// Whole, record by record ([MS-EMF] 2.3), from the header (2.3.4.2) to the end (2.3.4.1).
-    private static func isMetafile(_ bytes: [UInt8]) -> Bool {
+    private enum Drawing { case nothing, something, unknown }
+
+    /// The records that put something on the page ([MS-EMF] 2.1.1): lines and shapes, whole paths, regions, pictures,
+    /// texts and colours that run into each other. Inside a path a line draws nothing by itself, but then the path does.
+    private static let drawingRecords = Set<UInt32>(
+        Array(2...8) + [15] + Array(41...47) + Array(54...56) + Array(62...64) + Array(71...74) + Array(76...81)
+            + Array(83...92) + [96, 97, 108, 114, 116, 118])
+
+    /// What a whole metafile draws, read record by record ([MS-EMF] 2.3), from the header (2.3.4.2) to the end
+    /// (2.3.4.1); nil: it is none.
+    private static func drawing(in bytes: [UInt8]) -> Drawing? {
         func number(_ place: Int) -> UInt32 {
             (0..<4).reduce(0) { $0 | UInt32(bytes[place + $1]) << (8 * UInt32($1)) }
         }
         guard bytes.count >= 108, number(0) == 1, bytes[40..<44].elementsEqual(" EMF".utf8),
             Int64(number(48)) == Int64(bytes.count)
-        else { return false }
+        else { return nil }
         var (index, records, last) = (0, UInt32(0), UInt32(0))
+        var found = Drawing.nothing
         while bytes.count - index >= 8 {
             last = number(index)
             guard let size = Int(exactly: number(index + 4)), size >= 8, size.isMultiple(of: 4),
                 size <= bytes.count - index
-            else { return false }
+            else { return nil }
+            if drawingRecords.contains(last) {
+                found = .something
+            } else if last == 70, size >= 16, bytes[(index + 12)..<(index + 16)].elementsEqual("EMF+".utf8),
+                found == .nothing
+            {
+                // records of another kind inside a comment ([MS-EMFPLUS]): nobody reads here what they draw
+                found = .unknown
+            }
             index += size
             records += 1
         }
-        return index == bytes.count && last == 14 && records == number(52)
+        return index == bytes.count && last == 14 && records == number(52) ? found : nil
+    }
+}
+
+/// The cells a camera shows: a range on a worksheet of this very workbook, said directly or by a name for one.
+/// Everything else has no cells here that could be compared: a sheet that is gone, another workbook, a calculation, a
+/// name that is not there or stands for more than a range.
+enum HealCameraSource {
+    /// The sheet and the range, one way to say it; nil: not understood.
+    ///
+    /// - Parameter sheet: the title of the one the camera is on; nil: not known.
+    static func cells(_ text: String, on sheet: String?, _ workbook: HealWorkbook, in book: HealBook) -> String? {
+        guard let source = parse(text) else { return nil }
+        switch source.what {
+        case .range(let range):
+            guard !source.isOfWorkbook || source.sheet != nil, let title = source.sheet ?? sheet else { return nil }
+            return place(range, title, workbook, book)
+        case .name(let name):
+            // [0]!Name: one of the whole workbook
+            let own = source.isOfWorkbook ? source.sheet : source.sheet ?? sheet
+            for scope in own.map({ [$0, nil] }) ?? [nil] {
+                let key = HealWorkbook.key(name, scope)
+                let found = workbook.names.filter { $0.key == key }
+                guard !found.isEmpty else { continue }
+                guard found.count == 1, let body = parse(found[0].body), case .range(let range) = body.what,
+                    let title = body.sheet
+                else { return nil }
+                return place(range, title, workbook, book)
+            }
+            return nil
+        }
+    }
+
+    private static func place(
+        _ range: String, _ title: String, _ workbook: HealWorkbook, _ book: HealBook
+    ) -> String? {
+        let own = workbook.sheets.filter { L2Fold.of($0.title) == L2Fold.of(title) }
+        guard own.count == 1, let part = own[0].part, book.role(of: part) == .sheet else { return nil }
+        return L2Fold.of(title) + "!" + range
+    }
+
+    private enum What {
+        /// Without `$`.
+        case range(String)
+        case name(String)
+    }
+
+    private static func parse(_ text: String) -> (isOfWorkbook: Bool, sheet: String?, what: What)? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // no source is longer, and no formula worth the time
+        guard text.utf8.count <= 1_024 else { return nil }
+        let bytes = Array(text.utf8)
+        func word(_ token: FormulaToken) -> String { String(decoding: bytes[token.range], as: UTF8.self) }
+        var tokens = FormulaLexer.tokens(of: text)[...]
+        // what stands around the name of a sheet and the number of a workbook; no array, no column of a table
+        guard tokens.allSatisfy({ $0.kind != .syntax || ["'", "!", "[", "]"].contains(word($0)) }) else { return nil }
+        tokens.removeAll { $0.kind == .syntax }
+
+        var isOfWorkbook = false
+        if tokens.first?.kind == .externalIndex {
+            guard word(tokens.removeFirst()) == "0" else { return nil }
+            isOfWorkbook = true
+        }
+        var sheet: String?
+        if let first = tokens.first, case .sheetName(let isQuoted) = first.kind {
+            sheet = isQuoted ? word(first).replacing("''", with: "'") : word(first)
+            tokens.removeFirst()
+        }
+        let words = tokens.map(word)
+        switch tokens.map(\.kind) {
+        case [.definedName]: return (isOfWorkbook, sheet, .name(words[0]))
+        case [.reference]:
+            guard FormulaLexer.isCell(Array(words[0].utf8)[...]) else { return nil }
+        case [.reference, .op, .reference]:
+            let (first, last) = (Array(words[0].utf8)[...], Array(words[2].utf8)[...])
+            let isRange =
+                FormulaLexer.isCell(first) && FormulaLexer.isCell(last)
+                || FormulaLexer.isColumn(first) && FormulaLexer.isColumn(last)
+                || FormulaLexer.isRow(first) && FormulaLexer.isRow(last)
+            guard isRange, words[1] == ":" else { return nil }
+        default: return nil
+        }
+        return (isOfWorkbook, sheet, .range(words.joined().replacing("$", with: "").uppercased()))
     }
 }
 

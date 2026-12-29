@@ -209,16 +209,23 @@ final class HealBook {
         try links(of: chart).contains { $0.type.hasSuffix("/themeOverride") }
     }
 
-    /// Whatever shows this picture shows cells with it.
-    func isPictureOfCells(_ part: PartName) throws(HealFailure) -> Bool {
-        let lines = lines[part.asciiLowercased] ?? []
-        for line in lines {
+    /// The cells this picture shows, if whatever shows it is a camera, and the cells are in this workbook.
+    func picturedCells(_ part: PartName, _ workbook: HealWorkbook) throws(HealFailure) -> Set<String>? {
+        var cells = Set<String>()
+        for line in lines[part.asciiLowercased] ?? [] {
             guard let owner = line.owner, line.type.hasSuffix("/image"), let root = try root(of: owner),
                 root.local == "xml" || HealShapes.drawing.contains(root.uri),
-                HealShapes.isOfCells(line.id, in: try tree(of: owner), try shapeNumbers(for: owner))
-            else { return false }
+                let sources = HealShapes.sources(of: line.id, in: try tree(of: owner), try shapeNumbers(for: owner))
+            else { return nil }
+            // an address without a sheet is of the one the drawing is on
+            let sheets = Set((lines[owner.asciiLowercased] ?? []).map { $0.owner?.asciiLowercased })
+            let sheet = sheets.count == 1 ? sheets.first?.flatMap { workbook.title(of: PartName(rawValue: $0)) } : nil
+            for source in sources {
+                guard let own = HealCameraSource.cells(source, on: sheet, workbook, in: self) else { return nil }
+                cells.insert(own)
+            }
         }
-        return !lines.isEmpty
+        return cells.isEmpty ? nil : cells
     }
 
     /// nil: more than a picture or a project of macros may take.
