@@ -79,6 +79,7 @@ jobs:
           swift-version: ${{ env.SWIFT_VERSION }}
           swift-build: ${{ env.SWIFT_BUILD }}
       - name: Build
-        run: swift build --build-tests -c release -Xswiftc -enable-testing
+        # debug: the tests of the core alone take the optimizer there more than half an hour
+        run: swift build --build-tests
       - name: Test
-        run: swift test --skip-build -c release -Xswiftc -enable-testing
+        run: swift test --skip-build
