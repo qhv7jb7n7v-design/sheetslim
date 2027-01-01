@@ -262,6 +262,9 @@ final class LineMap {
     private var inverse: [Int32]
     private let lastOld: Int
     private let lastNew: Int
+    /// The last lines with something in them; 0: there is none.
+    private let endOld: Int
+    private let endNew: Int
     private let limit: Int
     /// How far the empty lines below the last pair went.
     private let tail: Int
@@ -278,6 +281,8 @@ final class LineMap {
         pairNew = lines.pairNew
         lastOld = lines.lastOld
         lastNew = lines.lastNew
+        endOld = lines.keysOld.lastIndex { $0 != 0 } ?? 0
+        endNew = lines.keysNew.lastIndex { $0 != 0 } ?? 0
         self.limit = limit
         let paired = lines.pairOld.indices.filter { lines.pairOld[$0] != 0 }
         let keeps = MatchOrder.rising(paired.map { lines.pairOld[$0] })
@@ -323,6 +328,19 @@ final class LineMap {
         if isSteady { return line }
         if line <= lastNew { return line > 0 ? Int(inverse[line]) : 0 }
         return line - tail > lastOld ? min(line - tail, limit) : 0
+    }
+
+    /// The line went, or nothing is left in it and behind it: whether the last line was removed or only cleared
+    /// cannot be told.
+    func isGone(old line: Int) -> Bool {
+        let place = new(line)
+        return place == 0 || (line <= endOld && endNew > 0 && place > endNew)
+    }
+
+    /// The same from the other side: the line came, or is the first one behind what was filled.
+    func isNew(_ line: Int) -> Bool {
+        let place = old(line)
+        return place == 0 || (line <= endNew && endOld > 0 && place > endOld)
     }
 
     /// Whether a reference to `old` became a reference to `new` by itself.

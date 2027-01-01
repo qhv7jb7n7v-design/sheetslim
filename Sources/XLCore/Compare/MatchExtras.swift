@@ -73,7 +73,7 @@ enum MatchExtras {
             let partners = [
                 first.flatMap { byFirst[key($0.row, $0.column)] }, last.flatMap { byLast[key($0.row, $0.column)] },
             ].compactMap { $0 }.filter { !isTaken[$0] }
-            if let same = partners.first(where: { isSame(area, newAreas[$0], layout) }) {
+            if let same = partners.first(where: { isKept(area, newAreas[$0], layout) }) {
                 isTaken[same] = true
             } else if let other = partners.first {
                 isTaken[other] = true
@@ -82,14 +82,14 @@ enum MatchExtras {
                     Found(
                         row: Int(now.firstRow), column: Int(now.firstColumn), isRemoved: false,
                         change: TextChange(place: text(now), before: text(area), after: text(now))))
-            } else {
+            } else if !wentWithLines(area, layout) {
                 found.append(
                     Found(
                         row: Int(area.firstRow), column: Int(area.firstColumn), isRemoved: true,
                         change: TextChange(place: text(area), before: text(area), after: nil)))
             }
         }
-        for (index, area) in newAreas.enumerated() where !isTaken[index] {
+        for (index, area) in newAreas.enumerated() where !isTaken[index] && !cameWithLines(area, layout) {
             found.append(
                 Found(
                     row: Int(area.firstRow), column: Int(area.firstColumn), isRemoved: false,
@@ -102,6 +102,51 @@ enum MatchExtras {
     private static func unique(_ areas: [GridArea]) -> [GridArea] {
         var seen: Set<GridArea> = []
         return areas.filter { seen.insert($0).inserted }
+    }
+
+    /// The same cells, but for the lines that came or went.
+    private static func isKept(_ a: GridArea, _ b: GridArea, _ layout: SheetLayout) -> Bool {
+        if isSame(a, b, layout) { return true }
+        let rows = layout.rows(old: Int(a.firstColumn))
+        var before = a
+        while before.lastRow > before.firstRow, rows.isGone(old: Int(before.lastRow)) { before.lastRow -= 1 }
+        while before.lastColumn > before.firstColumn, layout.columns.isGone(old: Int(before.lastColumn)) {
+            before.lastColumn -= 1
+        }
+        var after = b
+        while after.lastRow > after.firstRow, rows.isNew(Int(after.lastRow)) { after.lastRow -= 1 }
+        while after.lastColumn > after.firstColumn, layout.columns.isNew(Int(after.lastColumn)) {
+            after.lastColumn -= 1
+        }
+        return (before != a || after != b) && isSame(before, after, layout)
+    }
+
+    /// Lines went and left at most one cell of the area: Excel keeps no such area.
+    private static func wentWithLines(_ area: GridArea, _ layout: SheetLayout) -> Bool {
+        let rows = layout.rows(old: Int(area.firstColumn))
+        let left = (
+            rows: left(area.firstRow, area.lastRow) { !rows.isGone(old: $0) },
+            columns: left(area.firstColumn, area.lastColumn) { !layout.columns.isGone(old: $0) }
+        )
+        if left.rows == 0 || left.columns == 0 { return true }
+        return left == (1, 1) && (area.firstRow < area.lastRow || area.firstColumn < area.lastColumn)
+    }
+
+    /// An area of a line that came is told by the line.
+    private static func cameWithLines(_ area: GridArea, _ layout: SheetLayout) -> Bool {
+        let rows = layout.rows(new: Int(area.firstColumn))
+        return left(area.firstRow, area.lastRow) { rows.old($0) != 0 } == 0
+            || left(area.firstColumn, area.lastColumn) { layout.columns.old($0) != 0 } == 0
+    }
+
+    /// 2: two lines or more.
+    private static func left(_ first: Int32, _ last: Int32, _ isLeft: (Int) -> Bool) -> Int {
+        var count = 0
+        for line in stride(from: Int(first), through: Int(last), by: 1) where isLeft(line) {
+            count += 1
+            if count == 2 { break }
+        }
+        return count
     }
 
     private static func isSame(_ a: GridArea, _ b: GridArea, _ layout: SheetLayout) -> Bool {

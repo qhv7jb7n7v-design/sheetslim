@@ -304,8 +304,7 @@ struct MatchRealBookTests {
             where !(shift.kind == .removeRow || shift.kind == .removeColumn) || note.after != nil {
                 found.append("note \(note.place)")
             }
-            for merge in sheet.merges
-            where !(shift.kind == .removeRow || shift.kind == .removeColumn) || merge.after != nil {
+            for merge in sheet.merges {
                 found.append("merge \(merge.place) \(merge.before ?? "-") > \(merge.after ?? "-")")
             }
             if sheet.kind != .matched || sheet.isMoved || sheet.isRenamed { found.append("sheet \(sheet.kind)") }
