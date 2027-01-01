@@ -115,7 +115,7 @@ struct OutputFile {
     /// been taken, and `CancellationError` if the task was cancelled before the rename.
     func write(_ data: Data) throws {
         #if os(Windows)
-            throw POSIXError(.ENOTSUP)  // docs/plans/windows, card 07
+            throw OutputFileError.io(errno: ENOTSUP)  // docs/plans/windows, card 07
         #else
             let folder = URL(filePath: path).deletingLastPathComponent()
             let temporary = folder.appending(path: ".xlopt-\(UUID().uuidString).tmp").path
