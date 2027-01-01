@@ -6,6 +6,15 @@ struct IntakeOpenAction {
     let run: @MainActor () -> Void
 }
 
+/// What "Compare Workbooks…" does in the window that has the focus; nil while a copy is being written or chosen.
+struct CompareOpenAction {
+    let run: @MainActor () -> Void
+}
+
+private struct CompareOpenKey: FocusedValueKey {
+    typealias Value = CompareOpenAction
+}
+
 private struct IntakeOpenKey: FocusedValueKey {
     typealias Value = IntakeOpenAction
 }
@@ -16,11 +25,17 @@ extension FocusedValues {
         get { self[IntakeOpenKey.self] }
         set { self[IntakeOpenKey.self] = newValue }
     }
+
+    var compareOpen: CompareOpenAction? {
+        get { self[CompareOpenKey.self] }
+        set { self[CompareOpenKey.self] = newValue }
+    }
 }
 
-/// «File → Open…» ⌘O, below «New Window» (design 1.7 §2).
+/// «File → Open…» ⌘O and «Compare Workbooks…» ⇧⌘D, below «New Window» (design 1.7 §2).
 public struct IntakeCommands: Commands {
     @FocusedValue(\.intakeOpen) private var open
+    @FocusedValue(\.compareOpen) private var compare
 
     public init() {}
 
@@ -29,6 +44,9 @@ public struct IntakeCommands: Commands {
             Button(Localizer.app.t(.menuOpen)) { open?.run() }
                 .keyboardShortcut("o")
                 .disabled(open == nil)
+            Button(Localizer.app.t(.compareMenu)) { compare?.run() }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(compare == nil)
         }
     }
 }

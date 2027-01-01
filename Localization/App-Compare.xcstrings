@@ -1,0 +1,1930 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "ui.compare.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Others"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить другие книги"
+          }
+        }
+      }
+    },
+    "ui.compare.blocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workbook with marks can be made: %1$@ The report can be saved."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книгу с отметками сделать нельзя: %1$@ Отчёт сохранить можно."
+          }
+        }
+      }
+    },
+    "ui.compare.blocked.errors": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new version is written with errors, and changing it could lose data."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "новая версия записана с ошибками, и при изменении можно потерять данные."
+          }
+        }
+      }
+    },
+    "ui.compare.blocked.extension": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the extension of the new version does not match its content."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "расширение новой версии не соответствует содержимому."
+          }
+        }
+      }
+    },
+    "ui.compare.blocked.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new version cannot be changed safely."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "новую версию нельзя безопасно изменить."
+          }
+        }
+      }
+    },
+    "ui.compare.choose.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We show what has changed and can make a copy of the new version with the changes marked."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покажем, что изменилось, и сможем сделать копию новой версии с отметками."
+          }
+        }
+      }
+    },
+    "ui.compare.choose.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which two versions shall we compare?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какие две версии сравнить?"
+          }
+        }
+      }
+    },
+    "ui.compare.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад"
+          }
+        }
+      }
+    },
+    "ui.compare.failed.again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Elsewhere…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить в другое место…"
+          }
+        }
+      }
+    },
+    "ui.compare.failed.cancelled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cancelled saving. Nothing was written."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы отменили сохранение. Ничего не записано."
+          }
+        }
+      }
+    },
+    "ui.compare.failed.check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook came out with an error, so we did not save it. This is a bug in SheetSlim, not in your workbook. You can save a report instead."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга получилась с ошибкой, поэтому мы её не сохранили. Это ошибка SheetSlim, а не вашей книги. Вместо неё можно сохранить отчёт."
+          }
+        }
+      }
+    },
+    "ui.compare.failed.safe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The versions you compared are intact."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версии, которые вы сравнивали, целы."
+          }
+        }
+      }
+    },
+    "ui.compare.failed.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version changed after the comparison. Compare the workbooks again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая версия изменилась после сравнения. Сравните книги заново."
+          }
+        }
+      }
+    },
+    "ui.compare.failed.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook with marks is not saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга с отметками не сохранена"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.cells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ячейки"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.columns": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Столбцы"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.formats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formatting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформление"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочее"
+          }
+        }
+      }
+    },
+    "ui.compare.filter.rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строки"
+          }
+        }
+      }
+    },
+    "ui.compare.key.column": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Столбец"
+          }
+        }
+      }
+    },
+    "ui.compare.key.named": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "ui.compare.key.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не использовать"
+          }
+        }
+      }
+    },
+    "ui.compare.key.run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить заново"
+          }
+        }
+      }
+    },
+    "ui.compare.key.sample": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – for example, “%2$@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – например, «%2$@»"
+          }
+        }
+      }
+    },
+    "ui.compare.key.sheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лист"
+          }
+        }
+      }
+    },
+    "ui.compare.key.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the rows have a code, a number or another value that does not repeat, choose that column: the rows are matched by it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если в строках есть артикул, номер или другое значение, которое не повторяется, выберите этот столбец: строки сопоставим по нему."
+          }
+        }
+      }
+    },
+    "ui.compare.key.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match the rows by a column…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопоставлять строки по столбцу…"
+          }
+        }
+      }
+    },
+    "ui.compare.key.used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows are matched by a column: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строки сопоставлены по столбцу: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.key.usedItem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheet “%1$@”, column %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "лист «%1$@», столбец %2$@"
+          }
+        }
+      }
+    },
+    "ui.compare.looks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare the formatting too"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнивать и оформление"
+          }
+        }
+      }
+    },
+    "ui.compare.looks.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font, fill, borders, number format. There may be many such changes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шрифт, заливка, рамки, формат чисел. Таких изменений бывает много."
+          }
+        }
+      }
+    },
+    "ui.compare.menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Workbooks…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить книги…"
+          }
+        }
+      }
+    },
+    "ui.compare.need.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the same file twice. Choose two different files."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это один и тот же файл. Выберите два разных файла."
+          }
+        }
+      }
+    },
+    "ui.compare.need.both": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose both workbooks: the old version and the new one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите обе книги: старую версию и новую."
+          }
+        }
+      }
+    },
+    "ui.compare.need.new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the new version too."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите ещё новую версию."
+          }
+        }
+      }
+    },
+    "ui.compare.need.old": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the old version too."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите ещё старую версию."
+          }
+        }
+      }
+    },
+    "ui.compare.need.replace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the workbook we could not compare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замените книгу, которую не удалось сравнить."
+          }
+        }
+      }
+    },
+    "ui.compare.new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стало"
+          }
+        }
+      }
+    },
+    "ui.compare.new.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new version"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "новая версия"
+          }
+        }
+      }
+    },
+    "ui.compare.notice.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To compare other workbooks, press “Compare Others”."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы сравнить другие книги, нажмите «Сравнить другие книги»."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.bothTaken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both places are taken. Drop the file on “Before” or “After” to replace that workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оба места заняты. Перетащите файл на «Было» или «Стало», чтобы заменить книгу."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.firstTwo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We compare two workbooks at a time, so we took the first two."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За один раз сравниваем две книги, поэтому взяли первые две."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose workbooks, not a folder."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите книги, а не папку."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.notAFile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only files can be compared."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить можно только файлы."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.order": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Before” was changed later than “After”. If this is not what you meant, swap them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Было» изменена позже, чем «Стало». Если так не задумано, поменяйте их местами."
+          }
+        }
+      }
+    },
+    "ui.compare.notice.wait": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is being saved. Wait for the end or cancel."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга сохраняется. Дождитесь конца или отмените."
+          }
+        }
+      }
+    },
+    "ui.compare.old": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Было"
+          }
+        }
+      }
+    },
+    "ui.compare.old.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the old version"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "старая версия"
+          }
+        }
+      }
+    },
+    "ui.compare.open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Two Versions of a Workbook…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить две версии книги…"
+          }
+        }
+      }
+    },
+    "ui.compare.pair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %1$@. After: %2$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Было: %1$@. Стало: %2$@."
+          }
+        }
+      }
+    },
+    "ui.compare.pair.folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (folder “%2$@”)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (папка «%2$@»)"
+          }
+        }
+      }
+    },
+    "ui.compare.panel.choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать"
+          }
+        }
+      }
+    },
+    "ui.compare.panel.chooseNew": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the new version of the workbook. You can choose both files at once."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите новую версию книги. Можно выбрать сразу оба файла."
+          }
+        }
+      }
+    },
+    "ui.compare.panel.chooseOld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the old version of the workbook. You can choose both files at once."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите старую версию книги. Можно выбрать сразу оба файла."
+          }
+        }
+      }
+    },
+    "ui.compare.panel.message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose where to save the new workbook with marks. The versions you compare are not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите, куда сохранить новую книгу с отметками. Версии, которые вы сравниваете, не изменятся."
+          }
+        }
+      }
+    },
+    "ui.compare.panel.prompt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить"
+          }
+        }
+      }
+    },
+    "ui.compare.panel.report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report has file names, sheet names and the contents of changed cells. Look at it before you send it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В отчёте есть имена файлов и листов и содержимое изменённых ячеек. Просмотрите его перед отправкой."
+          }
+        }
+      }
+    },
+    "ui.compare.recalculated.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody edited these cells: what their formulas refer to has changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти ячейки никто не правил: изменилось то, на что ссылаются их формулы."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.addIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is an Excel add-in, not a workbook. Choose an .xlsx or .xlsm file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это надстройка Excel, а не книга. Выберите файл .xlsx или .xlsm."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.damaged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is damaged. Open it in Excel, let it repair the workbook, save a copy and choose the copy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл повреждён. Откройте его в Excel, согласитесь на восстановление, сохраните копию и выберите её."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.extension": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file extension does not match the content. Open the workbook in Excel, save it as .xlsx and choose the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расширение файла не соответствует содержимому. Откройте книгу в Excel, сохраните как .xlsx и выберите новый файл."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.noAccess": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file cannot be read. Check that it is in its place and that you have access to it, and choose it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не читается. Проверьте, что он на месте и у вас есть к нему доступ, и выберите его снова."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.notBook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not an Excel workbook. Choose an .xlsx or .xlsm file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не книга Excel. Выберите файл .xlsx или .xlsm."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is protected with a password. Remove the password in Excel and choose the file again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга защищена паролем. Снимите пароль в Excel и выберите файл снова."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.spoken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We could not compare. %1$@: %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить не получилось. %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "ui.compare.refused.tooLarge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are too many filled cells in this workbook: we compare up to 6 million. Delete the sheets you do not need in a copy and choose it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой книге слишком много заполненных ячеек: сравниваем до 6 миллионов. Удалите в копии лишние листы и выберите её."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is written with errors, and we could not read it. Open it in Excel, save a copy and choose the copy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга записана с ошибками, и прочитать её не удалось. Откройте её в Excel, сохраните копию и выберите её."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.xls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the old .xls format (Excel 97–2003). Open the workbook in Excel, save it as .xlsx and choose the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это старый формат .xls (Excel 97–2003). Откройте книгу в Excel, сохраните как .xlsx и выберите новый файл."
+          }
+        }
+      }
+    },
+    "ui.compare.refused.xlsb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a binary workbook (.xlsb), which we do not compare. Open it in Excel, save it as .xlsx and choose the new file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это двоичная книга (.xlsb), такие мы не сравниваем. Откройте её в Excel, сохраните как .xlsx и выберите новый файл."
+          }
+        }
+      }
+    },
+    "ui.compare.report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a Report…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить отчёт…"
+          }
+        }
+      }
+    },
+    "ui.compare.report.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report is saved: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёт сохранён: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить"
+          }
+        }
+      }
+    },
+    "ui.compare.safe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both workbooks are open for reading only. Your data stays on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обе книги открыты только для чтения. Данные не покидают этот Mac."
+          }
+        }
+      }
+    },
+    "ui.compare.safe.marked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The marks go into a new workbook. The two versions you compare are not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметки попадут в новую книгу. Обе версии, которые вы сравниваете, не изменятся."
+          }
+        }
+      }
+    },
+    "ui.compare.save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a Workbook with Marks…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить книгу с отметками…"
+          }
+        }
+      }
+    },
+    "ui.compare.saved.back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the Changes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "К изменениям"
+          }
+        }
+      }
+    },
+    "ui.compare.saved.excel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Excel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в Excel"
+          }
+        }
+      }
+    },
+    "ui.compare.saved.finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать в Finder"
+          }
+        }
+      }
+    },
+    "ui.compare.saved.marks": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld changed cell is highlighted in colour on the sheets."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld changed cells are highlighted in colour on the sheets."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "На листах выделена цветом %1$lld изменённая ячейка."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "На листах выделены цветом %1$lld изменённые ячейки."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "На листах выделены цветом %1$lld изменённых ячеек."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "На листах выделены цветом %1$lld изменённой ячейки."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.compare.saved.remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To remove the colours in Excel, open Home, Conditional Formatting and choose Clear Rules. The rules of your own workbook go with them, so do it in this copy only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать выделение в Excel: вкладка «Главная», кнопка «Условное форматирование», «Удалить правила». Вместе с ним уйдут и ваши правила, поэтому делайте это только в этой копии."
+          }
+        }
+      }
+    },
+    "ui.compare.saved.sheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of changes is on the first sheet, “%1$@”."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список изменений – на первом листе «%1$@»."
+          }
+        }
+      }
+    },
+    "ui.compare.saved.sources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We only read the two versions you compared."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обе версии, которые вы сравнивали, мы только читали."
+          }
+        }
+      }
+    },
+    "ui.compare.saved.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workbook is saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга сохранена"
+          }
+        }
+      }
+    },
+    "ui.compare.search": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the changes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти в изменениях"
+          }
+        }
+      }
+    },
+    "ui.compare.search.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the search"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить поиск"
+          }
+        }
+      }
+    },
+    "ui.compare.search.nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was found. Change the words or choose “All”."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не нашлось. Измените слова или выберите «Все»."
+          }
+        }
+      }
+    },
+    "ui.compare.search.searching": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем…"
+          }
+        }
+      }
+    },
+    "ui.compare.section.found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдено: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.compare.signed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version has a digital signature. In the workbook with marks it will not be valid."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая версия подписана цифровой подписью. В книге с отметками подпись станет недействительной."
+          }
+        }
+      }
+    },
+    "ui.compare.slot.change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Another…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать другую…"
+          }
+        }
+      }
+    },
+    "ui.compare.slot.choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать…"
+          }
+        }
+      }
+    },
+    "ui.compare.slot.drop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a workbook here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите книгу сюда"
+          }
+        }
+      }
+    },
+    "ui.compare.slot.folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder “%1$@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка «%1$@»"
+          }
+        }
+      }
+    },
+    "ui.compare.slot.modified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed on %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменена %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.slot.waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the disk to answer…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждём ответа диска…"
+          }
+        }
+      }
+    },
+    "ui.compare.spoken.after": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стало: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.spoken.before": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Было: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.spoken.beforeAfter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was %1$@, now %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Было %1$@, стало %2$@"
+          }
+        }
+      }
+    },
+    "ui.compare.step.books": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two Versions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Две версии"
+          }
+        }
+      }
+    },
+    "ui.compare.step.changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что изменилось"
+          }
+        }
+      }
+    },
+    "ui.compare.step.marked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked Workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книга с отметками"
+          }
+        }
+      }
+    },
+    "ui.compare.suffix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "comparison"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "сравнение"
+          }
+        }
+      }
+    },
+    "ui.compare.swap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поменять местами"
+          }
+        }
+      }
+    },
+    "ui.compare.swapped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swapped. Before: %1$@. After: %2$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поменяли местами. Было: %1$@. Стало: %2$@."
+          }
+        }
+      }
+    },
+    "ui.compare.target.extension": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name must end with %1$@, like the new version. Otherwise Excel may not open the workbook."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имя должно оканчиваться на %1$@, как у новой версии. Иначе Excel может не открыть книгу."
+          }
+        }
+      }
+    },
+    "ui.compare.target.isNew": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the new version. Choose another name or place."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это новая версия. Выберите другое имя или место."
+          }
+        }
+      }
+    },
+    "ui.compare.target.isOld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the old version. Choose another name or place."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это старая версия. Выберите другое имя или место."
+          }
+        }
+      }
+    },
+    "ui.compare.target.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It cannot be saved here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить сюда нельзя"
+          }
+        }
+      }
+    },
+    "ui.compare.unchanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets with no changes: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Листы без изменений: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparison of two versions of a workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнение двух версий книги"
+          }
+        }
+      }
+    },
+    "ui.compare.work.checking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the saved workbook…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем сохранённую книгу…"
+          }
+        }
+      }
+    },
+    "ui.compare.work.compare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for what has changed…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем, что изменилось…"
+          }
+        }
+      }
+    },
+    "ui.compare.work.marking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the workbook with marks…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняем книгу с отметками…"
+          }
+        }
+      }
+    },
+    "ui.compare.work.new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the new version…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читаем новую версию…"
+          }
+        }
+      }
+    },
+    "ui.compare.work.old": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the old version…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читаем старую версию…"
+          }
+        }
+      }
+    },
+    "ui.compare.work.stopping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливаем…"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
