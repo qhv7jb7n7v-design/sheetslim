@@ -38,7 +38,7 @@ jobs:
           name: xlcore-site-module
           path: wasm/xlcore.wasm
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   build:
     name: The site, twice, and its tests
@@ -71,7 +71,7 @@ jobs:
           name: addin-site
           path: site/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   publish:
     name: Publish — closed until the review of the site

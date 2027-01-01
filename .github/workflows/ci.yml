@@ -75,14 +75,17 @@ jobs:
           name: openxml-pairs
           path: openxml-pairs/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
       - name: Keep the release files for macOS 15
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-files
-          path: dist/
+          path: |
+            dist/*.zip
+            dist/*.tar
+            dist/SHA256SUMS
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   macos15:
     # НФТ-7, В-1 of the 0.1 review: the minimum macOS runs what macos-26 built, as a user gets it.
@@ -330,14 +333,24 @@ jobs:
         run: |
           set -euo pipefail
           swift build -c release -Xswiftc -static-stdlib --scratch-path .build-native --product xlcore
-          cp "$(swift build -c release -Xswiftc -static-stdlib --scratch-path .build-native --show-bin-path)/xlcore" wasm/xlcore
+          mkdir -p wasm-check
+          mv wasm/wasmtext.wasm wasm-check/
+          cp "$(swift build -c release -Xswiftc -static-stdlib --scratch-path .build-native --show-bin-path)/xlcore" wasm-check/xlcore
+          strip wasm-check/xlcore  # 143 MB with its symbols, 47 MB of every artifact
       - name: Keep the module
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: xlcore-wasm
-          path: wasm/
+          path: wasm/xlcore.wasm
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
+      - name: Keep what the next job compares it with
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: xlcore-check
+          path: wasm-check/
+          if-no-files-found: error
+          retention-days: 3
 
   addin:
     name: The add-in — the pane, and the module against the core
@@ -358,11 +371,17 @@ jobs:
         with:
           name: xlcore-wasm
           path: wasm
+      - name: The programs it is compared with
+        if: ${{ !cancelled() && needs.wasm.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xlcore-check
+          path: wasm-check
       - name: The module against the same core built for this machine
         if: ${{ !cancelled() && needs.wasm.result == 'success' }}
         run: |
-          chmod +x wasm/xlcore
-          node --no-warnings Tools/wasm-compare.mjs --module wasm/xlcore.wasm --text wasm/wasmtext.wasm --native wasm/xlcore
+          chmod +x wasm-check/xlcore
+          node --no-warnings Tools/wasm-compare.mjs --module wasm/xlcore.wasm --text wasm-check/wasmtext.wasm --native wasm-check/xlcore
       - name: The pane with the module
         if: ${{ !cancelled() && needs.wasm.result == 'success' }}
         run: node --expose-gc --test Addin/test/pane-core.test.mjs Addin/test/wasi-module.test.mjs
