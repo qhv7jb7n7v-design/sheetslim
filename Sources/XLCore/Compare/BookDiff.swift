@@ -249,6 +249,22 @@ public struct SheetDiff: Sendable, Hashable, Codable {
 /// What is compared only as "changed or not".
 public enum CompareObject: String, Sendable, Hashable, Codable, CaseIterable {
     case charts, pictures, pivotTables, tables, macros, externalLinks, connections, conditionalFormats, dataValidation
+    /// Hidden rows and columns: only how many there are.
+    case hiddenLines
+    /// Where the links of cells lead.
+    case hyperlinks
+    /// The text of shapes and text boxes.
+    case shapes
+    case filters
+    /// Formulas entered as arrays: how many.
+    case arrayFormulas
+    /// Of sheets and of the structure of the book.
+    case protection
+    case headersFooters
+    /// Automatic or manual recalculation.
+    case calculation
+    /// The year dates are counted from.
+    case dateSystem
 }
 
 public struct ObjectChange: Sendable, Hashable, Codable {
