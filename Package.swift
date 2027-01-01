@@ -110,6 +110,17 @@ var targets: [Target] = [
     ]
 #endif
 
+// The probe of Windows (docs/plans/windows, cards 04-06) reads and writes nothing: the two suites of what is ported,
+// without the tests of writing, which do not compile there.
+#if os(Windows)
+    let windowsTests = ["XLPackageTests", "XLCoreTests"]
+    targets.removeAll {
+        ($0.type == .test && !windowsTests.contains($0.name)) || ["PaneCore", "wasmtext"].contains($0.name)
+    }
+    products.removeAll { $0.name == "xlcore" }
+    targets.first { $0.name == "XLPackageTests" }?.exclude = ["FileCommitTests.swift", "FileProtectionTests.swift"]
+#endif
+
 let package = Package(
     name: "sheetslim",
     platforms: [.macOS(.v15)],

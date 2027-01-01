@@ -23,7 +23,9 @@ enum XLopt {
         for line in outcome.errors { writeError(line) }
         var code = Interrupts.exitCode(of: outcome)
         // a closed pipe must not end the process before it says that there is a copy
-        if !outcome.outputErrors.isEmpty { signal(SIGPIPE, SIG_IGN) }
+        #if !os(Windows)  // there a write into a closed pipe is an error and nothing more
+            if !outcome.outputErrors.isEmpty { signal(SIGPIPE, SIG_IGN) }
+        #endif
         do {
             try FileHandle.standardOutput.write(contentsOf: outcome.output)
         } catch {

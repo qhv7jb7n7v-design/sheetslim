@@ -169,12 +169,6 @@ private func laughs(_ body: String) -> String {
         }
     }
 
-    private func threadCPUSeconds() -> Double {
-        var time = timespec()
-        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
-        return Double(time.tv_sec) + Double(time.tv_nsec) / 1e9
-    }
-
     /// libxml2 2.9.13 compares attributes of one tag pairwise (quadratic, one call, no cancellation), so it never gets
     /// more than the limit (ADR-0009, item 1). A part of nothing but the longest tags allowed is read in good time.
     @Test func manyAttributesBound() {

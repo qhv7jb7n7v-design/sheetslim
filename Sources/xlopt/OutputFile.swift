@@ -76,7 +76,9 @@ struct OutputFile {
     func check() throws(Refusal) {
         try checkName()
         let folder = URL(filePath: path).deletingLastPathComponent().path
-        guard access(folder, W_OK | X_OK) == 0 else { throw .noFolder(folder) }
+        #if !os(Windows)  // nothing is written there yet, and `write` says so
+            guard access(folder, W_OK | X_OK) == 0 else { throw .noFolder(folder) }
+        #endif
     }
 
     private func checkName() throws(Refusal) {
@@ -87,16 +89,22 @@ struct OutputFile {
         if let workbook, standard(path) == standard(workbook) { throw .isWorkbook }
         guard let target = FileIdentity(path: path) else {
             try checkExtension()
-            // a link that leads nowhere is a name too
-            var status = stat()
-            if !overwrite, lstat(path, &status) == 0 { throw .exists }
+            #if !os(Windows)
+                // a link that leads nowhere is a name too
+                var status = stat()
+                if !overwrite, lstat(path, &status) == 0 { throw .exists }
+            #endif
             return
         }
         if target == inputAtStart || target == FileIdentity(path: input) { throw .isInput }
         if let keyFile, target == FileIdentity(path: keyFile) { throw .isKey }
         if let workbook, target == FileIdentity(path: workbook) { throw .isWorkbook }
-        var status = stat()
-        guard stat(path, &status) == 0, status.st_mode & S_IFMT == S_IFREG else { throw .notFile }
+        #if os(Windows)
+            guard (try? ReadOnlyFile(url: URL(filePath: path))) != nil else { throw .notFile }
+        #else
+            var status = stat()
+            guard stat(path, &status) == 0, status.st_mode & S_IFMT == S_IFREG else { throw .notFile }
+        #endif
         try checkExtension()
         if !overwrite { throw .exists }
     }
@@ -106,38 +114,42 @@ struct OutputFile {
     /// Throws `Refusal` if the path has meanwhile become one of the files that were read or, without `overwrite`, has
     /// been taken, and `CancellationError` if the task was cancelled before the rename.
     func write(_ data: Data) throws {
-        let folder = URL(filePath: path).deletingLastPathComponent()
-        let temporary = folder.appending(path: ".xlopt-\(UUID().uuidString).tmp").path
-        let descriptor = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        Self.pending.withLock { $0 = temporary }
-        var renamed = false
-        defer {
-            if !renamed { unlink(temporary) }
-            Self.pending.withLock { $0 = nil }
-        }
-        do {
-            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
-            defer { close(descriptor) }
-            try handle.write(contentsOf: data)
-            FileProtection.limit(
-                descriptor, to: readersAtStart + (books + [path]).compactMap { FileReaders(path: $0) })
-        }
-        try Task.checkCancellation()
-        try check()
-        let (from, to) = (URL(filePath: temporary), URL(filePath: path))
-        do throws(OutputFileError) {
-            if overwrite {
-                try FileCommit.replace(to, with: from)
-            } else {
-                try FileCommit.moveExclusive(from, to: to)
+        #if os(Windows)
+            throw POSIXError(.ENOTSUP)  // docs/plans/windows, card 07
+        #else
+            let folder = URL(filePath: path).deletingLastPathComponent()
+            let temporary = folder.appending(path: ".xlopt-\(UUID().uuidString).tmp").path
+            let descriptor = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+            guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            Self.pending.withLock { $0 = temporary }
+            var renamed = false
+            defer {
+                if !renamed { unlink(temporary) }
+                Self.pending.withLock { $0 = nil }
             }
-        } catch {
-            switch error {
-            case .exists: throw Refusal.exists
-            case .io(let code): throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+            do {
+                let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
+                defer { close(descriptor) }
+                try handle.write(contentsOf: data)
+                FileProtection.limit(
+                    descriptor, to: readersAtStart + (books + [path]).compactMap { FileReaders(path: $0) })
             }
-        }
-        renamed = true
+            try Task.checkCancellation()
+            try check()
+            let (from, to) = (URL(filePath: temporary), URL(filePath: path))
+            do throws(OutputFileError) {
+                if overwrite {
+                    try FileCommit.replace(to, with: from)
+                } else {
+                    try FileCommit.moveExclusive(from, to: to)
+                }
+            } catch {
+                switch error {
+                case .exists: throw Refusal.exists
+                case .io(let code): throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+                }
+            }
+            renamed = true
+        #endif
     }
 }

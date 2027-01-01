@@ -14,7 +14,9 @@ import Testing
         try withTemporaryFile(Array("hello".utf8)) { url in
             let file = try ReadOnlyFile(url: url)
             #expect(file.size == 5)
-            #expect(fcntl(file.descriptor, F_GETFL) & O_ACCMODE == O_RDONLY)
+            #if !os(Windows)
+                #expect(fcntl(file.descriptor, F_GETFL) & O_ACCMODE == O_RDONLY)
+            #endif
             #expect(try file.bytes(at: 1, count: 3) == Array("ell".utf8))
             #expect(try file.bytes(at: 5, count: 0).isEmpty)
         }
@@ -38,11 +40,80 @@ import Testing
         }
     }
 
-    @Test func fifoDoesNotHang() throws {
-        let path = FileManager.default.temporaryDirectory.appending(path: "xlopt-fifo-\(UUID().uuidString)")
-        #expect(mkfifo(path.path(percentEncoded: false), 0o600) == 0)
-        defer { try? FileManager.default.removeItem(at: path) }
-        #expect(throws: FileOpenError.notRegularFile) { try ReadOnlyFile(url: path) }
+    #if !os(Windows)  // there is no FIFO in its file systems
+        @Test func fifoDoesNotHang() throws {
+            let path = FileManager.default.temporaryDirectory.appending(path: "xlopt-fifo-\(UUID().uuidString)")
+            #expect(mkfifo(path.path(percentEncoded: false), 0o600) == 0)
+            defer { try? FileManager.default.removeItem(at: path) }
+            #expect(throws: FileOpenError.notRegularFile) { try ReadOnlyFile(url: path) }
+        }
+    #endif
+}
+
+/// Names and states of a file that one system or another finds difficult: everywhere, since they cost nothing.
+@Suite struct FileNameTests {
+    private func inFolder(_ body: (URL) throws -> Void) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "xlopt-names-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try body(folder)
+    }
+
+    @Test(arguments: ["Отчёт за год.xlsx", "two  spaces and 100%.xlsx", "#1 книга [копия] 'а'.xlsx", "表 📊.xlsx"])
+    func readsUnderAnyName(name: String) throws {
+        try inFolder { folder in
+            let url = folder.appending(path: name)
+            try Data("hello".utf8).write(to: url)
+            #expect(try ReadOnlyFile(url: url).bytes(at: 1, count: 3) == Array("ell".utf8))
+            // as the command gets it: a path in words
+            let again = URL(filePath: url.path(percentEncoded: false))
+            #expect(try ReadOnlyFile(url: again).size == 5)
+            #expect(FileIdentity(path: url.path(percentEncoded: false)) == FileIdentity(try ReadOnlyFile(url: url)))
+        }
+    }
+
+    @Test func readsUnderALongPath() throws {
+        try inFolder { folder in
+            var url = folder
+            for _ in 0..<5 { url.append(path: String(repeating: "папка-", count: 12)) }  // 360 characters
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            url.append(path: "book.xlsx")
+            try Data("hello".utf8).write(to: url)
+            #expect(url.path(percentEncoded: false).count > 300)
+            #expect(try ReadOnlyFile(url: url).size == 5)
+            #expect(FileIdentity(url: url) != nil)
+        }
+    }
+
+    @Test func identityIsOfTheFileAndNotOfTheName() throws {
+        try inFolder { folder in
+            let (one, two) = (folder.appending(path: "one"), folder.appending(path: "two"))
+            try Data("1".utf8).write(to: one)
+            try Data("2".utf8).write(to: two)
+            let before = try #require(FileIdentity(url: one))
+            #expect(before != FileIdentity(url: two))
+            #expect(FileIdentity(url: folder) != nil)
+            #expect(FileIdentity(url: folder.appending(path: "three")) == nil)
+            try FileManager.default.moveItem(at: one, to: folder.appending(path: "three"))
+            #expect(FileIdentity(url: folder.appending(path: "three")) == before)
+        }
+    }
+
+    /// Excel has the workbook open and saves it: reading must neither fail nor stand in its way.
+    @Test func aFileThatIsOpenForWritingIsReadAndCanBeMoved() throws {
+        try inFolder { folder in
+            let url = folder.appending(path: "book.xlsx")
+            try Data("hello".utf8).write(to: url)
+            let writer = try FileHandle(forUpdating: url)
+            defer { try? writer.close() }
+            let file = try ReadOnlyFile(url: url)
+            try writer.write(contentsOf: Data("j".utf8))
+            #expect(try file.bytes(at: 0, count: 5) == Array("jello".utf8))
+            try writer.close()
+            try FileManager.default.moveItem(at: url, to: folder.appending(path: "old.xlsx"))
+            try Data("another".utf8).write(to: url)
+            #expect(try file.bytes(at: 0, count: 5) == Array("jello".utf8))
+        }
     }
 }
 

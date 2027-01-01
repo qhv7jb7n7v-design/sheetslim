@@ -4,26 +4,16 @@
     import Foundation
 #endif
 
-#if canImport(Darwin)
-    import Darwin
-#elseif canImport(Glibc)
-    import Glibc
-#elseif canImport(Musl)
-    import Musl
-#elseif canImport(WASILibc)
-    import WASILibc
-#endif
-
 public enum FileOpenError: Error, Sendable, Equatable {
     case notFound, permissionDenied, notRegularFile
     case io(errno: Int32)
 }
 
-/// Read-only positional access. The descriptor never changes and `pread` keeps no cursor,
+/// Read-only positional access. The descriptor never changes and a read says where it starts,
 /// so reads from many tasks are safe.
 public final class ReadOnlyFile: Sendable {
     public let size: Int64
-    let descriptor: Int32  // -1 for bytes in memory: they are no file and have no identity
+    let descriptor: SystemFile.Descriptor  // -1 for bytes in memory: they are no file and have no identity
     private let memory: [UInt8]?
     private let failingRange: Range<UInt64>?
 
@@ -33,32 +23,11 @@ public final class ReadOnlyFile: Sendable {
 
     /// `failingRange` is for tests: a read that touches these bytes fails as a bad sector would.
     init(url: URL, failingRange: Range<UInt64>?) throws(FileOpenError) {
-        // O_NONBLOCK: opening a FIFO without a writer must not hang; it has no effect on regular files.
-        let descriptor = url.withUnsafeFileSystemRepresentation { path -> Int32 in
-            guard let path else { return -1 }
-            return open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)  // НФТ-1: never for writing
-        }
-        guard descriptor >= 0 else {
-            switch errno {
-            case ENOENT, ENOTDIR: throw FileOpenError.notFound
-            case EACCES, EPERM: throw FileOpenError.permissionDenied
-            case let code: throw FileOpenError.io(errno: code)
-            }
-        }
-        var status = stat()
-        guard fstat(descriptor, &status) == 0 else {
-            let code = errno
-            close(descriptor)
-            throw FileOpenError.io(errno: code)
-        }
-        guard status.st_mode & S_IFMT == S_IFREG else {
-            close(descriptor)
-            throw FileOpenError.notRegularFile
-        }
+        let (descriptor, size) = try SystemFile.openForReading(url)  // НФТ-1: never for writing
         self.descriptor = descriptor
         memory = nil
         self.failingRange = failingRange
-        size = Int64(status.st_size)
+        self.size = size
     }
 
     /// A container found inside a part (the ZIP of a Power Query, `vbaProject.bin`), read as a file is.
@@ -73,12 +42,11 @@ public final class ReadOnlyFile: Sendable {
     /// The file was removed from the disk after it was opened; it can still be read. For a file of ours: of a
     /// workbook of the person it says nothing, since a program that saves puts another file in its place.
     public var isRemoved: Bool {
-        var status = stat()
-        return descriptor >= 0 && fstat(descriptor, &status) == 0 && status.st_nlink == 0
+        descriptor >= 0 && SystemFile.isRemoved(descriptor)
     }
 
     deinit {
-        if descriptor >= 0 { close(descriptor) }
+        if descriptor >= 0 { SystemFile.close(descriptor) }
     }
 
     /// Hands the whole file out in chunks, from the descriptor already open: a hash of the report must
@@ -121,9 +89,10 @@ public final class ReadOnlyFile: Sendable {
         var done = 0
         while done < buffer.count {
             // Cannot overflow: offset + done < size <= Int64.max.
-            let count = pread(descriptor, base + done, buffer.count - done, off_t(offset) + off_t(done))
+            let count = SystemFile.read(
+                descriptor, into: base + done, count: buffer.count - done, at: offset + UInt64(done))
             if count < 0 {
-                let code = errno
+                let code = Int32(-count)
                 if code == EINTR { continue }
                 throw ZipStructureError.io(errno: code)
             }

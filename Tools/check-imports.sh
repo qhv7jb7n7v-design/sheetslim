@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 allowed="Foundation Synchronization Dispatch Crypto CXML CZlib CLibdeflate"
-platform="Darwin Glibc Musl WASILibc" # only in Sources/<target>/Platform/ and xlopt, each under an `#if canImport` of its own
+platform="Darwin Glibc Musl WASILibc WinSDK" # only in Sources/<target>/Platform/ and xlopt, each under an `#if canImport` of its own
 images="ImageIO CoreGraphics" # only in XLModules, under `#if canImport(ImageIO)`: the pictures the anonymizer draws
 wasm="XLPackage XLCore XLModules XLReport PaneCore" # what is compiled for WebAssembly, without the whole Foundation
 text=Sources/XLPackage/Platform/WASIText.swift # what these take from Foundation beside FoundationEssentials
@@ -14,6 +14,7 @@ text=Sources/XLPackage/Platform/WASIText.swift # what these take from Foundation
 differ="$text
 Sources/XLPackage/Platform/FileProtection.swift
 Sources/XLPackage/Platform/OutputFile.swift
+Sources/XLPackage/Platform/POSIX.swift
 Sources/XLPackage/Platform/ReadOnlyFile.swift
 Sources/XLPackage/CFB/VBAReader.swift
 Sources/XLCore/Content/RepairFolder.swift

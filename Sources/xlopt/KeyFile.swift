@@ -1,5 +1,6 @@
 import Crypto
 import Foundation
+import XLPackage
 
 #if canImport(Darwin)
     import Darwin
@@ -25,20 +26,38 @@ struct KeyFile {
     }
 
     static func read(_ path: String) throws(UsageError) -> KeyFile {
-        // O_NONBLOCK: a FIFO without a writer must not hang
-        let descriptor = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
-        guard descriptor >= 0 else {
-            throw UsageError(errno == ENOENT ? "cli.error.keyMissing" : "cli.error.keyUnreadable", path)
-        }
-        defer { close(descriptor) }
-        var status = stat()
-        guard fstat(descriptor, &status) == 0, status.st_mode & S_IFMT == S_IFREG else {
-            throw UsageError("cli.error.keyUnreadable", path)
-        }
-        guard status.st_size == size else { throw UsageError("cli.error.keySize", path) }
-        var bytes = [UInt8](repeating: 0, count: size)
-        let count = bytes.withUnsafeMutableBytes { pread(descriptor, $0.baseAddress, $0.count, 0) }
-        guard count == size else { throw UsageError("cli.error.keyUnreadable", path) }
-        return KeyFile(key: SymmetricKey(data: bytes), isOpenToOthers: status.st_mode & 0o177 != 0)
+        #if os(Windows)
+            let file: ReadOnlyFile
+            do {
+                file = try ReadOnlyFile(url: URL(filePath: path))
+            } catch {
+                throw UsageError(error == .notFound ? "cli.error.keyMissing" : "cli.error.keyUnreadable", path)
+            }
+            guard file.size == size else { throw UsageError("cli.error.keySize", path) }
+            var bytes: [UInt8] = []
+            do {
+                try file.forEachChunk { bytes += $0 }
+            } catch {
+                throw UsageError("cli.error.keyUnreadable", path)
+            }
+            // who else may read it is not asked: there are access lists, no mode
+            return KeyFile(key: SymmetricKey(data: bytes), isOpenToOthers: false)
+        #else
+            // O_NONBLOCK: a FIFO without a writer must not hang
+            let descriptor = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
+            guard descriptor >= 0 else {
+                throw UsageError(errno == ENOENT ? "cli.error.keyMissing" : "cli.error.keyUnreadable", path)
+            }
+            defer { close(descriptor) }
+            var status = stat()
+            guard fstat(descriptor, &status) == 0, status.st_mode & S_IFMT == S_IFREG else {
+                throw UsageError("cli.error.keyUnreadable", path)
+            }
+            guard status.st_size == size else { throw UsageError("cli.error.keySize", path) }
+            var bytes = [UInt8](repeating: 0, count: size)
+            let count = bytes.withUnsafeMutableBytes { pread(descriptor, $0.baseAddress, $0.count, 0) }
+            guard count == size else { throw UsageError("cli.error.keyUnreadable", path) }
+            return KeyFile(key: SymmetricKey(data: bytes), isOpenToOthers: status.st_mode & 0o177 != 0)
+        #endif
     }
 }

@@ -1,0 +1,84 @@
+# The probe of Windows (docs/plans/windows, card 05 of the project's papers): does the core build there, and does
+# `xlopt analyze` tell the same as on macOS. Not a part of ci.yml until it is green for good.
+name: Windows
+
+on:
+  push:
+    branches: ["windows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the same minor version as the job of Linux in ci.yml
+  SWIFT_VERSION: swift-6.3.3-release
+  SWIFT_BUILD: 6.3.3-RELEASE
+
+jobs:
+  program:
+    name: xlopt.exe — build, reports, package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Files as they are in the repository
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257  # main on 2026-10-28
+        with:
+          swift-version: ${{ env.SWIFT_VERSION }}
+          swift-build: ${{ env.SWIFT_BUILD }}
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: swift build --product xlopt -c release
+      - name: Package
+        run: |
+          $program = Join-Path (swift build -c release --show-bin-path) "xlopt.exe"
+          python -I Tools/windows-package.py $program package
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Clean start
+        # nothing but the package: no folder of Swift in PATH
+        run: |
+          Copy-Item package C:\clean -Recurse
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Set-Location C:\clean
+          .\xlopt.exe --version
+          if ($LASTEXITCODE) { exit 1 }
+      - name: xlopt analyze over the fixtures, compared with the goldens
+        run: python -I Tools/compare-goldens.py C:\clean\xlopt.exe --reports reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() && hashFiles('package/FILES.txt') != '' }}
+        with:
+          name: xlopt-windows-x64-probe
+          path: package/
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() && hashFiles('reports/SHA256SUMS') != '' }}
+        with:
+          name: windows-reports
+          path: reports/
+          retention-days: 3
+
+  tests:
+    name: XLPackageTests and XLCoreTests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      XLOPT_TIME_SCALE: "4"
+    steps:
+      - name: Files as they are in the repository
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257  # main on 2026-10-28
+        with:
+          swift-version: ${{ env.SWIFT_VERSION }}
+          swift-build: ${{ env.SWIFT_BUILD }}
+      - name: Build
+        run: swift build --build-tests -c release -Xswiftc -enable-testing
+      - name: Test
+        run: swift test --skip-build -c release -Xswiftc -enable-testing

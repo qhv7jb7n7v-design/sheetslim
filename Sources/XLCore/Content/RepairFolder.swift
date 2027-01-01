@@ -10,8 +10,8 @@ import Synchronization
 // id>-<random>", in the temporary folder of the program, for its owner alone. In it, one folder for every corrected
 // file. What a process that crashed left behind is removed by the next one.
 
-#if os(WASI)
-    /// No workbook is written there (ADR-0016): there is no folder to lay one in.
+#if os(WASI) || os(Windows)
+    /// No workbook is written there (ADR-0016; on Windows not yet): there is no folder to lay one in.
     package final class RepairWorkspace: Sendable {
         package static let shared = RepairWorkspace()
 
