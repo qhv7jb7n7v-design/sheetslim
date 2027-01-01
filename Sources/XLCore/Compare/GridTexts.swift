@@ -21,23 +21,30 @@ final class GridTexts {
     }
 
     func number(_ text: String) -> Int32 {
-        let count = pool.texts.count
-        let number = pool.number(text)
-        if pool.texts.count > count {
-            left -= text.utf8.count
+        let count = pool.count
+        return counted(pool.number(text), text.utf8.count, before: count)
+    }
+
+    func number(_ bytes: [UInt8]) -> Int32 {
+        let count = pool.count
+        return counted(pool.number(bytes), bytes.count, before: count)
+    }
+
+    private func counted(_ number: Int32, _ bytes: Int, before count: Int) -> Int32 {
+        if pool.count > count {
+            left -= bytes
             if left < 0 { isFull = true }
         }
         return number
     }
 
-    func number(_ bytes: [UInt8]) -> Int32 { number(String(decoding: bytes, as: UTF8.self)) }
-
     /// A text of a cell, as Excel shows it: `_x000D_` is one character.
-    func shownNumber(_ bytes: [UInt8]) -> Int32 { number(Self.shown(bytes)) }
+    func shownNumber(_ bytes: [UInt8]) -> Int32 {
+        bytes.contains(UInt8(ascii: "_")) ? number(Self.shown(bytes)) : number(bytes)
+    }
 
     static func shown(_ bytes: [UInt8]) -> String {
         let text = String(decoding: bytes, as: UTF8.self)
-        guard bytes.contains(UInt8(ascii: "_")) else { return text }
         return ExcelText.shown(text) ?? text
     }
 }

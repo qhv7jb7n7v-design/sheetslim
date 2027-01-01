@@ -37,7 +37,7 @@ final class FormulaReader {
     /// In lower case.
     private(set) var sheetNames: [String] = []
     private var sheetNumbers: [String: Int32] = [:]
-    private var skeletons: [[UInt8]: Int32] = [:]
+    private let skeletons = ComparePool()
     private var parsed: [Parsed] = []
     /// By the number of the text: an index of `parsed`, -1: not read yet.
     private var known: [Int32] = []
@@ -70,10 +70,10 @@ final class FormulaReader {
     func read(_ text: Int32) -> Parsed {
         let index = Int(text)
         if index >= known.count {
-            known.append(contentsOf: repeatElement(-1, count: max(pool.texts.count, index + 1) - known.count))
+            known.append(contentsOf: repeatElement(-1, count: max(pool.count, index + 1) - known.count))
         }
         if known[index] >= 0 { return parsed[Int(known[index])] }
-        let result = parse(pool.text(text))
+        let result = pool.bytes(text) { parse(Array($0)) }
         known[index] = Int32(parsed.count)
         parsed.append(result)
         return result
@@ -84,7 +84,7 @@ final class FormulaReader {
     func roughShape(_ text: Int32) -> UInt64 {
         let index = Int(text)
         if index >= shapes.count {
-            shapes.append(contentsOf: repeatElement(0, count: max(pool.texts.count, index + 1) - shapes.count))
+            shapes.append(contentsOf: repeatElement(0, count: max(pool.count, index + 1) - shapes.count))
         }
         if shapes[index] != 0 { return shapes[index] }
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
@@ -96,18 +96,20 @@ final class FormulaReader {
             word = 0
             letters = 0
         }
-        for byte in pool.text(text).utf8 {
-            switch byte {
-            case 48...57:
-                word = 0
-                letters = 0
-            case 36, 32, 10, 13: continue
-            case 65...90, 97...122:
-                word = word &* 31 &+ UInt64(byte | 32)
-                letters += 1
-            default:
-                endWord()
-                add(UInt64(byte))
+        pool.bytes(text) { bytes in
+            for byte in bytes {
+                switch byte {
+                case 48...57:
+                    word = 0
+                    letters = 0
+                case 36, 32, 10, 13, 46: continue
+                case 65...90, 97...122:
+                    word = word &* 31 &+ UInt64(byte | 32)
+                    letters += 1
+                default:
+                    endWord()
+                    add(UInt64(byte))
+                }
             }
         }
         endWord()
@@ -172,9 +174,8 @@ final class FormulaReader {
 
     // MARK: reading
 
-    private func parse(_ formula: String) -> Parsed {
-        let bytes = Array(formula.utf8)
-        let tokens = FormulaLexer.tokens(of: formula).filter { $0.kind != .whitespace }
+    private func parse(_ bytes: [UInt8]) -> Parsed {
+        let tokens = FormulaLexer.tokens(of: bytes).filter { $0.kind != .whitespace }
         let first = references.count
         var skeleton: [UInt8] = []
         skeleton.reserveCapacity(bytes.count + tokens.count)
@@ -228,7 +229,8 @@ final class FormulaReader {
                 }
             case .op where !sheets.isEmpty && !isPrefixed:
                 continue  // the colon of `First:Last!`
-            case .string, .number, .error, .other, .syntax, .op:
+            case .number: Self.add(FormulaNumber.plain(text), to: &skeleton)
+            case .string, .error, .other, .syntax, .op:
                 Self.add(text, to: &skeleton)
             default:
                 Self.add(Self.folded(text), to: &skeleton)
@@ -237,9 +239,7 @@ final class FormulaReader {
             isPrefixed = false
             isOtherBook = isOtherBook && token.kind == .syntax && text.first == UInt8(ascii: "]")
         }
-        let number = skeletons[skeleton] ?? Int32(skeletons.count)
-        if number == skeletons.count { skeletons[skeleton] = number }
-        return Parsed(skeleton: number, references: first..<references.count)
+        return Parsed(skeleton: skeletons.number(skeleton), references: first..<references.count)
     }
 
     /// Tokens stay apart: `A B` is not `AB`.
@@ -315,6 +315,57 @@ final class FormulaReader {
             }
         }
         return place
+    }
+}
+
+/// A number of a formula as one text however it is written: Google Sheets gives `1.1149502013E10` and 17 digits, Excel
+/// saves the same formula with `11149502013` and 15.
+enum FormulaNumber {
+    private static let maxDigits = 15
+
+    /// The digits without noughts at the ends, and the place of the point before them.
+    static func plain(_ text: ArraySlice<UInt8>) -> [UInt8] {
+        var digits: [UInt8] = []
+        var point = 0
+        var isAfterPoint = false
+        var index = text.startIndex
+        while index < text.endIndex {
+            let byte = text[index]
+            if 48...57 ~= byte {
+                if !digits.isEmpty || byte != 48 { digits.append(byte) }
+                if isAfterPoint {
+                    if digits.isEmpty { point -= 1 }
+                } else if !digits.isEmpty {
+                    point += 1
+                }
+            } else if byte == UInt8(ascii: "."), !isAfterPoint {
+                isAfterPoint = true
+            } else {
+                break
+            }
+            index += 1
+        }
+        if index < text.endIndex {
+            guard text[index] | 32 == UInt8(ascii: "e"),
+                let exponent = Int(String(decoding: text[(index + 1)...], as: UTF8.self)), abs(exponent) < 10_000
+            else { return Array(text) }
+            point += exponent
+        }
+        if digits.count > maxDigits {
+            let isUp = digits[maxDigits] >= 53
+            digits.removeSubrange(maxDigits...)
+            if isUp {
+                while digits.last == 57 { digits.removeLast() }
+                if let last = digits.popLast() {
+                    digits.append(last + 1)
+                } else {
+                    digits = [49]
+                    point += 1
+                }
+            }
+        }
+        while digits.last == 48 { digits.removeLast() }
+        return digits.isEmpty ? [48] : digits + "E\(point)".utf8
     }
 }
 

@@ -21,16 +21,17 @@ final class GridSheetHandler: XMLEventHandler {
     private static let inlineName = main("is")
     private static let textName = main("t")
     private static let phoneticName = main("rPh")
-    private static let attributes = ["r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2"]
+    private static let attributes = ["r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2", "customFormat", "min", "max", "style"]
         .map { XMLName(nil, $0) }
-    private static let places = ["sheetData", "mergeCells", "mergeCell", "dataValidations", "extLst"].map(main)
+    private static let places = ["sheetData", "mergeCells", "mergeCell", "dataValidations", "extLst", "cols", "col", "picture"].map(main)
+    private static let relationship = XMLName(.officeRelationships, "id")
     /// A linear list looks for the names: those of every cell come first.
     static let vocabulary = XMLVocabulary(
         [cellName, valueName, formulaName, rowName, textName, inlineName, phoneticName, main("r")] + places
             + GridRules.elementNames.map(main)
             + GridRules.elementNames.map { XMLName(.spreadsheetML2009, $0) }
             + [XMLName(.spreadsheetML2009, "conditionalFormattings"), XMLName(.spreadsheetML2009, "dataValidations")]
-            + [XMLName(.excel2006, "f"), XMLName(.excel2006, "sqref")] + attributes)
+            + [XMLName(.excel2006, "f"), XMLName(.excel2006, "sqref"), relationship] + attributes)
 
     /// A shared formula is written out for thousands of cells; Excel takes 8 192 characters at most.
     private static let maxSharedBytes = 32 << 10
@@ -47,6 +48,10 @@ final class GridSheetHandler: XMLEventHandler {
     private let merge = vocabulary.id(of: places[2])
     private let validations = vocabulary.id(of: places[3])
     private let extensions = vocabulary.id(of: places[4])
+    private let columns = vocabulary.id(of: places[5])
+    private let column = vocabulary.id(of: places[6])
+    private let picture = vocabulary.id(of: places[7])
+    private let relationshipID = vocabulary.id(of: relationship)
     private let ruleIDs = Set(
         [
             main("conditionalFormatting"), main("dataValidation"), XMLName(.spreadsheetML2009, "conditionalFormatting"),
@@ -59,7 +64,7 @@ final class GridSheetHandler: XMLEventHandler {
     private var sharedIndex: XMLNameID { attribute[3] }
     private var reference: XMLNameID { attribute[4] }
 
-    private enum Section { case none, data, merges, rules }
+    private enum Section { case none, data, merges, rules, columns }
     private enum Capture { case none, value, formula }
     private enum FormulaKind { case none, plain, shared, table }
 
@@ -79,9 +84,16 @@ final class GridSheetHandler: XMLEventHandler {
     private(set) var cells: [GridCell] = []
     private(set) var mergedAreas: [GridArea] = []
     private(set) var rules: GridRules
+    /// The relationship of the picture behind the cells.
+    private(set) var background: String?
+    private(set) var lineLooks = GridLineLooks()
     private(set) var stop: GridStop?
     /// By style: the number of its look, -1: not asked for yet.
     private var looks: [Int32] = []
+    /// By style: what is seen of an empty cell; -1: nothing, -2: not asked for yet.
+    private var emptyLooks: [Int32] = []
+    /// Of the current row, if it has a style.
+    private var rowLook: Int32?
 
     private var section = Section.none
     private var capture = Capture.none
@@ -115,6 +127,7 @@ final class GridSheetHandler: XMLEventHandler {
         textLimit = basis.limits.maxTextAccumulationBytes
         rules = GridRules(styles: basis.styles, links: basis.links)
         looks = [Int32](repeating: -1, count: max(basis.styles.formats.count, 1))
+        emptyLooks = [Int32](repeating: -2, count: looks.count)
     }
 
     // MARK: events
@@ -130,6 +143,9 @@ final class GridSheetHandler: XMLEventHandler {
                 mergedAreas.append(area)
             }
             return .skipChildren
+        case .columns:
+            if element.name == column { addColumns(element) }
+            return .skipChildren
         case .rules: return builder.start(element) ? .proceed : fail(.broken)
         case .none: break
         }
@@ -142,6 +158,11 @@ final class GridSheetHandler: XMLEventHandler {
                 section = .data
                 return .proceed
             }
+            if name == columns {
+                section = basis.readsLooks ? .columns : .none
+                return basis.readsLooks ? .proceed : .skipChildren
+            }
+            if name == picture, let relationshipID { background = element.attribute(relationshipID) }
             if name == merges {
                 section = .merges
                 return .proceed
@@ -169,7 +190,7 @@ final class GridSheetHandler: XMLEventHandler {
             }
             guard currentRow > 0, currentColumn <= 16_384 else { return fail(.broken) }
             cellType = element.shortCode(type) ?? 0x6E
-            cellStyle = element.integer(style).value.map(Int.init(index:)) ?? 0
+            cellStyle = styleNumber(element, style)
             hasValue = false
             isInline = false
             isWaiting = false
@@ -196,9 +217,26 @@ final class GridSheetHandler: XMLEventHandler {
             }
             guard currentRow <= 1_048_576 else { return fail(.broken) }
             currentColumn = 0
+            if basis.readsLooks {
+                rowLook = flag(attribute[11], element) ? emptyLook(styleNumber(element, style)) : nil
+                if let rowLook { lineLooks.addRow(currentRow, look: rowLook) }
+            }
         default: break  // a run of an inline text
         }
         return .proceed
+    }
+
+    private func styleNumber(_ element: borrowing XMLStartElement, _ name: XMLNameID) -> Int {
+        element.integer(name).value.map(Int.init(index:)) ?? 0
+    }
+
+    private func addColumns(_ element: borrowing XMLStartElement) {
+        guard let first = element.integer(attribute[12]).value, let last = element.integer(attribute[13]).value,
+            1 <= first, first <= last, last <= 16_384
+        else { return }
+        lineLooks.columns.append(
+            GridLineLooks.Lines(
+                first: Int32(first), last: Int32(last), look: emptyLook(styleNumber(element, attribute[14]))))
     }
 
     private func startFormula(_ element: borrowing XMLStartElement) {
@@ -244,6 +282,11 @@ final class GridSheetHandler: XMLEventHandler {
                 capture = .none
             }
         case .merges: if depth == 1 { section = .none }
+        case .columns:
+            if depth == 1 {
+                section = .none
+                lineLooks.sort()
+            }
         case .rules:
             if let node = builder.end() {
                 rules.add(node)
@@ -291,11 +334,11 @@ final class GridSheetHandler: XMLEventHandler {
         if basis.uses1904, case .number(let number) = cell.value, [.date, .dateTime].contains(cell.numberKind) {
             cell.value = .number(number + 1462)
         }
-        if basis.readsLooks { cell.look = look(cellStyle) }
         guard stop == nil else { return }
-        if cell.value == .empty, cell.formula < 0, !isWaiting, !basis.readsLooks || cell.look == look(0) {
-            return
-        }
+        let isEmpty = cell.value == .empty && cell.formula < 0 && !isWaiting
+        if basis.readsLooks { cell.look = isEmpty ? emptyLook(cellStyle) : look(cellStyle) }
+        // without the cell its row or column would be seen
+        if isEmpty, !basis.readsLooks || cell.look == rowLook ?? columnLook(currentColumn) { return }
         room -= 1
         guard room >= 0, !texts.isFull else {
             stop = .tooLarge
@@ -384,6 +427,16 @@ final class GridSheetHandler: XMLEventHandler {
         return looks[style]
     }
 
+    private func emptyLook(_ style: Int) -> Int32 {
+        guard emptyLooks.indices.contains(style) else { return -1 }
+        if emptyLooks[style] == -2 { emptyLooks[style] = basis.styles.emptyLook(style).map(texts.number) ?? -1 }
+        return emptyLooks[style]
+    }
+
+    private func columnLook(_ column: Int32) -> Int32 {
+        GridLineLooks.find(column, lineLooks.columns) ?? -1
+    }
+
     // MARK: the end
 
     /// By row and column; of two cells at one place the later one stays.
@@ -395,6 +448,7 @@ final class GridSheetHandler: XMLEventHandler {
             cells[place].formula = written(known, row: cells[place].row, column: cells[place].column)
         }
         waiting = []
+        lineLooks.sort()
         if texts.isFull { throw .tooLarge }
         guard !isOrdered else { return }
         let sorted = cells.enumerated().sorted {

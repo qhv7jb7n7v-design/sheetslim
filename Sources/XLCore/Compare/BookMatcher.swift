@@ -38,9 +38,9 @@ enum BookMatcher {
             var diff = item.diff
             if let left = item.old, let right = item.new, let layout = layouts[left] {
                 let isComplete = try SheetComparer(
-                    old: GridIndex(old.sheets[left].cells),
-                    new: GridIndex(new.sheets[right].cells), layout: layout, sheet: left,
-                    formulas: formulas, pool: pool, options: options
+                    old: GridIndex(old.sheets[left].cells, lineLooks: old.sheets[left].lineLooks),
+                    new: GridIndex(new.sheets[right].cells, lineLooks: new.sheets[right].lineLooks), layout: layout,
+                    sheet: left, formulas: formulas, pool: pool, options: options
                 ).fill(&diff)
                 let notes = MatchExtras.notes(
                     old.sheets[left], new.sheets[right], layout: layout, pool: pool, limit: options.listLimit)

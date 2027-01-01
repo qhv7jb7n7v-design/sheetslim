@@ -63,6 +63,12 @@ package enum FormulaLexer {
         scan(formula).tokens
     }
 
+    static func tokens(of bytes: [UInt8]) -> [FormulaToken] {
+        var scanner = Scanner(bytes: bytes)
+        scanner.run()
+        return scanner.tokens
+    }
+
     /// `tokens(of:)` with the work of the auxiliary searches (`closingQuote`, `lastOfOddRun`, `indexOf`): the bytes
     /// they looked at. A test holds it to a multiple of the length, which a busy machine does not change.
     static func scan(_ formula: String) -> (tokens: [FormulaToken], searched: Int) {

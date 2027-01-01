@@ -5,12 +5,14 @@ struct GridIndex {
     static let columnLimit = 16_384
 
     let cells: [GridCell]
+    let lineLooks: GridLineLooks
     /// Cells of row `r`: `starts[r]..<starts[r + 1]`.
     private let starts: [Int32]
     let lastRow: Int
     let lastColumn: Int
 
-    init(_ source: [GridCell]) {
+    init(_ source: [GridCell], lineLooks: GridLineLooks = GridLineLooks()) {
+        self.lineLooks = lineLooks
         var isOrdered = true
         var lastKey: Int64 = -1
         for cell in source {

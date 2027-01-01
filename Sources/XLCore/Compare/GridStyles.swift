@@ -110,6 +110,15 @@ struct GridStyles {
         ])
     }
 
+    /// What can be seen of an empty cell of the style: the fill and the borders; nil: nothing.
+    func emptyLook(_ style: Int) -> String? {
+        guard formats.indices.contains(style) else { return nil }
+        let format = formats[style]
+        let fill = fills.indices.contains(format.fill) ? fills[format.fill] : ""
+        let border = borders.indices.contains(format.border) ? borders[format.border] : ""
+        return fill.isEmpty && border.isEmpty ? nil : "\u{1}empty\u{1}" + fill + "\u{1}" + border
+    }
+
     private static func joined(_ parts: [String]) -> String { "\u{1}look\u{1}" + parts.joined(separator: "\u{1}") }
 
     fileprivate static func code(_ number: Int, _ codes: [Int: String]) -> String {
@@ -137,7 +146,9 @@ struct GridStyles {
         return color
     }
 
-    static func font(_ node: GridNode?, _ theme: GridTheme) -> String {
+    /// `usual`: the first font of the book. Excel takes the name and the size from it where a font of a file from Google
+    /// Sheets has none, and writes them out when it saves.
+    static func font(_ node: GridNode?, _ theme: GridTheme, usual: (name: String, size: String) = ("", "")) -> String {
         guard let node else { return "" }
         func value(_ name: String) -> String { node.child(name)?.attributes["val"] ?? "" }
         func flag(_ name: String) -> String {
@@ -149,11 +160,16 @@ struct GridStyles {
         if value("scheme") == "major", let font = theme.majorFont, !font.isEmpty { name = font }
         let underline = node.child("u").map { $0.attributes["val"] ?? "single" } ?? ""
         let position = value("vertAlign")
-        let size = value("sz")
+        var size = value("sz")
+        if name.isEmpty { name = usual.name }
+        if size.isEmpty { size = usual.size }
+        // text without a colour is black
+        var color = color(node.child("color"), theme)
+        if color == "000000" || color == "auto" { color = "" }
         return [
             name, Double(size).map { "\($0)" } ?? size, flag("b"), flag("i"), flag("strike"), flag("outline"),
             flag("shadow"), underline == "none" ? "" : underline, position == "baseline" ? "" : position,
-            color(node.child("color"), theme),
+            color,
         ].joined(separator: "|")
     }
 
@@ -252,6 +268,7 @@ final class GridStylesHandler: XMLEventHandler {
     private let theme: GridTheme
     private var builder = GridNodeBuilder(GridStyles.elementNames, in: vocabulary)
     private var section: Section?
+    private var usualFont = (name: "", size: "")
     private(set) var styles = GridStyles()
     private(set) var isRead = false
 
@@ -302,7 +319,12 @@ final class GridStylesHandler: XMLEventHandler {
             if let id = node.attributes["numFmtId"].flatMap(Int.init), let code = node.attributes["formatCode"] {
                 styles.codes[id] = code
             }
-        case .fonts: styles.fonts.append(GridStyles.font(node, theme))
+        case .fonts:
+            if styles.fonts.isEmpty {
+                func value(_ name: String) -> String { node.child(name)?.attributes["val"] ?? "" }
+                usualFont = (value("name"), value("sz"))
+            }
+            styles.fonts.append(GridStyles.font(node, theme, usual: usualFont))
         case .fills: styles.fills.append(GridStyles.fill(node, theme))
         case .borders: styles.borders.append(GridStyles.border(node, theme))
         case .differential: styles.differential.append(GridStyles.differential(node, theme))
