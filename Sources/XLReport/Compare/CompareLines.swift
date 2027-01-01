@@ -58,6 +58,12 @@ public struct CompareSection: Sendable, Hashable, Identifiable {
     public var lines: [CompareLine]
     /// More differences than the lines, in words; nil: all are here.
     public var cut: String?
+    /// The numbers in `cut`, for a list that leaves out more.
+    var missing = Missing()
+
+    struct Missing: Sendable, Hashable {
+        var edits = 0, recalculated = 0
+    }
 
     public init(id: Int, title: String, summary: String, hasEdits: Bool, lines: [CompareLine], cut: String? = nil) {
         self.id = id
@@ -91,7 +97,7 @@ public struct CompareWords: Sendable, Hashable {
     }
 
     public static func make(_ diff: BookDiff, language: ReportLanguage) -> CompareWords {
-        CompareWords(title: "", summary: nil, recalculated: nil, cautions: [], sections: [])
+        CompareWording(language).words(diff, foldsRemoved: true)
     }
 }
 
@@ -103,12 +109,5 @@ public struct CompareFileNames: Sendable, Hashable {
     public init(old: String, new: String) {
         self.old = old
         self.new = new
-    }
-}
-
-extension MarkedSheet {
-    /// The sheet "Изменения" of the marked book.
-    public static func make(_ diff: BookDiff, files: CompareFileNames, language: ReportLanguage) -> MarkedSheet {
-        MarkedSheet(name: "", intro: [], legend: [:], headers: [], rows: [])
     }
 }

@@ -11,6 +11,43 @@ public enum CompareValue: Sendable, Hashable, Codable {
     case error(String)
 }
 
+// `{"kind": "number", "value": 12}`, as the other enums with values (ADR-0008).
+extension CompareValue {
+    private enum CodingKeys: String, CodingKey { case kind, value }
+    private enum Kind: String, Codable { case empty, number, text, boolean, error }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .empty: try container.encode(Kind.empty, forKey: .kind)
+        case .number(let value):
+            try container.encode(Kind.number, forKey: .kind)
+            try container.encode(value, forKey: .value)
+        case .text(let value):
+            try container.encode(Kind.text, forKey: .kind)
+            try container.encode(value, forKey: .value)
+        case .boolean(let value):
+            try container.encode(Kind.boolean, forKey: .kind)
+            try container.encode(value, forKey: .value)
+        case .error(let value):
+            try container.encode(Kind.error, forKey: .kind)
+            try container.encode(value, forKey: .value)
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self =
+            switch try container.decode(Kind.self, forKey: .kind) {
+            case .empty: .empty
+            case .number: .number(try container.decode(Double.self, forKey: .value))
+            case .text: .text(try container.decode(String.self, forKey: .value))
+            case .boolean: .boolean(try container.decode(Bool.self, forKey: .value))
+            case .error: .error(try container.decode(String.self, forKey: .value))
+            }
+    }
+}
+
 /// How a number is shown: a date is stored as a number, and a person does not read those.
 public enum CompareNumberKind: String, Sendable, Hashable, Codable {
     case general, percent, date, time, dateTime
