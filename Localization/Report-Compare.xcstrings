@@ -1202,13 +1202,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not compared: cell formatting, column widths and row heights, page margins and orientation, the look and position of charts and images, the areas covered by tables, conditional formatting and data validation."
+            "value": "Not compared: cell formatting, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, filters inside tables, the areas covered by conditional formatting and data validation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сравнивали: оформление ячеек, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, границы умных таблиц, области условного форматирования и проверки данных."
+            "value": "Не сравнивали: оформление ячеек, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, условия фильтров внутри умных таблиц, области условного форматирования и проверки данных."
           }
         }
       }
@@ -1218,13 +1218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, the areas covered by tables, conditional formatting and data validation."
+            "value": "Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, filters inside tables, the areas covered by conditional formatting and data validation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, границы умных таблиц, области условного форматирования и проверки данных."
+            "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, условия фильтров внутри умных таблиц, области условного форматирования и проверки данных."
           }
         }
       }
