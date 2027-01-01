@@ -689,6 +689,22 @@
         }
       }
     },
+    "ui.compare.notice.fileWaits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is not open: this window is busy with a comparison. Finish it or press “Back”, then open the file again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл «%1$@» не открыт: в этом окне идёт сравнение. Закончите его или нажмите «Назад», потом откройте файл ещё раз."
+          }
+        }
+      }
+    },
     "ui.compare.notice.firstTwo": {
       "localizations": {
         "en": {
@@ -1249,6 +1265,58 @@
         }
       }
     },
+    "ui.compare.saved.dropped": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld more line did not fit on the sheet of changes. Its cells are highlighted on their sheets all the same."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld more lines did not fit on the sheet of changes. Their cells are highlighted on their sheets all the same."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld строка не поместилась в список на первом листе. Ячейки на своих листах всё равно выделены."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld строки не поместились в список на первом листе. Ячейки на своих листах всё равно выделены."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld строк не поместились в список на первом листе. Ячейки на своих листах всё равно выделены."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ещё %1$lld строки не поместились в список на первом листе. Ячейки на своих листах всё равно выделены."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "ui.compare.saved.excel": {
       "localizations": {
         "en": {
@@ -1329,6 +1397,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "ui.compare.saved.permissions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The permissions of the new version could not be set on this workbook; only you can open it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось перенести на книгу права новой версии; открыть её можете только вы."
+          }
+        }
+      }
+    },
+    "ui.compare.saved.quarantine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workbook is not marked as a file from the Internet, although the new version is."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На книге нет отметки «файл из интернета», хотя на новой версии она есть."
           }
         }
       }

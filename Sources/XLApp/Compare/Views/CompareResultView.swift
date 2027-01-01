@@ -24,6 +24,7 @@ struct CompareResultView: View {
                 }
                 ForEach(screen.notLookedInto, id: \.self) { quiet($0) }
                 if let unchanged = screen.unchanged { quiet(unchanged) }
+                if let rest = screen.notCompared { quiet(rest) }
             }
             .frame(maxWidth: Self.columnWidth, alignment: .leading)
             .padding(24)
@@ -124,7 +125,7 @@ struct CompareResultView: View {
         case .section(let place): section(listing.sections[place])
         case .line(let place, let line):
             CompareLineView(line: listing.sections[place].lines[line], presenter: presenter)
-        case .cut(let place): note(listing.sections[place].cut ?? "")
+        case .cut(let place): note(presenter.cut(edits: listing.sections[place].missing))
         case .recalculated:
             DisclosureGroup(
                 isExpanded: Binding(get: { model.opensRecalculated }, set: { model.foldRecalculated(isOpen: $0) })
@@ -143,7 +144,7 @@ struct CompareResultView: View {
                 .accessibilityAddTraits(.isHeader)
         case .recalculatedLine(let place, let line):
             CompareLineView(line: listing.recalculated[place].lines[line], presenter: presenter)
-        case .recalculatedCut(let place): note(listing.recalculated[place].cut ?? "")
+        case .recalculatedCut(let place): note(presenter.cut(recalculated: listing.recalculated[place].missing))
         }
     }
 
@@ -165,7 +166,7 @@ struct CompareResultView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         Group {
-            if section.lines.isEmpty, section.cut == nil {
+            if section.lines.isEmpty, section.missing == 0 {
                 title.padding(.leading, 18)
             } else {
                 // the lines are rows of the page, not the inside of the group: a group would make them all at once

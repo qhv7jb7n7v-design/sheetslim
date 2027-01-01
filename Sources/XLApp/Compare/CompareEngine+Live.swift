@@ -85,7 +85,8 @@ extension CompareEngine {
                             progress: AnyProgress(progress))
                         return .success(
                             CompareSaved(
-                                url: report.target, markedCells: report.markedCells, sheetName: report.sheetName))
+                                url: report.target, markedCells: report.markedCells, sheetName: report.sheetName,
+                                losses: report.protectionLosses, droppedLines: report.droppedRows))
                     } catch {
                         return .failure(error)
                     }

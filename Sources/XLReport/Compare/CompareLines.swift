@@ -59,10 +59,12 @@ public struct CompareSection: Sendable, Hashable, Identifiable {
     /// More differences than the lines, in words; nil: all are here.
     public var cut: String?
     /// The numbers in `cut`, for a list that leaves out more.
-    var missing = Missing()
+    public var missing = Missing()
 
-    struct Missing: Sendable, Hashable {
-        var edits = 0, recalculated = 0
+    public struct Missing: Sendable, Hashable {
+        public var edits = 0, recalculated = 0
+
+        public init(edits: Int = 0, recalculated: Int = 0) { (self.edits, self.recalculated) = (edits, recalculated) }
     }
 
     public init(id: Int, title: String, summary: String, hasEdits: Bool, lines: [CompareLine], cut: String? = nil) {
