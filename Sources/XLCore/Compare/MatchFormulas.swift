@@ -97,7 +97,11 @@ final class FormulaReader {
             letters = 0
         }
         pool.bytes(text) { bytes in
-            for byte in bytes {
+            var lost = 0
+            for (index, byte) in bytes.enumerated() {
+                // a reference whose line went is a reference still
+                if byte == UInt8(ascii: "#"), bytes.dropFirst(index).starts(with: "#REF!".utf8) { lost = index + 5 }
+                if index < lost { continue }
                 switch byte {
                 case 48...57:
                     word = 0

@@ -203,10 +203,10 @@ struct ColumnMatcher {
     }
 
     /// Cells typed into an empty column, or cleared in it, while its neighbours stand where they stood: nobody
-    /// inserted or removed a column. `hasPartner`: what stands in a row that came or went is told by the row, and
+    /// inserted or removed a column. `partner` of a row: what stands in a row that came or went is told by the row, and
     /// says nothing about the column.
     func pairFilled(
-        _ match: inout ColumnMatch, hasPartner: (old: (Int) -> Bool, new: (Int) -> Bool)
+        _ match: inout ColumnMatch, partner: (old: (Int) -> Int, new: (Int) -> Int)
     ) throws(BookCompareError) {
         let width = match.lines.lastOld
         let hasFree = (1...max(1, width)).contains { column in
@@ -219,20 +219,26 @@ struct ColumnMatcher {
             return match.lines.pairGaps(empty, empty)
         }
         func counts(
-            _ grid: GridIndex, _ hasPartner: (Int) -> Bool
-        ) throws(BookCompareError) -> (all: [Int32], own: [Int32]) {
+            _ grid: GridIndex, _ newRow: (Int) -> Int
+        ) throws(BookCompareError) -> (all: [Int32], own: [Int32], rows: [UInt64]) {
             var all = [Int32](repeating: 0, count: width + 1)
             var own = all
+            var rows = [UInt64](repeating: 0, count: width + 1)
             for (index, cell) in grid.cells.enumerated() where !grid.isBlank(cell) {
                 try MatchCancel.check(every: index)
                 all[Int(cell.column)] += 1
-                if hasPartner(Int(cell.row)) { own[Int(cell.column)] += 1 }
+                let row = newRow(Int(cell.row))
+                guard row > 0 else { continue }
+                own[Int(cell.column)] += 1
+                rows[Int(cell.column)] &+= MatchHash.mix(UInt64(row))
             }
-            return (all, zip(all, own).map { $0 == 0 ? 0 : $1 + 1 })
+            return (all, zip(all, own).map { $0 == 0 ? 0 : $1 + 1 }, rows)
         }
-        let a = try counts(old, hasPartner.old)
-        let b = try counts(new, hasPartner.new)
-        match.lines.pairGaps(a.own, b.own)
+        let a = try counts(old, partner.old)
+        let b = try counts(new) { partner.new($0) == 0 ? 0 : $0 }
+        match.lines.pairGaps(a.own, b.own) { left, right in
+            a.all[left] > 2 || b.all[right] > 2 ? nil : a.rows[left] == b.rows[right] ? 0 : 10
+        }
         // beyond the last pair the lines stay as far from it as they were; a column of more cells came or went
         let places = ExpectedLines(pairOld: match.lines.pairOld, lastNew: width)
         let lastPair = match.lines.pairOld.lastIndex { $0 != 0 } ?? 0

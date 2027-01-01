@@ -36,9 +36,9 @@ struct LayoutFinder {
         let first = try rows(whole.lines, nil, nil, 0, isNamed: key != nil)
         try matcher.pairFilled(
             &columnMatch,
-            hasPartner: (
-                { $0 < first.pairOld.count && first.pairOld[$0] != 0 },
-                { $0 < first.pairNew.count && first.pairNew[$0] != 0 }
+            partner: (
+                { $0 < first.pairOld.count ? Int(first.pairOld[$0]) : 0 },
+                { $0 < first.pairNew.count ? Int(first.pairNew[$0]) : 0 }
             ))
         let columns = LineMap(columnMatch.lines, limit: GridIndex.columnLimit)
         let layout = SheetLayout(columns: columns, rows: try rows(whole.lines, columns, nil, 0, isNamed: key != nil))
@@ -106,7 +106,17 @@ struct LayoutFinder {
         // a row whose only cells stand in a column that was empty has no key, and is no empty row
         for row in filledOld.indices where filledOld[row] > 0 && lines.keysOld[row] == 0 { lines.keysOld[row] = 1 }
         for row in filledNew.indices where filledNew[row] > 0 && lines.keysNew[row] == 0 { lines.keysNew[row] = 1 }
-        lines.pairGaps(filledOld, filledNew, isNamed: isNamed)
+        lines.pairGaps(filledOld, filledNew, isNamed: isNamed) { left, right in
+            if filledOld[left] == 1, filledNew[right] == 1 { return 0 }
+            let hasCommon = old.range(ofRow: left).contains { index in
+                let cell = old.cells[index]
+                let column = columns.map { $0.new(Int(cell.column)) } ?? Int(cell.column)
+                guard !old.isBlank(cell), cell.formula < 0, let other = new.cell(row: right, column: column)
+                else { return false }
+                return other.formula < 0 && other.value == cell.value
+            }
+            return hasCommon ? 10 : nil
+        }
         return LineMap(lines, limit: GridIndex.rowLimit)
     }
 
