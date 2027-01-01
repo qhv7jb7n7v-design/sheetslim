@@ -92,6 +92,7 @@ struct CompareResultScreen: Sendable, Equatable {
     let unchanged: String?
     /// Sheets that were not looked into.
     let notLookedInto: [String]
+    let notCompared: String?
     /// Instead of the list: nothing was found.
     let nothing: String?
 }

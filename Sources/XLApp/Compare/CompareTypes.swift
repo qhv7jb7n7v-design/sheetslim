@@ -79,6 +79,8 @@ enum CompareSlot: Sendable, Equatable {
 /// A word about what was dropped or done, under the two places or over the buttons.
 enum CompareNotice: Sendable, Equatable {
     case folder, notAFile, firstTwo, bothTaken, otherBooks, waitForWrite
+    /// A file from Finder found this window busy, and no other window took it.
+    case fileWaits(String)
     case reportSaved(String)
     /// In ready words: the report was not saved, Excel did not open the workbook.
     case failure(String)
@@ -109,6 +111,8 @@ struct Compared: Sendable {
     let unchanged: [String]
     /// "Chart 1: …": sheets of which only the presence was compared, or that were not read. They are not "the same".
     let notLookedInto: [String]
+    /// "Not compared: …", of the whole workbook.
+    let notCompared: String?
     /// Many rows are nearly the same, or a column was chosen already.
     let asksForKey: Bool
     let keySheets: [CompareKeySheet]
@@ -140,6 +144,7 @@ struct Compared: Sendable {
         keySheets = CompareKeys.sheets(of: diff)
         self.blocker = blocker
         self.isSigned = isSigned
+        notCompared = words.notCompared.isEmpty ? nil : words.notCompared
         self.report = report
         self.write = write
     }
@@ -151,6 +156,10 @@ struct CompareSaved: Sendable, Equatable {
     let markedCells: Int
     /// What the sheet of changes is called.
     let sheetName: String
+    /// What the copy could not take over from the new version.
+    var losses: [ProtectionLoss] = []
+    /// Lines past the end of the sheet of changes.
+    var droppedLines = 0
 }
 
 /// What the comparison needs from the core; tests hand in answers of their own.

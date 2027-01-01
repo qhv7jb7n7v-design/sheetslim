@@ -79,16 +79,24 @@ final class CompareDesk {
         model.start()
     }
 
-    /// A workbook comes from Finder or the Dock: it takes the window, unless something is being written or chosen here.
-    /// False: the comparison stays.
+    /// A workbook comes from Finder or the Dock. It takes the window only if nothing is lost by it: no workbook is chosen
+    /// yet, or the workbook with marks is saved. False: the comparison stays, and the file needs another window.
     func giveWay() -> Bool {
         guard model.isActive else { return true }
-        guard !model.isWriting, panelTask == nil else {
-            if model.isWriting { model.tell(.waitForWrite) }
-            return false
+        guard panelTask == nil else { return false }
+        switch model.phase {
+        case .choosing: guard model.slot(.old).isEmpty, model.slot(.new).isEmpty else { return false }
+        case .saved: break
+        case .comparing, .compared, .writing, .stopped: return false
         }
         model.shutDown()
         return true
+    }
+
+    /// No other window took the file: the person is told why it is not open. A comparison that has ended since then has
+    /// no place for the words, and nothing stands in the way of the file any more.
+    func refuse(_ file: URL) {
+        model.tell(model.isWriting ? .waitForWrite : .fileWaits(file.lastPathComponent))
     }
 
     /// ⌘O: a file for the place that is free, or another new version.

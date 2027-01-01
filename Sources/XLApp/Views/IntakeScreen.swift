@@ -16,6 +16,7 @@ struct IntakeScreen: View {
     @AppStorage private var mode: ViewMode
     @State private var isChoosing = false
     @State private var isTargeted = false
+    @Environment(\.openWindow) private var openWindow
 
     init(
         session: AnalysisSession? = nil, desk: SimpleDesk? = nil, many: BatchDesk? = nil,
@@ -66,7 +67,9 @@ struct IntakeScreen: View {
                 if case .success(let files) = choice { take(files) }
             }
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { if compare.giveWay() { OpenedTogether.shared.open($0, at: many) } }
+            .onOpenURL { opened($0) }
+            // this window may be the one a file waits for
+            .onAppear { OpenedTogether.shared.take(to: many) }
             // a file from Finder or the Dock comes to this window, not to a new one
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .focusedSceneValue(\.intakeOpen, openAction)
@@ -142,6 +145,16 @@ struct IntakeScreen: View {
     private var openAction: IntakeOpenAction? {
         guard compare.model.isActive else { return IntakeOpenAction { isChoosing = true } }
         return compare.canChoose ? IntakeOpenAction { compare.chooseNext() } : nil
+    }
+
+    /// From Finder or the Dock.
+    private func opened(_ file: URL) {
+        guard !compare.giveWay() else { return OpenedTogether.shared.open(file, at: many) }
+        OpenedTogether.shared.openElsewhere(file) {
+            openWindow(id: RootView.windowID)
+        } refused: { [weak compare] in
+            compare?.refuse(file)
+        }
     }
 
     private func take(_ files: [URL]) {

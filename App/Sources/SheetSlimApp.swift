@@ -7,7 +7,7 @@ struct SheetSlimApp: App {
     @NSApplicationDelegateAdaptor(QuitDelegate.self) private var quitDelegate
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: RootView.windowID) {
             RootView()
         }
         .commands {
