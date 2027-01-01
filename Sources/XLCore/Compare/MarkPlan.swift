@@ -105,7 +105,8 @@ struct MarkPlan {
             try change(part, try book.styles.patches())
         } else {
             let part = free(folder + "styles", nil)
-            added.append(NewPart(part: part, type: Self.stylesType, content: try book.styles.newPart(isStrict: isStrict)))
+            added.append(
+                NewPart(part: part, type: Self.stylesType, content: try book.styles.newPart(isStrict: isStrict)))
             _ = book.relationships.add("styles", to: String(part.rawValue.dropFirst(folder.count)))
         }
         for part in added { book.types.add(part.part, type: part.type) }

@@ -85,9 +85,12 @@ enum MarkTest {
             parts.append(PackagePart("xl/styles.xml", styles))
         }
         if hasChain {
-            relationships.append("<Relationship Id=\"rIdC\" Type=\"\(office)/calcChain\" Target=\"/xl/calcChain.xml\"/>")
-            parts.append(PackagePart("xl/calcChain.xml", "<calcChain xmlns=\"\(main)\"><c r=\"A1\" i=\"3\"/></calcChain>"))
-            overrides = "<Override PartName=\"/xl/calcChain.xml\" ContentType="
+            relationships.append(
+                "<Relationship Id=\"rIdC\" Type=\"\(office)/calcChain\" Target=\"/xl/calcChain.xml\"/>")
+            parts.append(
+                PackagePart("xl/calcChain.xml", "<calcChain xmlns=\"\(main)\"><c r=\"A1\" i=\"3\"/></calcChain>"))
+            overrides =
+                "<Override PartName=\"/xl/calcChain.xml\" ContentType="
                 + "\"application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml\"/>"
         }
         parts.append(

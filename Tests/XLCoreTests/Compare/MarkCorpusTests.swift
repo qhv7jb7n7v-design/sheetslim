@@ -5,7 +5,8 @@ import Testing
 @testable import XLPackage
 
 /// Every open book there is gets marks on each of its sheets: it is written and passes the check, or `blocker` has said
-/// why not. With `MARK_OUT` the copies and a list of refusals stay in that folder, to be read by other programs.
+/// why not. Every tenth of them here; with `MARK_OUT` all, and the copies and a list of refusals stay in that folder, to
+/// be read by other programs.
 @Suite struct MarkCorpusTests {
     private static let roots = [
         Fixtures.root, Fixtures.root.deletingLastPathComponent().appending(path: "Corpus/public"),
@@ -14,8 +15,10 @@ import Testing
     private static var books: [(name: String, url: URL)] {
         roots.flatMap { root -> [(String, URL)] in
             let names = FileManager.default.enumerator(atPath: root.path)?.compactMap { $0 as? String } ?? []
-            return names.filter { ["xlsx", "xlsm", "xltx", "xltm", "xlsb", "xlam"].contains($0.lowercased().suffix(4)) }
-                .sorted().map { (root.lastPathComponent + "/" + $0, root.appending(path: $0)) }
+            return names.filter {
+                ["xlsx", "xlsm", "xltx", "xltm", "xlsb", "xlam"].contains($0.lowercased().suffix(4))
+            }
+            .sorted().map { (root.lastPathComponent + "/" + $0, root.appending(path: $0)) }
         }
     }
 
@@ -38,12 +41,14 @@ import Testing
     }
 
     @Test func everyOpenBook() async throws {
-        let books = Self.books
-        try #require(books.count > 300)
+        let all = ProcessInfo.processInfo.environment["MARK_OUT"] != nil
+        let books = Self.books.enumerated().filter { all || $0.offset % 10 == 0 }.map(\.element)
+        try #require(books.count > 50)
         let space = try MarkWorkspace()
         let kept = ProcessInfo.processInfo.environment["MARK_OUT"].map { URL(filePath: $0) }
         var written = 0
         var refusals: [String] = []
+        var copies: [String] = []
         for (number, (name, source)) in books.enumerated() {
             let new = await MarkTest.open(source)
             guard new.package != nil else {
@@ -58,6 +63,7 @@ import Testing
                 _ = try await MarkedBook.write(
                     diff, sheet: MarkTest.list, new: new, source: source, to: .sibling(target, overwrite: true))
                 written += 1
+                copies.append("\(target.lastPathComponent)\t\(source.path)")
                 #expect(blocker == nil, "\(name)")
                 let copy = await MarkTest.open(target)
                 #expect(copy.policy.writeBlockers.isEmpty, "\(name)")
@@ -69,6 +75,8 @@ import Testing
             }
         }
         if let kept {
+            try copies.joined(separator: "\n")
+                .write(to: kept.appending(path: "copies.txt"), atomically: true, encoding: .utf8)
             try (["books \(books.count), written \(written)"] + refusals).joined(separator: "\n")
                 .write(to: kept.appending(path: "list.txt"), atomically: true, encoding: .utf8)
         }

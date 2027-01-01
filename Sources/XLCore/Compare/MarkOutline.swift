@@ -38,7 +38,8 @@ struct MarkOutline {
     ///     number (from 0) among the children of a child of the root that this element is or is in.
     static func read(
         _ part: PartName, from package: ZipPackage, limits: ReadLimits, vocabulary: XMLVocabulary,
-        elements: [XMLName], attributes: [XMLName], keeps: @escaping (XMLNameID?, Int, Int) -> Bool = { _, _, _ in false }
+        elements: [XMLName], attributes: [XMLName],
+        keeps: @escaping (XMLNameID?, Int, Int) -> Bool = { _, _, _ in false }
     ) throws(ExecutionError) -> MarkOutline {
         let handler = Handler(vocabulary, elements, attributes, keeps)
         let stream: PartStream
@@ -161,7 +162,9 @@ struct MarkPatches {
         var list = SplicePatchList()
         let all = changes + insertions.map { SplicePatch(.insertion, $0.key..<$0.key, replacement: $0.value) }
         do throws(SplicePatchError) {
-            for patch in all.sorted(by: { ($0.range.lowerBound, $0.range.upperBound) < ($1.range.lowerBound, $1.range.upperBound) }) {
+            for patch in all.sorted(by: {
+                ($0.range.lowerBound, $0.range.upperBound) < ($1.range.lowerBound, $1.range.upperBound)
+            }) {
                 try list.add(patch)
             }
         } catch {

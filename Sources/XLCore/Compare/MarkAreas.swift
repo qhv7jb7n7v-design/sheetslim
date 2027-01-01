@@ -38,15 +38,18 @@ struct MarkAreas {
             rows.formUnion(ownRows)
             columns.formUnion(ownColumns)
         }
-        let width = Int(used.lastColumn - used.firstColumn) + 1
-        let height = Int(used.lastRow - used.firstRow) + 1
+        // a whole sheet has more cells than a 32-bit `Int` counts
+        let width = Int64(used.lastColumn - used.firstColumn) + 1
+        let height = Int64(used.lastRow - used.firstRow) + 1
         func inRows(_ row: Int32) -> Bool { used.firstRow <= row && row <= used.lastRow }
         func inColumns(_ column: Int32) -> Bool { used.firstColumn <= column && column <= used.lastColumn }
-        cells = rows.count * width + columns.count * height
-        cells -= rows.count(where: inRows) * columns.count(where: inColumns)
-        cells += edited.count {
-            !(rows.contains($0.row) && inColumns($0.column)) && !(columns.contains($0.column) && inRows($0.row))
-        }
+        var total = Int64(rows.count) * width + Int64(columns.count) * height
+        total -= Int64(rows.count(where: inRows)) * Int64(columns.count(where: inColumns))
+        total += Int64(
+            edited.count {
+                !(rows.contains($0.row) && inColumns($0.column)) && !(columns.contains($0.column) && inRows($0.row))
+            })
+        cells = Int(clamping: total)
     }
 
     /// The texts of `sqref`, one per rule, the colour that covers the others first.

@@ -60,7 +60,9 @@ final class MarkSheetScan: XMLTagHandler {
 
     /// Of the cells with a value or a formula.
     var used: GridArea? {
-        guard last.row > 0, last.row <= XMLCellAddress.maxRow, last.column <= XMLCellAddress.maxColumn else { return nil }
+        guard last.row > 0, last.row <= XMLCellAddress.maxRow, last.column <= XMLCellAddress.maxColumn else {
+            return nil
+        }
         return GridArea(
             firstRow: Int32(first.row), firstColumn: Int32(first.column), lastRow: Int32(last.row),
             lastColumn: Int32(last.column))

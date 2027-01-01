@@ -36,7 +36,10 @@ struct MarkChangesSheet {
             add([Cell(text: sheet.legend[tone] ?? "", look: MarkStyles.Look(fill: .tone(tone), wraps: false))])
         }
         if !rows.isEmpty { add([]) }
-        add(sheet.headers.prefix(columnCount).map { Cell(text: $0, look: MarkStyles.Look(font: .header, fill: .header)) })
+        add(
+            sheet.headers.prefix(columnCount).map {
+                Cell(text: $0, look: MarkStyles.Look(font: .header, fill: .header))
+            })
         headerRow = rows.count
         measure(rows[headerRow - 1])
         let room = Self.maximumRows - headerRow

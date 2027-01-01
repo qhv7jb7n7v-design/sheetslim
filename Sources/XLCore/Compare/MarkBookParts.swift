@@ -25,7 +25,9 @@ private struct Keys {
 /// `xl/workbook.xml`.
 struct MarkWorkbook {
     private static let relationship = XMLName(.officeRelationships, "id")
-    private static let definedNames = [XMLNamespace.spreadsheetML, .spreadsheetML2009].map { XMLName($0, "definedName") }
+    private static let definedNames = [XMLNamespace.spreadsheetML, .spreadsheetML2009].map {
+        XMLName($0, "definedName")
+    }
     private static let elements = [name("sheet"), name("workbookView")] + definedNames
     private static let attributes =
         ["name", "sheetId", "localSheetId", "activeTab", "firstSheet"].map(plain) + [relationship]
@@ -198,7 +200,8 @@ struct MarkTypes {
         }
         let keys = Keys(vocabulary: Self.vocabulary)
         named = Set(
-            outline.nodes.compactMap { keys.text(plain("PartName"), $0).map { PartName(rawValue: $0).asciiLowercased } })
+            outline.nodes.compactMap { keys.text(plain("PartName"), $0).map { PartName(rawValue: $0).asciiLowercased } }
+        )
     }
 
     /// A type may be stated for a part that is not there; a new part must not come under it.

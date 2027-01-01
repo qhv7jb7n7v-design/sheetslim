@@ -30,7 +30,8 @@ private typealias Book = MarkTest
     }
 
     @Test func aWholeBook() async throws {
-        let styles = "<styleSheet xmlns=\"\(Book.main)\"><cellXfs count=\"1\"><xf/></cellXfs>"
+        let styles =
+            "<styleSheet xmlns=\"\(Book.main)\"><cellXfs count=\"1\"><xf/></cellXfs>"
             + "<dxfs count=\"2\"><dxf/><dxf/></dxfs></styleSheet>"
         let view = "<sheetViews><sheetView tabSelected=\"1\" workbookViewId=\"0\"/></sheetViews>"
         let hidden = "<sheetViews><sheetView tabSelected=\"true\" workbookViewId=\"0\"/></sheetViews>"
@@ -52,7 +53,9 @@ private typealias Book = MarkTest
         #expect(report.size == Int64(try Data(contentsOf: space.url("out.xlsx")).count))
         let workbook = try Book.text("/xl/workbook.xml", copy)
         #expect(workbook.contains("activeTab=\"0\" firstSheet=\"0\""))
-        #expect(workbook.contains("<sheets><sheet xmlns:r=\"\(Book.office)\" name=\"Изменения (2)\" sheetId=\"5\" r:id=\"rId3\"/>"))
+        #expect(
+            workbook.contains(
+                "<sheets><sheet xmlns:r=\"\(Book.office)\" name=\"Изменения (2)\" sheetId=\"5\" r:id=\"rId3\"/>"))
         #expect(workbook.contains("name=\"n\" localSheetId=\"2\""))
         let sheet = try Book.text("/xl/worksheets/sheet1.xml", copy)
         func block(_ sqref: String, _ format: Int, _ priority: Int) -> String {
@@ -102,7 +105,10 @@ private typealias Book = MarkTest
         let sheet = try Book.text("/xl/worksheets/sheet1.xml", copy)
         #expect(sheet.contains("<cfRule type=\"expression\" \(one)><formula>1</formula>"))
         #expect(sheet.contains("<x14:cfRule type=\"iconSet\" \(two)/>"))
-        #expect(sheet.contains("</conditionalFormatting><conditionalFormatting sqref=\"B2\"><cfRule type=\"expression\" dxfId=\"0\" \(ours)>"))
+        #expect(
+            sheet.contains(
+                "</conditionalFormatting><conditionalFormatting sqref=\"B2\"><cfRule type=\"expression\" dxfId=\"0\" \(ours)>"
+            ))
         #expect(sheet.contains("</conditionalFormatting><pageMargins/>"))
     }
 
@@ -119,7 +125,9 @@ private typealias Book = MarkTest
             let (_, copy) = try await write(
                 Book.book([Book.Sheet(name: "S", content: Book.sheet(Book.data))], styles: styles), [Book.diff()])
             let text = try Book.text("/xl/styles.xml", copy)
-            #expect(text.contains("<\(prefix)dxfs count=\"1\"><\(prefix)dxf>") || text.contains("<\(prefix)dxfs><\(prefix)dxf>"))
+            #expect(
+                text.contains("<\(prefix)dxfs count=\"1\"><\(prefix)dxf>")
+                    || text.contains("<\(prefix)dxfs><\(prefix)dxf>"))
             #expect(!text.contains("<\(prefix)tableStyles") || text.contains("</\(prefix)dxfs><\(prefix)tableStyles"))
         }
     }
@@ -132,7 +140,8 @@ private typealias Book = MarkTest
     }
 
     @Test func aSheetWithAPrefix() async throws {
-        let sheet = "<x:worksheet xmlns:x=\"\(Book.main)\"><x:sheetData><x:row><x:c/><x:c><x:v>1</x:v></x:c></x:row>"
+        let sheet =
+            "<x:worksheet xmlns:x=\"\(Book.main)\"><x:sheetData><x:row><x:c/><x:c><x:v>1</x:v></x:c></x:row>"
             + "</x:sheetData></x:worksheet>"
         let (_, copy) = try await write(
             Book.book([Book.Sheet(name: "S", content: sheet)]),

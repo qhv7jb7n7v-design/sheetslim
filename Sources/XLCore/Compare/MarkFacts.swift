@@ -171,7 +171,8 @@ final class MarkSheetFacts: XMLEventHandler {
         guard let lowest = known.min(), let highest = known.max(), let last = marks.map(\.priority).max() else {
             return true
         }
-        if before.hasPivotRules || known.count < priorities.count { return shift == 0 }
+        // a number that is none for the writer either
+        if before.hasPivotRules || known.count < priorities.count || lowest < 0 { return shift == 0 }
         // numbers at the end of what a rule can have leave no room
         return last < lowest || (shift == 0 && highest + Int64(marks.count) + 1 - lowest > Int64(Int32.max))
     }
@@ -187,7 +188,9 @@ final class MarkWorkbookFacts: XMLEventHandler {
 
     private static let sheet = XMLName(.spreadsheetML, "sheet")
     private static let view = XMLName(.spreadsheetML, "workbookView")
-    private static let definedNames = [XMLNamespace.spreadsheetML, .spreadsheetML2009].map { XMLName($0, "definedName") }
+    private static let definedNames = [XMLNamespace.spreadsheetML, .spreadsheetML2009].map {
+        XMLName($0, "definedName")
+    }
     private static let relationship = XMLName(.officeRelationships, "id")
     static let vocabulary = XMLVocabulary(
         [sheet, view, relationship] + definedNames

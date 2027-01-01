@@ -36,7 +36,9 @@ import Testing
 
     @Test func newPartsStandLast() async throws {
         let bytes = Self.source.build()
-        let parts = [Self.part("/xl/новый.xml", "<new/>"), Self.part("/xl/b.xml", String(repeating: "b", count: 9_999))]
+        let parts = [
+            Self.part("/xl/новый.xml", "<new/>"), Self.part("/xl/b.xml", String(repeating: "b", count: 9_999)),
+        ]
         let copy = try await Self.write(bytes, parts, actions: [1: .delete])
         let index = try WriterSupport.readBack(copy)
         #expect(index.entries.map(\.entryName) == ["[Content_Types].xml", "xl/новый.xml", "xl/b.xml"])
@@ -54,7 +56,8 @@ import Testing
     @Test func pythonReadsThem() async throws {
         try #require(WriterSupport.pythonAvailable)
         let copy = try await Self.write(Self.source.build(), [Self.part("/xl/b.xml", "<b/>")])
-        let script = "import sys,io,zipfile;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));assert z.testzip() is None;"
+        let script =
+            "import sys,io,zipfile;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));assert z.testzip() is None;"
             + "sys.stdout.write(z.read('xl/b.xml').decode()+z.namelist()[-1])"
         let run = WriterSupport.run(["python3", "-I", "-c", script], input: Data(copy))
         #expect(run.status == 0)

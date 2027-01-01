@@ -49,7 +49,8 @@ private final class MarkProofRun {
     }
 
     func run() throws {
-        guard let context = proof.source.context, let index = try? ZipArchiveReader.read(proof.result, limits: proof.unbounded)
+        guard let context = proof.source.context,
+            let index = try? ZipArchiveReader.read(proof.result, limits: proof.unbounded)
         else {
             fail(.packageReadable, .zipStructure)
             return
@@ -158,7 +159,8 @@ private final class MarkProofRun {
         }
         let new = after.filter { before[$0.key, default: 0] < $0.value }.keys
         let main = proof.source.format.mainPart?.asciiLowercased ?? ""
-        let ids = Dictionary(graph.relationships(from: proof.source.format.mainPart).map { (Array($0.id.utf8), 1) }, uniquingKeysWith: +)
+        let ids = Dictionary(
+            graph.relationships(from: proof.source.format.mainPart).map { (Array($0.id.utf8), 1) }, uniquingKeysWith: +)
         if Set(new.map(\.target)) != Set(plan.added.map { .part($0.part) }) || new.count != plan.added.count
             || !new.allSatisfy({ $0.source == main && ids[$0.id] == 1 })
         {
@@ -179,7 +181,9 @@ private final class MarkProofRun {
 
     // MARK: the parts
 
-    private func parse(_ handler: some XMLEventHandler, _ names: XMLVocabulary, _ part: PartName, of package: ZipPackage)
+    private func parse(
+        _ handler: some XMLEventHandler, _ names: XMLVocabulary, _ part: PartName, of package: ZipPackage
+    )
         throws
     {
         let summary = try XMLReader(vocabulary: names, limits: proof.limits)
@@ -280,7 +284,9 @@ private final class MarkProofRun {
         }
         var left = edited
         for mark in marks {
-            guard plan.tones.indices.contains(mark.format - plan.formatBase), let areas = mark.areas else { return false }
+            guard plan.tones.indices.contains(mark.format - plan.formatBase), let areas = mark.areas else {
+                return false
+            }
             let tone = plan.tones[mark.format - plan.formatBase]
             for (first, last) in areas {
                 guard first.row <= last.row, first.column <= last.column else { return false }

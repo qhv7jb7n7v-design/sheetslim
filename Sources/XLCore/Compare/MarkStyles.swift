@@ -4,7 +4,10 @@ import XLPackage
 /// number of it changes; without a part of styles, a whole new one.
 struct MarkStyles {
     enum Font: Hashable, CaseIterable { case plain, bold, title, header, link, boldLink }
-    enum Fill: Hashable { case none, header, tone(CompareTone) }
+    enum Fill: Hashable {
+        case none, header
+        case tone(CompareTone)
+    }
 
     struct Look: Hashable {
         var font = Font.plain
@@ -184,7 +187,8 @@ struct MarkStyles {
         let color = isLink ? "FF0B4FA8" : font == .header ? "FFFFFFFF" : "FF000000"
         let size = fontSize + (font == .title ? 3 : 0)
         var text = "<\(p)font>" + (isBold ? "<\(p)b/>" : "") + (isLink ? "<\(p)u/>" : "")
-        text += "<\(p)sz val=\"\(size == size.rounded() ? String(Int(size)) : String(size))\"/><\(p)color rgb=\"\(color)\"/>"
+        text +=
+            "<\(p)sz val=\"\(size == size.rounded() ? String(Int(size)) : String(size))\"/><\(p)color rgb=\"\(color)\"/>"
         for fact in fontFacts {
             guard let value = XMLEscape.attribute(fact.value) else { continue }
             text += "<\(p)\(fact.element) val=\"\(String(decoding: value, as: UTF8.self))\"/>"
