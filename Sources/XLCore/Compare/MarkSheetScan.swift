@@ -87,7 +87,7 @@ final class MarkSheetScan: XMLTagHandler {
                 scan, over: stream, vocabulary: vocabulary, tracked: before + detailed, detailed: detailed,
                 limits: limits)
         } catch {
-            throw PartTransformer.map(error, part: part)
+            throw MarkOutline.unfit(error, part: part)
         }
         return scan
     }

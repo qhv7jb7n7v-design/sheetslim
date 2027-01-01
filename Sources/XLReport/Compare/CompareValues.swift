@@ -28,6 +28,12 @@ struct CompareValues {
         return withResult(Self.cut(Self.formula(formula)), of: cell)
     }
 
+    /// Among other cells of a row: a formula must be seen, and leave room for the others.
+    func brief(_ cell: CompareCell) -> String {
+        guard let formula = cell.formula else { return value(cell) }
+        return withResult(Self.cut(Self.formula(formula), 60), of: cell)
+    }
+
     func value(_ cell: CompareCell) -> String { Self.cut(text(cell, .usual)) }
 
     func withResult(_ formula: String, of cell: CompareCell, _ result: String? = nil) -> String {
