@@ -49,6 +49,7 @@ struct CompareWording {
             recalculated: recalculated > 0
                 ? count(total.changes > 0 ? "recalculated.more" : "recalculated.only", recalculated) : nil,
             cautions: CompareCaution.allCases.filter(diff.cautions.contains).map { string("caution.\($0.rawValue)") },
+            notCompared: string(diff.comparesFormats ? "notCompared.withFormats" : "notCompared"),
             sections: sections)
     }
 
@@ -131,8 +132,8 @@ struct CompareWording {
                 after: after)
         }
         for object in diff.objects {
-            // "3, 3" would only raise a question
-            let isCounted = object.before != object.after
+            // "3, 3" would only raise a question, and of a setting there is no number
+            let isCounted = object.before != object.after && !Self.settings.contains(object.object)
             func number(_ count: Int?) -> String? {
                 isCounted ? count.map { localizer.integer(Int64($0)) } : nil
             }
@@ -148,6 +149,8 @@ struct CompareWording {
         section.missing = missing
         return (section, counted)
     }
+
+    private static let settings: Set<CompareObject> = [.protection, .headersFooters, .calculation, .dateSystem]
 
     func cut(_ missing: CompareSection.Missing) -> String? {
         let words = [("cut", missing.edits), ("cut.recalculated", missing.recalculated)]
@@ -364,7 +367,7 @@ struct CompareWording {
     private func content(of run: ArraySlice<LineDiff>, isRow: Bool) -> String? {
         var shown = ""
         for (place, line) in run.enumerated() {
-            var text = line.preview.map { values.value($0.cell) }.joined(separator: Self.separator)
+            var text = line.preview.map { values.brief($0.cell) }.joined(separator: Self.separator)
             if line.preview.count >= SheetDiff.previewLimit { text += Self.separator + "\u{2026}" }
             text = CompareValues.cut(text)
             if run.count > 1, text.isEmpty { text = values.empty }

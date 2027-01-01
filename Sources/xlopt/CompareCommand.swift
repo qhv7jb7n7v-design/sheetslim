@@ -196,7 +196,8 @@ struct CompareCommand {
         }
         outcome.outputErrors = [messages.error("cli.error.outputFailed"), copy]
         outcome.errors =
-            losses.map { messages.error("cli.warning.copy.\($0.rawValue)") } + outcome.errors
+            (new.policy.writeConfirmations.contains(.signedPackage) ? [messages.error("cli.compare.signed")] : [])
+            + losses.map { messages.error("cli.warning.copy.\($0.rawValue)") } + outcome.errors
         return outcome
     }
 
@@ -254,7 +255,7 @@ struct CompareCommand {
         let title = [words.title, words.summary].compactMap(\.self).joined(separator: ": ")
         return
             ([title, words.recalculated].compactMap(\.self) + words.cautions
-            + [messages.text("cli.compare.written", [options.out ?? ""])])
+            + [words.notCompared, messages.text("cli.compare.written", [options.out ?? ""])])
             .map { TextSafety.line($0) }.joined(separator: "\n")
     }
 
@@ -342,6 +343,8 @@ struct CompareCommand {
         case .blocked, .sourceNotWritable, .confirmationMissing:
             return created(
                 messages.error("cli.compare.error.noCopy", [messages.text("cli.compare.error.notWritable")]))
+        case .sourcePartUnreadable:
+            return created(messages.error("cli.compare.error.noCopy", [messages.text("cli.compare.error.unsafe")]))
         case .targetIsSource: return created(refusal(.isInput, isReport: false))
         case .targetExists: return created(refusal(.exists, isReport: false))
         case .targetNotRegularFile: return created(refusal(.notFile, isReport: false))
@@ -356,8 +359,8 @@ struct CompareCommand {
         case .io(let code): return created(messages.error("cli.optimize.error.io", [String(code)]))
         case .sourceChanged:
             return Outcome(exitCode: ExitCode.software, errors: [messages.error("cli.compare.error.changed")])
-        case .plan, .validationFailed, .semanticsChanged, .partNotInSource, .sourcePartUnreadable, .unwritable,
-            .nothingToGain, .rewriteLengthChanged, .rewriteFailed, .auditFailed:
+        case .plan, .validationFailed, .semanticsChanged, .partNotInSource, .unwritable, .nothingToGain,
+            .rewriteLengthChanged, .rewriteFailed, .auditFailed:
             // the name of the case only: a description of an error may quote the workbook
             let name = String(String(describing: error).prefix { $0 != "(" })
             return Outcome(

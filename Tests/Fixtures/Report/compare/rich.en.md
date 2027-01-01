@@ -13,6 +13,8 @@
 
 Many rows are almost the same. Some edits may be shown as one row removed and another added.
 
+Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, the areas covered by tables, conditional formatting and data validation.
+
 ## The whole workbook
 
 3 changes: 1 name, charts, macros
@@ -94,4 +96,4 @@ The new version does not have this sheet
 
 Sheets without changes: Реквизиты
 
-Charts, images, PivotTables, tables, macros, links, conditional formatting and data validation are compared without details: the report only says that they changed.
+Of charts, images, macros, hyperlinks and the like, the section “The whole workbook” only says that they changed.

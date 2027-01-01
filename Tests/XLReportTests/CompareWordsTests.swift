@@ -196,7 +196,7 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
 
     @Test func recalculatedIsNotAnEdit() {
         let words = words { $0.counts.cells["recalculated"] = 3 }
-        #expect(words.title == "Правок нет" && words.summary == nil)
+        #expect(words.title == "Правок в значениях и формулах нет" && words.summary == nil)
         #expect(words.recalculated?.hasPrefix("3 ячейки пересчитались сами") == true)
         #expect(words.sections[0].summary == "Правок нет, 3 ячейки пересчитались сами" && !words.sections[0].hasEdits)
         #expect(words.sections[0].cut == "Ещё 3 пересчитанные ячейки в список не вошли")
@@ -205,14 +205,46 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
 
     @Test func nothingIsNotPromisedForWhatWasNotRead() {
         let same = BookDiff(sheets: [Sample.matched("S")])
-        #expect(CompareWords.make(same, language: .ru).title == "Отличий нет")
+        #expect(CompareWords.make(same, language: .ru).title == "В значениях и формулах отличий нет")
         #expect(CompareWords.make(same, language: .ru).sections[0].summary == "Без изменений")
         var unread = same
         unread.cautions = [.sheetUnread]
         unread.sheets[0].isOpaque = true
         let words = CompareWords.make(unread, language: .ru)
-        #expect(words.title == "В том, что удалось прочитать, отличий нет" && words.cautions.count == 1)
+        #expect(words.title == "В значениях и формулах, которые удалось прочитать, отличий нет")
+        #expect(words.cautions.count == 1)
         #expect(words.sections[0].summary == "Содержимое этого листа не сравнивали")
+    }
+
+    /// A change of what is only counted is an edit too, and a setting has no number to show.
+    @Test func changedObjectsAreEdits() {
+        let diff = BookDiff(
+            sheets: [Sample.matched("S")],
+            objects: [
+                ObjectChange(object: .dateSystem, kind: .added, before: 0, after: 1),
+                ObjectChange(object: .hiddenLines, kind: .changed, before: 3, after: 5),
+            ])
+        let words = CompareWords.make(diff, language: .ru)
+        #expect(words.title == "Найдено 2 изменения")
+        #expect(words.summary == "система дат (1900 или 1904), скрытые строки и столбцы")
+        let lines = words.sections[0].lines
+        #expect(lines.map(\.what) == ["Даты считаются от другого года", "Скрытые строки или столбцы теперь другие"])
+        #expect(lines.map(\.before) == [nil, "3"] && lines.map(\.after) == [nil, "5"])
+    }
+
+    @Test func whatIsNotComparedIsAlwaysSaid() {
+        var diff = BookDiff(sheets: [Sample.matched("S")])
+        #expect(CompareWords.make(diff, language: .ru).notCompared.hasPrefix("Не сравнивали: оформление ячеек, ширину"))
+        diff.comparesFormats = true
+        let words = CompareWords.make(diff, language: .en)
+        #expect(words.notCompared.hasPrefix("Not compared: formatting of parts of a text within a cell, column"))
+    }
+
+    @Test func aFormulaInAnAddedRowIsSeen() {
+        let link = CompareCell(value: .number(42), formula: "HYPERLINK(\"http://e.x\",\"x\")")
+        let words = words { $0.rows = [Sample.line(.added, nil, 2, Sample.number(0), link)] }
+        #expect(words.sections[0].lines[0].after == "0 · =HYPERLINK(\"http://e.x\",\"x\") (результат: 42)")
+        #expect(words.showsFormulas)
     }
 
     /// Every word there is, in both languages: a key that is missing would come out as the key.
@@ -252,7 +284,7 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         let words = CompareWords.make(diff, language: language)
         let texts =
             [marked.name] + marked.intro + marked.headers + marked.legend.values + marked.rows.flatMap(\.cells)
-            + [words.title, words.summary ?? "", words.recalculated ?? ""] + words.cautions
+            + [words.title, words.summary ?? "", words.recalculated ?? "", words.notCompared] + words.cautions
             + words.sections.flatMap {
                 [$0.title, $0.summary, $0.cut ?? ""] + $0.lines.flatMap { [$0.place, $0.what] }
             }
@@ -282,6 +314,25 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         #expect(!sheet.rows.contains { $0.cells[0].contains("Реквизиты") })
         let links = Set(sheet.rows.compactMap(\.link?.sheet))
         #expect(links == ["Смета 2027", "Справочник", "Акты", "Итоги"])
+    }
+
+    /// The lines above the table stay on the screen: nine rows with the empty one and the colours.
+    @Test(arguments: ReportLanguage.allCases)
+    func theHeadIsShort(language: ReportLanguage) {
+        var diff = CompareSamples.rich
+        for cautions in [[], CompareCaution.allCases] {
+            diff.cautions = cautions
+            let sheet = MarkedSheet.make(diff, files: files, language: language)
+            let words = CompareWords.make(diff, language: language)
+            #expect(sheet.intro.count <= 7)
+            let title = language == .ru ? "Сравнение двух версий книги" : "Comparison of two versions of a workbook"
+            #expect(sheet.intro[0] == title)
+            #expect(sheet.intro[1].contains("смета 1.xlsx") && sheet.intro[1].contains("смета 2.xlsx"))
+            #expect(sheet.intro[2].hasPrefix(words.title) && sheet.intro.last == words.notCompared)
+            for text in words.cautions + [words.recalculated ?? ""] {
+                #expect(sheet.intro.contains { $0.contains(text) }, "\(text)")
+            }
+        }
     }
 
     @Test func nothingRemovedNothingSaidAboutIt() {
@@ -341,7 +392,8 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         let text = CompareRenderer(language: .ru).render(report(BookDiff(sheets: [Sample.counted(sheet)])))
         #expect(text.contains(##"| A1 | Изменено значение | a\|b \# c | \[x\](http\://e.x) \<i\> | \*r\* |"##))
         #expect(text.contains(#"## S\|\<b\>"#) && text.contains(#"a\_1.xlsx"#))
-        #expect(text.contains("> В этом отчёте есть данные из книг") && text.contains("Оформление ячеек не сравнивали"))
+        #expect(
+            text.contains("> В этом отчёте есть данные из книг") && text.contains("Не сравнивали: оформление ячеек, "))
     }
 
     @Test func onlyAFewResultsAreShown() {

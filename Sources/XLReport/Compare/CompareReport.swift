@@ -51,6 +51,7 @@ public struct CompareRenderer: Sendable {
         for line in [words.summary, words.recalculated].compactMap(\.self) + words.cautions {
             lines += [TextSafety.markdown(line), ""]
         }
+        lines += [TextSafety.markdown(words.notCompared), ""]
         for section in words.sections where !section.lines.isEmpty || section.cut != nil {
             lines += ["## " + TextSafety.markdown(section.title), "", TextSafety.markdown(section.summary), ""]
             let edits = section.lines.filter { $0.group != .recalculated }
@@ -75,7 +76,6 @@ public struct CompareRenderer: Sendable {
             lines += [TextSafety.markdown(section.title + ": " + section.summary), ""]
         }
         if !report.diff.objects.isEmpty { lines += [text("report.objects"), ""] }
-        if !report.diff.comparesFormats { lines += [text("report.formats"), ""] }
         if language == .ru, words.showsFormulas { lines += [text("report.formulas"), ""] }
         return lines.joined(separator: "\n")
     }
