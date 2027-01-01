@@ -65,8 +65,9 @@ final class CompareListing: Sendable, Equatable {
             if !consequences.isEmpty {
                 recalculated.append(
                     Section(
-                        id: section.id, title: section.title, summary: "", lines: consequences, cut: nil,
-                        startsOpen: true))
+                        id: section.id, title: section.title, summary: "", lines: consequences,
+                        // said under the edits if there are any
+                        cut: section.hasEdits || filter.isOn ? nil : section.cut, startsOpen: true))
             }
             // a sheet that only came or went may have no line of its own
             guard section.hasEdits, !edits.isEmpty || !filter.isOn || (isFound && filter.group == nil) else { continue }
@@ -97,6 +98,7 @@ final class CompareListing: Sendable, Equatable {
         case recalculatedNote
         case recalculatedSheet(Int)
         case recalculatedLine(Int, Int)
+        case recalculatedCut(Int)
 
         var id: Row { self }
     }
@@ -119,6 +121,7 @@ final class CompareListing: Sendable, Equatable {
         for (place, section) in recalculated.enumerated() {
             rows.append(.recalculatedSheet(place))
             rows.append(contentsOf: section.lines.indices.map { .recalculatedLine(place, $0) })
+            if section.cut != nil { rows.append(.recalculatedCut(place)) }
         }
         return rows
     }

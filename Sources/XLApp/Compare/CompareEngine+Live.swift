@@ -71,7 +71,12 @@ extension CompareEngine {
             Compared(
                 diff: diff, words: words, blocker: MarkedBook.blocker(of: new),
                 isSigned: new.policy.writeConfirmations.contains(.signedPackage),
-                report: { CompareMarkdown.text(words, files: names, language: language) },
+                report: {
+                    CompareRenderer(language: language).render(
+                        CompareReport(
+                            xloptVersion: xloptVersion, old: book(names.old, old), new: book(names.new, new), diff: diff
+                        ))
+                },
                 write: { target, progress in
                     let sheet = MarkedSheet.make(diff, files: names, language: language)
                     do throws(ExecutionError) {
@@ -85,6 +90,12 @@ extension CompareEngine {
                         return .failure(error)
                     }
                 }))
+    }
+
+    private static func book(_ name: String, _ result: PreflightResult) -> ComparisonBook {
+        ComparisonBook(
+            name: SensitiveText(value: name, sensitivity: .userName), size: result.context?.index.fileSize,
+            format: result.format)
     }
 
     static func failure(_ error: BookCompareError, old: FormatPolicy, new: FormatPolicy) -> CompareFailure {
@@ -110,36 +121,5 @@ extension CompareEngine {
         init(_ base: any ExecutionProgress) { self.base = base }
         func report(_ phase: ExecutionPhase, done: Int64, total: Int64) { base.report(phase, done: done, total: total) }
         func temporaryFile(_ url: URL?) { base.temporaryFile(url) }
-    }
-}
-
-/// The report: the same words as on the screen.
-enum CompareMarkdown {
-    static func text(_ words: CompareWords, files: CompareFileNames, language: ReportLanguage) -> String {
-        let localizer = Localizer(language: language)
-        let safe = TextSafety.markdown
-        var lines = [
-            "# " + localizer.t(.compareMdTitle), "",
-            "- " + localizer.t(.compareMdBefore) + ": " + safe(files.old),
-            "- " + localizer.t(.compareMdAfter) + ": " + safe(files.new), "",
-            "**" + safe(words.title) + "**", "",
-        ]
-        lines += [words.summary, words.recalculated].compactMap { $0 }.flatMap { [safe($0), ""] }
-        lines += words.cautions.flatMap { ["> " + safe($0), ""] }
-        let head = [UIKey.compareMdPlace, .compareMdContext, .compareMdWhat, .compareMdBefore, .compareMdAfter]
-        for section in words.sections where section.hasEdits || !section.lines.isEmpty {
-            lines += ["## " + safe(section.title), "", safe(section.summary), ""]
-            if !section.lines.isEmpty {
-                lines.append("| " + head.map { localizer.t($0) }.joined(separator: " | ") + " |")
-                lines.append("|" + String(repeating: " --- |", count: head.count))
-                lines += section.lines.map { line in
-                    let cells = [line.place, line.context, line.what, line.before, line.after]
-                    return "| " + cells.map { $0.map(safe) ?? "" }.joined(separator: " | ") + " |"
-                }
-                lines.append("")
-            }
-            if let cut = section.cut { lines += [safe(cut), ""] }
-        }
-        return lines.joined(separator: "\n")
     }
 }

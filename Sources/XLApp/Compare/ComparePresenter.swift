@@ -145,12 +145,9 @@ struct ComparePresenter {
             groups: whole.groups.count < 2
                 ? []
                 : [CompareChoiceOfGroup(group: nil, title: string(.compareFilterAll))]
-                    + whole.groups.map { group, count in
-                        CompareChoiceOfGroup(
-                            group: group,
-                            title: string(
-                                .compareFilterCount, .literal(string(Self.title(group))),
-                                .literal(localizer.integer(Int64(count)))))
+                    + whole.groups.map {
+                        // no number: a line may be several rows, and the title counts rows
+                        CompareChoiceOfGroup(group: $0.group, title: string(Self.title($0.group)))
                     },
             // a handful of lines is read faster than searched
             hasSearch: count + whole.recalculatedCount > 10,

@@ -162,7 +162,7 @@ struct IntakeScreen: View {
     @ViewBuilder private var content: some View {
         if compare.model.isActive {
             CompareRootView(desk: compare)
-                .navigationTitle(localizer.t(.compareMdTitle))
+                .navigationTitle(localizer.t(.compareWindow))
         } else if isBatch {
             BatchRootView(snapshot: many.batch.snapshot, language: session.language) { many.perform($0) }
         } else {

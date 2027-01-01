@@ -273,22 +273,6 @@
         }
       }
     },
-    "ui.compare.filter.count": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@"
-          }
-        }
-      }
-    },
     "ui.compare.filter.formats": {
       "localizations": {
         "en": {
@@ -541,102 +525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Шрифт, заливка, рамки, формат чисел. Таких изменений бывает много."
-          }
-        }
-      }
-    },
-    "ui.compare.md.after": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Стало"
-          }
-        }
-      }
-    },
-    "ui.compare.md.before": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Было"
-          }
-        }
-      }
-    },
-    "ui.compare.md.context": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Row and column"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Строка и столбец"
-          }
-        }
-      }
-    },
-    "ui.compare.md.place": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Place"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Место"
-          }
-        }
-      }
-    },
-    "ui.compare.md.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comparison of two versions of a workbook"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сравнение двух версий книги"
-          }
-        }
-      }
-    },
-    "ui.compare.md.what": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What has changed"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что изменилось"
           }
         }
       }
@@ -1062,29 +950,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nobody edited these cells: the same formulas give other results because other cells changed."
+            "value": "Nobody edited these cells: what their formulas refer to has changed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Эти ячейки никто не правил: те же формулы дают другой результат, потому что изменились другие ячейки."
-          }
-        }
-      }
-    },
-    "ui.compare.recalculated.sheet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sheet “%1$@”"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Лист «%1$@»"
+            "value": "Эти ячейки никто не правил: изменилось то, на что ссылаются их формулы."
           }
         }
       }
@@ -1466,13 +1338,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To remove the colours in Excel: Home → Conditional Formatting → Clear Rules. The rules of your own workbook go with them, so do it in this copy only."
+            "value": "To remove the colours in Excel, open Home, Conditional Formatting and choose Clear Rules. The rules of your own workbook go with them, so do it in this copy only."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать выделение в Excel: «Главная» → «Условное форматирование» → «Удалить правила». Вместе с ним уйдут и ваши правила, поэтому делайте это только в этой копии."
+            "value": "Убрать выделение в Excel: вкладка «Главная», кнопка «Условное форматирование», «Удалить правила». Вместе с ним уйдут и ваши правила, поэтому делайте это только в этой копии."
           }
         }
       }
@@ -1937,6 +1809,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Листы без изменений: %1$@"
+          }
+        }
+      }
+    },
+    "ui.compare.window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparison of two versions of a workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнение двух версий книги"
           }
         }
       }

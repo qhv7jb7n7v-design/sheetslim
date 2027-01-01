@@ -62,12 +62,12 @@ struct CompareResultView: View {
         // under each other where the line is too short for both
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                groups.fixedSize()
+                groups.pickerStyle(.segmented).labelsHidden().fixedSize()
                 Spacer(minLength: 0)
                 search.frame(minWidth: 180, maxWidth: 240)
             }
             VStack(alignment: .leading, spacing: 8) {
-                groups.fixedSize()
+                groups.pickerStyle(.segmented).labelsHidden().fixedSize()
                 search.frame(maxWidth: 320)
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -87,8 +87,6 @@ struct CompareResultView: View {
             ) {
                 ForEach(screen.groups) { Text($0.title).tag($0.group) }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
         }
     }
 
@@ -138,13 +136,14 @@ struct CompareResultView: View {
             .padding(.bottom, 4)
         case .recalculatedNote: note(localizer.t(.compareRecalculatedNote))
         case .recalculatedSheet(let place):
-            Text(localizer.t(.compareRecalculatedSheet, [.literal(listing.recalculated[place].title)]))
+            Text(listing.recalculated[place].title)
                 .fontWeight(.medium)
                 .padding(.leading, 18)
                 .padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
         case .recalculatedLine(let place, let line):
             CompareLineView(line: listing.recalculated[place].lines[line], presenter: presenter)
+        case .recalculatedCut(let place): note(listing.recalculated[place].cut ?? "")
         }
     }
 

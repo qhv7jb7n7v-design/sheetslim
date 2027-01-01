@@ -14,101 +14,168 @@ import XLReport
     func refuse(title: String, message: String) async {}
 }
 
+/// The rich answer of `CompareWordsTests` (that target is not to be imported), in the language of the window.
 private struct Estimate {
     let language: ReportLanguage
 
-    private func t(_ ru: String, _ en: String) -> String { language == .ru ? ru : en }
+    private static let english = [
+        "Иванов И. И.": "J. Smith",
+        "Иванов И. И. ": "J. Smith ",
+        "согласовано": "agreed",
+        "уточнить": "to check",
+        "Кабель-канал": "Trunking",
+        "м": "m",
+        "Дюбель": "Plug",
+        "шт": "pcs",
+        "Автомат С16": "Breaker C16",
+        "УЗО": "RCD",
+        "Доставка": "Delivery",
+        "Поставщик": "Supplier",
+        "ООО «Свет»": "Light Ltd",
+        "Смета 2027": "Estimate 2027",
+        "Смета": "Estimate",
+        "Кабель ВВГ 3×2,5": "Cable 3×2.5",
+        "Цена": "Price",
+        "НДС": "VAT",
+        "Ставка": "Rate",
+        "Срок сдачи": "Due date",
+        "Ответственный": "Owner",
+        "Монтаж": "Assembly",
+        "Сумма": "Total",
+        "Итого": "Grand total",
+        "Труба": "Pipe",
+        "Уголок": "Angle",
+        "Щит": "Panel",
+        "Примечание": "Note",
+        "Лоток": "Tray",
+        "Гофра": "Sleeve",
+        "Кол-во": "Quantity",
+        "Цена с 1 января": "Price from January 1",
+        "Справочник": "Lists",
+        "Итоги": "Totals",
+        "Смета!D20": "Estimate!D20",
+        "Акты": "Acts",
+        "Реквизиты": "Details",
+        "Черновик": "Draft",
+        "Курс": "Rate",
+        "Справочник!$B$2": "Lists!$B$2",
+        "Справочник!$B$3": "Lists!$B$3",
+    ]
+
+    private func t(_ text: String) -> String { language == .ru ? text : Self.english[text] ?? text }
 
     var files: [URL] {
-        [
-            URL(filePath: t("/Проекты/Архив/Смета корпус Б.xlsx", "/Projects/Archive/Estimate, building B.xlsx")),
-            URL(filePath: t("/Проекты/Январь/Смета корпус Б.xlsx", "/Projects/January/Estimate, building B.xlsx")),
+        let name = language == .ru ? "Смета корпус Б.xlsx" : "Estimate, building B.xlsx"
+        return [
+            "/Projects/" + (language == .ru ? "Архив/" : "Archive/"),
+            "/Projects/" + (language == .ru ? "Январь/" : "January/"),
         ]
+        .map { URL(filePath: $0 + name) }
     }
 
-    private func line(
-        _ id: Int, _ group: CompareLine.Group, _ tone: CompareTone, _ place: String, _ context: String?, _ what: String,
-        _ before: String? = nil, _ after: String? = nil
-    ) -> CompareLine {
-        CompareLine(
-            id: id, group: group, tone: tone, place: place, context: context, what: what, before: before, after: after)
+    var words: CompareWords { CompareWords.make(rich, language: language) }
+
+    func number(_ value: Double, _ kind: CompareNumberKind = .general, formula: String? = nil) -> CompareCell {
+        CompareCell(value: .number(value), formula: formula, numberKind: kind)
     }
 
-    var words: CompareWords {
-        let price = t("Цена", "Price")
-        let value = t("Изменено значение", "Value changed")
-        let long = t(
-            "Поставка в течение 10 рабочих дней после оплаты, разгрузка силами заказчика",
-            "Delivery within 10 working days after the payment, unloaded by the customer")
-        let sections = [
-            CompareSection(
-                id: 0, title: t("Книга", "Workbook"), summary: t("1 изменение: 1 имя", "1 change: 1 name"),
-                hasEdits: true,
-                lines: [
-                    line(
-                        0, .other, .edited, t("Ставка_НДС", "VAT_rate"), nil, t("Изменено имя", "Name changed"),
-                        t("=Справочник!$B$2", "=Lists!$B$2"), t("=Справочник!$B$3", "=Lists!$B$3"))
-                ]),
-            CompareSection(
-                id: 1, title: t("Смета", "Estimate"),
-                summary: t("8 изменений: 5 ячеек, 3 строки", "8 changes: 5 cells, 3 rows"), hasEdits: true,
-                lines: [
-                    line(
-                        0, .cells, .edited, "D12", t("Кабель ВВГ 3×2,5", "Cable 3×2.5") + " · " + price, value,
-                        "118,40", "131,00"),
-                    line(
-                        1, .cells, .edited, t("E12 (было E11)", "E12 (was E11)"),
-                        t("Кабель ВВГ 3×2,5 · Сумма", "Cable 3×2.5 · Total"),
-                        t("Формула заменена числом", "Formula replaced with a number"), "=C12*D12", "15 720"),
-                    line(
-                        2, .rows, .added, t("Строка 14", "Row 14"), nil, t("Строка добавлена", "Row added"), nil,
-                        t("Светильник LED 36 Вт · шт. · 24 · 1 150,00", "LED lamp 36 W · pcs · 24 · 1,150.00")),
-                    line(
-                        3, .rows, .removed, t("Строка 21 (была)", "Row 21 (before)"), nil,
-                        t("Строка удалена", "Row removed"),
-                        t("Розетка двойная · шт. · 40 · 320,00", "Double socket · pcs · 40 · 320.00")),
-                    line(
-                        4, .rows, .moved, t("Строка 30", "Row 30"), t("Монтаж щита", "Panel assembly"),
-                        t("Строка переставлена: была 26", "Row moved: it was 26")),
-                    line(
-                        5, .cells, .added, "F18", t("Труба гофрированная · Примечание", "Corrugated pipe · Note"),
-                        t("Ячейка заполнена", "Cell filled"), nil, long),
-                    line(
-                        6, .cells, .edited, "F19", t("Автомат 16 А · Примечание", "Breaker 16 A · Note"), value, long,
-                        long + t(", доставка до объекта входит в цену", ", delivery to the site is included")),
-                    line(7, .cells, .removed, "G40", nil, t("Ячейка очищена", "Cell cleared"), t("проверить", "check")),
-                ]),
-            CompareSection(
-                id: 2,
-                title: t("Лист переименован: «Склад» → «Склад январь»", "Sheet renamed: “Stock” → “Stock January”"),
-                summary: t("4 изменения: 4 ячейки", "4 changes: 4 cells"), hasEdits: true,
-                lines: (0..<4).map {
-                    line(
-                        $0, .cells, .edited, "C\($0 + 5)",
-                        t("Позиция \($0 + 1) · Остаток", "Item \($0 + 1) · In stock"),
-                        value, "\(12 * ($0 + 1))", "\(10 * ($0 + 2))")
-                }),
-            CompareSection(id: 3, title: t("Справочник", "Lists"), summary: "", hasEdits: false, lines: []),
-            CompareSection(
-                id: 4, title: t("Итоги", "Totals"), summary: "", hasEdits: false,
-                lines: [
-                    line(
-                        0, .recalculated, .recalculated, "B3", t("Всего с НДС", "Total with VAT"),
-                        t("Пересчиталось", "Recalculated"), "1 204 300", "1 231 870")
-                ]),
+    func text(_ value: String) -> CompareCell { CompareCell(value: .text(value)) }
+
+    func cell(
+        _ kind: CellDiff.Kind, _ row: Int, _ column: Int, oldRow: Int? = nil, _ before: CompareCell,
+        _ after: CompareCell, row rowLabel: String? = nil, column columnLabel: String? = nil
+    ) -> CellDiff {
+        CellDiff(
+            kind: kind, old: CompareAddress(row: oldRow ?? row, column: column),
+            new: CompareAddress(row: row, column: column), before: before, after: after, rowLabel: rowLabel,
+            columnLabel: columnLabel)
+    }
+
+    func line(_ kind: LineDiff.Kind, _ old: Int?, _ new: Int?, _ cells: CompareCell...) -> LineDiff {
+        LineDiff(
+            kind: kind, old: old, new: new,
+            preview: cells.enumerated().map {
+                PlacedCell(address: CompareAddress(row: new ?? old ?? 1, column: $0.offset + 1), cell: $0.element)
+            })
+    }
+
+    /// Counts what is listed, and `more` of a kind besides.
+    func counted(_ sheet: SheetDiff, more: [CellDiff.Kind: Int] = [:]) -> SheetDiff {
+        var sheet = sheet
+        for cell in sheet.cells { sheet.counts.cells[cell.kind.rawValue, default: 0] += 1 }
+        for (kind, number) in more { sheet.counts.cells[kind.rawValue, default: 0] += number }
+        for row in sheet.rows { sheet.counts.rows[row.kind.rawValue, default: 0] += 1 }
+        for column in sheet.columns { sheet.counts.columns[column.kind.rawValue, default: 0] += 1 }
+        sheet.counts.notes = sheet.notes.count
+        sheet.counts.merges = sheet.merges.count
+        return sheet
+    }
+
+    func matched(_ name: String, was: String? = nil, _ place: Int = 0) -> SheetDiff {
+        var sheet = SheetDiff(kind: .matched, oldName: was ?? name, newName: name, oldIndex: place, newIndex: place)
+        (sheet.oldState, sheet.newState) = (.visible, .visible)
+        return sheet
+    }
+
+    var rich: BookDiff {
+        var estimate = matched(t("Смета 2027"), was: t("Смета"))
+        estimate.cells = [
+            cell(.value, 5, 3, number(1_250), number(1_300.5), row: t("Кабель ВВГ 3×2,5"), column: t("Цена")),
+            cell(
+                .value, 9, 3, oldRow: 8, number(0.2, .percent), number(0.22, .percent), row: t("НДС"),
+                column: t("Ставка")),
+            cell(.value, 2, 2, number(46_382, .date), number(46_413, .date), row: t("Срок сдачи")),
+            cell(.value, 6, 1, text(t("Иванов И. И.")), text(t("Иванов И. И. ")), column: t("Ответственный")),
+            cell(.value, 7, 4, text("1250"), number(1_250), row: t("Монтаж"), column: t("Сумма")),
+            cell(
+                .formula, 20, 4, oldRow: 18, number(180_000, formula: "SUM(D5:D17)"),
+                number(192_500, formula: "SUM(D5:D19)*1.05"), row: t("Итого"), column: t("Сумма")),
+            cell(
+                .formulaToValue, 12, 4, number(1_250, formula: "B12*C12"), number(1_250), row: t("Труба"),
+                column: t("Сумма")),
+            cell(
+                .valueToFormula, 13, 4, number(900), number(950, formula: "B13*C13"), row: t("Уголок"),
+                column: t("Сумма")),
+            cell(.filled, 14, 5, .empty, text(t("согласовано")), row: t("Щит"), column: t("Примечание")),
+            cell(.cleared, 15, 5, text(t("уточнить")), .empty, row: t("Лоток"), column: t("Примечание")),
+            cell(.format, 16, 2, number(12), number(12), row: t("Гофра"), column: t("Кол-во")),
+            cell(
+                .recalculated, 21, 4, oldRow: 19, number(36_000, formula: "D20*0.2"),
+                number(42_350, formula: "D20*0.2"),
+                row: t("НДС"), column: t("Сумма")),
         ]
-        return CompareWords(
-            title: t("Найдено 13 изменений", "13 changes found"),
-            summary: t("9 ячеек, 3 строки, 1 имя", "9 cells, 3 rows, 1 name"),
-            recalculated: t("Ещё 1 ячейка пересчиталась сама", "1 more cell was recalculated"),
-            cautions: [], sections: sections)
-    }
-
-    var caution: String {
-        t(
-            "На некоторых листах много почти одинаковых строк: часть правок могла показаться как удалённая и добавленная строка.",
-            "Some sheets have many rows that are nearly the same: some edits may be shown as a removed and an added row."
-        )
+        estimate.rows = [
+            line(.added, nil, 10, text(t("Кабель-канал")), text(t("м")), number(40), number(85.5)),
+            line(.added, nil, 11, text(t("Дюбель")), text(t("шт")), number(200), number(3)),
+            line(.removed, 30, nil, text(t("Автомат С16")), text(t("шт")), number(12)),
+            line(.removed, 31, nil, text(t("УЗО")), text(t("шт")), number(2)),
+            line(.moved, 14, 25, text(t("Доставка")), number(5_000)),
+        ]
+        estimate.columns = [line(.added, nil, 6, text(t("Поставщик")), text(t("ООО «Свет»")))]
+        estimate.notes = [TextChange(place: "C5", before: nil, after: t("Цена с 1 января"))]
+        estimate.merges = [TextChange(place: "A1:F1", before: nil, after: "A1:F1")]
+        var catalog = matched(t("Справочник"), 1)
+        catalog.isMoved = true
+        (catalog.oldIndex, catalog.newIndex) = (2, 1)
+        catalog.newState = .hidden
+        var totals = matched(t("Итоги"), 2)
+        totals.cells = [
+            cell(
+                .recalculated, 3, 2, number(1, formula: t("Смета!D20")),
+                CompareCell(value: .error("#REF!"), formula: "x"))
+        ]
+        return BookDiff(
+            sheets: [
+                counted(estimate, more: [.recalculated: 338]), counted(catalog),
+                SheetDiff(kind: .added, newName: t("Акты"), newIndex: 2), counted(totals), matched(t("Реквизиты"), 3),
+                SheetDiff(kind: .removed, oldName: t("Черновик"), oldIndex: 4),
+            ],
+            names: [TextChange(place: t("Курс"), before: t("Справочник!$B$2"), after: t("Справочник!$B$3"))],
+            nameCount: 1,
+            objects: [
+                ObjectChange(object: .charts, kind: .changed, before: 2, after: 2),
+                ObjectChange(object: .macros, kind: .added),
+            ], cautions: [.similarRows], comparesFormats: true)
     }
 }
 
@@ -137,9 +204,9 @@ private struct Estimate {
     private func compared(_ language: ReportLanguage, torn: Bool = false, blocker: ExecutionError? = nil) -> Compared {
         let estimate = Estimate(language: language)
         var words = estimate.words
-        if torn { words.cautions = [estimate.caution] }
+        if !torn { words.cautions = [] }
         return Compared(
-            diff: torn ? CompareSamples.torn : BookDiff(sheets: []), words: words, blocker: blocker, report: { "" },
+            diff: torn ? CompareSamples.torn : estimate.rich, words: words, blocker: blocker, report: { "" },
             write: { url, progress in
                 progress.report(.writing, done: 1, total: 2)
                 return .success(
@@ -212,8 +279,8 @@ private struct Estimate {
         try draw(desk, "4-work", large: 620)
         await desk.model.task?.value
         desk.model.foldRecalculated(isOpen: true)
-        try draw(desk, "5-changes", large: 1_250)
-        desk.model.setFilter(CompareFilter(group: .rows, search: language == .ru ? "розетка" : "socket"))
+        try draw(desk, "5-changes", large: 1_950)
+        desk.model.setFilter(CompareFilter(group: .rows, search: language == .ru ? "дюбель" : "plug"))
         await desk.model.filtering?.value
         try draw(desk, "6-search", large: 620)
         desk.model.setFilter(CompareFilter(search: "zzz"))
@@ -237,11 +304,8 @@ private struct Estimate {
 
         let localizer = Localizer(language: language)
         let same = Compared(
-            diff: BookDiff(sheets: []),
-            words: CompareWords(
-                title: language == .ru ? "Отличий нет" : "No differences", summary: nil, recalculated: nil,
-                cautions: [],
-                sections: [CompareSection(id: 1, title: "A", summary: "", hasEdits: false, lines: [])]),
+            diff: BookDiff(sheets: [Estimate(language: language).matched("A")]),
+            words: CompareWords.make(BookDiff(sheets: [Estimate(language: language).matched("A")]), language: language),
             blocker: nil, report: { "" }, write: { _, _ in .failure(.sourceNotWritable) })
         let none = desk(language, .success(same))
         await put(none)

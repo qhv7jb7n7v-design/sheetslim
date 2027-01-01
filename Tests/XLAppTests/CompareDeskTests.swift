@@ -211,16 +211,4 @@ import XLReport
         #expect(
             await refusals("F-01/no such file.xlsx", "F-01/neg_csv_as_xlsx.xlsx") == [.old: .noAccess, .new: .notBook])
     }
-
-    @Test func theReportHoldsNoMarkupOfTheWorkbook() {
-        var sections = CompareSamples.sections
-        sections[0].title = "# <b>|"
-        sections[0].lines[0].before = "a|b\n# c"
-        let text = CompareMarkdown.text(
-            CompareSamples.compared(sections).words, files: CompareFileNames(old: "a_b.xlsx", new: "c.xlsx"),
-            language: .en)
-        #expect(text.contains("## \\# \\<b\\>\\|") && text.contains("a\\|b \\# c"))
-        #expect(text.contains("- Before: a\\_b.xlsx") && text.contains("| B2 | Cable · Price | changed |"))
-        #expect(text.contains("## Totals") && !text.contains("## Notes"))
-    }
 }
