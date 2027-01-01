@@ -75,6 +75,7 @@ public struct MarkedBookReport: Sendable, Equatable {
 /// colour and a sheet of changes in front (design 10.1, section 6).
 public enum MarkedBook {
     /// Why no such copy can be made of this book; nil: it can. Asked before the button is offered.
+    /// `sourcePartUnreadable`, here and from `write`: the book has something that cannot be changed safely.
     ///
     /// Reads the small parts and the first bytes of every sheet, so call it off the main thread. Only damage
     /// that shows when whole parts are read, the disk and the target are left for `write` to refuse.
@@ -95,7 +96,7 @@ public enum MarkedBook {
 
     private static func checkHead(of part: PartName, in package: ZipPackage) throws(ExecutionError) {
         if let entry = package.index.entry(for: part), entry.uncompressedSize >= Int64(UInt32.max) {
-            throw .unwritable(reason: "partTooLargeToReplace")
+            throw .sourcePartUnreadable(part)
         }
         var head = [UInt8](repeating: 0, count: 4)
         var outcome: Result<Int, PartReadError> = .success(0)
@@ -114,7 +115,7 @@ public enum MarkedBook {
         }
         // only UTF-8 is edited; anything else is a write blocker already
         let wide: [[UInt8]] = [[0xFF, 0xFE], [0xFE, 0xFF], [0x3C, 0x00], [0x00, 0x3C]]
-        if wide.contains(where: { head.starts(with: $0) }) { throw .plan(.spliceFailed(part: part, .notUTF8)) }
+        if wide.contains(where: { head.starts(with: $0) }) { throw .sourcePartUnreadable(part) }
     }
 
     public static func write(

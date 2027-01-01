@@ -14,18 +14,6 @@ extension MarkedSheet {
     ) -> MarkedSheet {
         let wording = CompareWording(language)
         let words = wording.words(diff, foldsRemoved: false)
-        var intro = [
-            wording.string("sheet.old", TextSafety.line(files.old)),
-            wording.string("sheet.new", TextSafety.line(files.new)),
-            [words.title, words.summary].compactMap(\.self).joined(separator: ": "),
-        ]
-        if let recalculated = words.recalculated { intro.append(recalculated) }
-        intro += words.cautions
-        if words.sections.contains(where: { $0.lines.contains { $0.tone == .removed } }) {
-            intro.append(wording.string("sheet.gone"))
-        }
-        intro.append(wording.string("sheet.uncolor"))
-        if words.showsFormulas, language == .ru { intro.append(wording.string("report.formulas")) }
 
         let sections = words.sections.filter { !$0.lines.isEmpty || $0.cut != nil }
         // the edits of the last sheet before the consequences of the first one
@@ -54,11 +42,39 @@ extension MarkedSheet {
         }
         let tones = CompareTone.allCases.map { ($0, wording.string("sheet.legend.\($0.rawValue)")) }
         return MarkedSheet(
-            name: wording.string("sheet.name"), intro: intro,
+            name: wording.string("sheet.name"), intro: intro(words, wording, files),
             legend: Dictionary(tones, uniquingKeysWith: { first, _ in first }),
             headers: ["sheet", "place", "what", "before", "after", "context"].map { wording.string("header.\($0)") },
             rows: rows)
     }
+
+    /// These lines stay on the screen when the table is scrolled, so there are at most `introLimit` of them.
+    private static func intro(
+        _ words: CompareWords, _ wording: CompareWording, _ files: CompareFileNames
+    ) -> [String] {
+        func line(_ parts: [String]) -> [String] { parts.isEmpty ? [] : [parts.joined(separator: " ")] }
+        let hasGone = words.sections.contains { $0.lines.contains { $0.tone == .removed } }
+        let showsFormulas = wording.localizer.language == .ru && words.showsFormulas
+        let head = [
+            wording.string("report.title"),
+            wording.string("sheet.files", TextSafety.line(files.old), TextSafety.line(files.new)),
+        ]
+        let found = [words.title, words.summary].compactMap(\.self).joined(separator: ": ")
+        let notes =
+            line(words.cautions)
+            + line(
+                [
+                    hasGone ? wording.string("sheet.gone") : nil,
+                    showsFormulas ? wording.string("report.formulas") : nil,
+                ].compactMap(\.self))
+            + [wording.string("sheet.uncolor"), words.notCompared]
+        let results = words.recalculated.map { [found, $0] } ?? [found]
+        if head.count + results.count + notes.count <= introLimit { return head + results + notes }
+        return head + [results.joined(separator: ". ")] + notes
+    }
+
+    /// With an empty row and that of the colours, nine rows above the table.
+    static let introLimit = 7
 
     private static func name(_ sheet: SheetDiff) -> String { sheet.newName ?? sheet.oldName ?? "" }
 }
@@ -67,7 +83,13 @@ extension CompareWords {
     /// Whether there is a formula to read: a note about the names of functions is for that only.
     var showsFormulas: Bool {
         sections.contains { section in
-            section.lines.contains { $0.before?.hasPrefix("=") == true || $0.after?.hasPrefix("=") == true }
+            section.lines.contains { line in
+                // also among the cells of a row: "Труба · =B2*C2"
+                [line.before, line.after, line.context].contains { text in
+                    text?.hasPrefix("=") == true || text?.contains(" \u{B7} =") == true
+                        || text?.contains("; =") == true
+                }
+            }
         }
     }
 }

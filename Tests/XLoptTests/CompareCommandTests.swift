@@ -198,10 +198,12 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         let asked = Asked()
         let outcome = try await run([oldBook, newBook, "--out", folder.path("m.xlsx")], asked: asked)
         #expect(outcome.exitCode == 6 && folder.names == ["m.xlsx"])
-        #expect(text(outcome) == "Найдено 1 изменение: 1 ячейка\nКопия с отметками: \(folder.path("m.xlsx"))\n")
+        let lines = text(outcome).split(separator: "\n")
+        #expect(lines.count == 3 && lines[0] == "Найдено 1 изменение: 1 ячейка")
+        #expect(lines[1].hasPrefix("Не сравнивали: ") && lines[2] == "Копия с отметками: \(folder.path("m.xlsx"))")
         #expect(outcome.errors.count == 1 && outcome.errors[0].contains("из интернета"))
         #expect(outcome.outputErrors.count == 2)
-        #expect(asked.sheet.withLock { $0?.intro.first } == "Старая версия: pos_visible_kept.xlsx")
+        #expect(asked.sheet.withLock { $0?.intro.first } == "Сравнение двух версий книги")
         // a format was asked for, so the report goes out
         let report = try await run([oldBook, newBook, "--out", folder.path("n.xlsx"), "--format", "md"])
         #expect(text(report).hasPrefix("# Сравнение"))
@@ -253,6 +255,7 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         (ExecutionError.sourceNotWritable, 73, "сделать нельзя: такие книги программа только читает"),
         (.blocked([.brokenRelationship]), 73, "сделать нельзя: "), (.targetExists, 73, "--overwrite"),
         (.targetIsSource, 73, "они не изменяются"), (.diskFull(needed: 2_000, available: -1), 73, "нужно 2,0"),
+        (.sourcePartUnreadable(.contentTypes), 73, "сделать нельзя: эту книгу нельзя безопасно изменить."),
         (.io(errno: 5), 73, "ошибка диска 5"), (.sourceChanged, 70, "изменилась во время сравнения"),
         (.unwritable(reason: "секрет"), 70, "Это ошибка SheetSlim"), (.cancelled, 130, "прервано, файл не записан"),
     ])
@@ -272,6 +275,37 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         #expect(outcome.exitCode == 73 && asked.options.withLock { $0 } == nil)
         #expect(outcome.errors.first?.hasSuffix("Без --out изменения будут в отчёте") == true)
         #expect(try await run([oldBook, newBook], blocker: .sourceNotWritable).exitCode == 6)
+    }
+
+    /// What is unusual in the book itself is not called an error of the program.
+    @Test(arguments: [
+        "A-02/neg_vba_not_cfb.xlsm", "RANGE-001/neg_styles_utf16.xlsx", "RANGE-003-unreadable/styles_dxfs_twice.xlsx",
+        "REPAIR-001/neg_links_other_namespace.xlsx",
+    ])
+    func anUnusualBookIsNotAnErrorOfTheProgram(name: String) async throws {
+        let folder = try Folder()
+        let target = folder.path("m." + URL(filePath: name).pathExtension)
+        guard case .run(let options) = try ArgumentParser.compare([oldBook, fixture(name), "--out", target]) else {
+            return
+        }
+        let outcome = await CompareCommand(options: options, messages: Messages(.ru), diagnostics: { _ in }).run()
+        #expect(outcome.exitCode == 73 && folder.names == [], "\(outcome.errors)")
+        #expect(outcome.errors.first?.contains("эту книгу нельзя безопасно изменить. Без --out") == true)
+    }
+
+    @Test func theSignatureOfACopyIsSaidToBeVoid() async throws {
+        let folder = try Folder()
+        let signed = fixture("A-01/pos_signed.xlsx")
+        let outcome = try await run([oldBook, signed, "--out", folder.path("m.xlsx")])
+        #expect(outcome.exitCode == 6 && outcome.errors.first?.contains("подпись недействительна") == true)
+        // no copy, no word about it
+        #expect(try await run([oldBook, signed]).errors == [])
+    }
+
+    @Test func anotherDateSystemIsAnEdit() async throws {
+        let dates = BookDiff(
+            sheets: [], objects: [ObjectChange(object: .dateSystem, kind: .changed)], cautions: [.dateSystems])
+        #expect(try await run([oldBook, newBook], answer: .success(dates)).exitCode == 6)
     }
 
     @Test func theCopyIsSaidWhenTheReportIsLost() async throws {

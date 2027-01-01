@@ -273,6 +273,22 @@
         }
       }
     },
+    "cli.compare.error.unsafe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this workbook cannot be changed safely"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "эту книгу нельзя безопасно изменить"
+          }
+        }
+      }
+    },
     "cli.compare.error.unsupported": {
       "localizations": {
         "en": {
@@ -397,6 +413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "старая версия"
+          }
+        }
+      }
+    },
+    "cli.compare.signed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new version has a digital signature, in the copy with marks it is no longer valid"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "новая версия подписана цифровой подписью, в копии с отметками подпись недействительна"
           }
         }
       }
@@ -1165,6 +1197,70 @@
         }
       }
     },
+    "compare.notCompared": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not compared: cell formatting, column widths and row heights, page margins and orientation, the look and position of charts and images, the areas covered by tables, conditional formatting and data validation."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сравнивали: оформление ячеек, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, границы умных таблиц, области условного форматирования и проверки данных."
+          }
+        }
+      }
+    },
+    "compare.notCompared.withFormats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, the areas covered by tables, conditional formatting and data validation."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, границы умных таблиц, области условного форматирования и проверки данных."
+          }
+        }
+      }
+    },
+    "compare.object.arrayFormulas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Array formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы массива"
+          }
+        }
+      }
+    },
+    "compare.object.calculation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculation mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим пересчёта"
+          }
+        }
+      }
+    },
     "compare.object.charts": {
       "localizations": {
         "en": {
@@ -1229,6 +1325,22 @@
         }
       }
     },
+    "compare.object.dateSystem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date system (1900 or 1904)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Система дат (1900 или 1904)"
+          }
+        }
+      }
+    },
     "compare.object.externalLinks": {
       "localizations": {
         "en": {
@@ -1241,6 +1353,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Внешние связи"
+          }
+        }
+      }
+    },
+    "compare.object.filters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры"
+          }
+        }
+      }
+    },
+    "compare.object.headersFooters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers and footers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колонтитулы"
+          }
+        }
+      }
+    },
+    "compare.object.hiddenLines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden rows and columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытые строки и столбцы"
+          }
+        }
+      }
+    },
+    "compare.object.hyperlinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyperlinks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гиперссылки"
           }
         }
       }
@@ -1293,6 +1469,38 @@
         }
       }
     },
+    "compare.object.protection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection of sheets and the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита листов и книги"
+          }
+        }
+      }
+    },
+    "compare.object.shapes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in shapes and text boxes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тексты в фигурах и надписях"
+          }
+        }
+      }
+    },
     "compare.object.tables": {
       "localizations": {
         "en": {
@@ -1305,6 +1513,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Умные таблицы"
+          }
+        }
+      }
+    },
+    "compare.part.arrayFormulas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "array formulas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "формулы массива"
+          }
+        }
+      }
+    },
+    "compare.part.calculation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "calculation mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "режим пересчёта"
           }
         }
       }
@@ -1373,6 +1613,22 @@
         }
       }
     },
+    "compare.part.dateSystem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "date system (1900 or 1904)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "система дат (1900 или 1904)"
+          }
+        }
+      }
+    },
     "compare.part.externalLinks": {
       "localizations": {
         "en": {
@@ -1385,6 +1641,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "внешние связи"
+          }
+        }
+      }
+    },
+    "compare.part.filters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "filters"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "фильтры"
+          }
+        }
+      }
+    },
+    "compare.part.headersFooters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "headers and footers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "колонтитулы"
+          }
+        }
+      }
+    },
+    "compare.part.hiddenLines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden rows and columns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "скрытые строки и столбцы"
+          }
+        }
+      }
+    },
+    "compare.part.hyperlinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hyperlinks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "гиперссылки"
           }
         }
       }
@@ -1453,6 +1773,22 @@
         }
       }
     },
+    "compare.part.protection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "protection of sheets and the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "защита листов и книги"
+          }
+        }
+      }
+    },
     "compare.part.renamed": {
       "localizations": {
         "en": {
@@ -1465,6 +1801,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "название листа"
+          }
+        }
+      }
+    },
+    "compare.part.shapes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text in shapes and text boxes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тексты в фигурах и надписях"
           }
         }
       }
@@ -1829,22 +2181,6 @@
         }
       }
     },
-    "compare.report.formats": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cell formatting was not compared."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Оформление ячеек не сравнивали."
-          }
-        }
-      }
-    },
     "compare.report.formulas": {
       "localizations": {
         "en": {
@@ -1882,13 +2218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charts, images, PivotTables, tables, macros, links, conditional formatting and data validation are compared without details: the report only says that they changed."
+            "value": "Of charts, images, macros, hyperlinks and the like, the section “The whole workbook” only says that they changed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диаграммы, картинки, сводные и умные таблицы, макросы, связи, условное форматирование и проверка данных сравниваются без подробностей: отчёт говорит только, что они изменились."
+            "value": "О диаграммах, картинках, макросах, гиперссылках и тому подобном в разделе «Вся книга» сказано только, что они изменились."
           }
         }
       }
@@ -2037,6 +2373,22 @@
         }
       }
     },
+    "compare.sheet.files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old version: %1$@. New version: %2$@. This workbook is a copy of the new one, with the changes marked in color."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старая версия: %1$@. Новая версия: %2$@. Эта книга – копия новой, изменения отмечены цветом."
+          }
+        }
+      }
+    },
     "compare.sheet.gone": {
       "localizations": {
         "en": {
@@ -2145,38 +2497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменения"
-          }
-        }
-      }
-    },
-    "compare.sheet.new": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New version: %1$@. This workbook is a copy of it, with the changes marked in color."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Новая версия: %1$@. Эта книга – её копия, изменения отмечены цветом."
-          }
-        }
-      }
-    },
-    "compare.sheet.old": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Old version: %1$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Старая версия: %1$@"
           }
         }
       }
@@ -2402,13 +2722,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No differences in what could be read"
+            "value": "No differences in the values and formulas that could be read"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В том, что удалось прочитать, отличий нет"
+            "value": "В значениях и формулах, которые удалось прочитать, отличий нет"
           }
         }
       }
@@ -2418,13 +2738,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing was edited"
+            "value": "No edits in values or formulas"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Правок нет"
+            "value": "Правок в значениях и формулах нет"
           }
         }
       }
@@ -2434,13 +2754,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No differences"
+            "value": "No differences in values or formulas"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отличий нет"
+            "value": "В значениях и формулах отличий нет"
           }
         }
       }
@@ -2705,6 +3025,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "ИСТИНА"
+          }
+        }
+      }
+    },
+    "compare.what.arrayFormulas.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Array formulas added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы массива добавлены"
+          }
+        }
+      }
+    },
+    "compare.what.arrayFormulas.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Array formulas changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формулы массива изменились"
+          }
+        }
+      }
+    },
+    "compare.what.arrayFormulas.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No array formulas any more"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формул массива больше нет"
+          }
+        }
+      }
+    },
+    "compare.what.calculation.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculation mode changed: automatic or manual"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим пересчёта изменился: автоматический или ручной"
+          }
+        }
+      }
+    },
+    "compare.what.calculation.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculation mode changed: automatic or manual"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим пересчёта изменился: автоматический или ручной"
+          }
+        }
+      }
+    },
+    "compare.what.calculation.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculation mode changed: automatic or manual"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим пересчёта изменился: автоматический или ручной"
           }
         }
       }
@@ -3013,6 +3429,54 @@
         }
       }
     },
+    "compare.what.dateSystem.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates are counted from another year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даты считаются от другого года"
+          }
+        }
+      }
+    },
+    "compare.what.dateSystem.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates are counted from another year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даты считаются от другого года"
+          }
+        }
+      }
+    },
+    "compare.what.dateSystem.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates are counted from another year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даты считаются от другого года"
+          }
+        }
+      }
+    },
     "compare.what.externalLinks.added": {
       "localizations": {
         "en": {
@@ -3073,6 +3537,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заполнена пустая ячейка"
+          }
+        }
+      }
+    },
+    "compare.what.filters.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры добавлены"
+          }
+        }
+      }
+    },
+    "compare.what.filters.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры изменились"
+          }
+        }
+      }
+    },
+    "compare.what.filters.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры сняты"
           }
         }
       }
@@ -3153,6 +3665,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "Формула заменена значением"
+          }
+        }
+      }
+    },
+    "compare.what.headersFooters.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers or footers added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колонтитулы добавлены"
+          }
+        }
+      }
+    },
+    "compare.what.headersFooters.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers or footers changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колонтитулы изменились"
+          }
+        }
+      }
+    },
+    "compare.what.headersFooters.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers and footers removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колонтитулы удалены"
+          }
+        }
+      }
+    },
+    "compare.what.hiddenLines.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows or columns were hidden"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Появились скрытые строки или столбцы"
+          }
+        }
+      }
+    },
+    "compare.what.hiddenLines.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden rows or columns changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытые строки или столбцы теперь другие"
+          }
+        }
+      }
+    },
+    "compare.what.hiddenLines.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rows or columns are hidden any more"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытых строк и столбцов больше нет"
+          }
+        }
+      }
+    },
+    "compare.what.hyperlinks.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyperlinks added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гиперссылки добавлены"
+          }
+        }
+      }
+    },
+    "compare.what.hyperlinks.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyperlinks changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гиперссылки изменились"
+          }
+        }
+      }
+    },
+    "compare.what.hyperlinks.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyperlinks removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гиперссылки удалены"
           }
         }
       }
@@ -3445,6 +4101,54 @@
         }
       }
     },
+    "compare.what.protection.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection turned on"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита включена"
+          }
+        }
+      }
+    },
+    "compare.what.protection.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита изменилась"
+          }
+        }
+      }
+    },
+    "compare.what.protection.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection turned off"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита снята"
+          }
+        }
+      }
+    },
     "compare.what.recalculated": {
       "localizations": {
         "en": {
@@ -3553,6 +4257,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Строки удалены"
+          }
+        }
+      }
+    },
+    "compare.what.shapes.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in shapes or text boxes added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Появился текст в фигурах или надписях"
+          }
+        }
+      }
+    },
+    "compare.what.shapes.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in shapes or text boxes changed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменился текст в фигурах или надписях"
+          }
+        }
+      }
+    },
+    "compare.what.shapes.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in shapes and text boxes removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текста в фигурах и надписях больше нет"
           }
         }
       }

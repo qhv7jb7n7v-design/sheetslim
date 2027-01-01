@@ -52,9 +52,15 @@ struct MarkOutline {
             _ = try XMLTagWalk.run(
                 handler, over: stream, vocabulary: vocabulary, tracked: elements, detailed: elements, limits: limits)
         } catch {
-            throw PartTransformer.map(error, part: part)
+            throw unfit(error, part: part)
         }
         return handler.outline
+    }
+
+    /// Nothing is written yet, so an encoding or markup that cannot be followed is the book's, not an error of a plan.
+    static func unfit(_ error: SpliceError, part: PartName) -> ExecutionError {
+        if case .plan = PartTransformer.map(error, part: part) { return .sourcePartUnreadable(part) }
+        return PartTransformer.map(error, part: part)
     }
 
     /// The prefix of a tag with its ":", "" if it has none.

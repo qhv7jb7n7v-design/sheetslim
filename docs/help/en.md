@@ -1144,12 +1144,15 @@ xlopt compare Budget-1.xlsx Budget-2.xlsx --out "Budget-2 (changes).xlsx" --repo
 
 The command shows changed values and formulas, rows and columns that were added, removed or moved, and changes of sheets,
 notes, merged cells and names. An inserted row does not make the rows below it changed. Cells that were only recalculated
-are shown apart and do not count as edits. Of charts, images, PivotTables, macros, links and rules it says only that they
-changed.
+are shown apart and do not count as edits. Of charts, images, PivotTables, macros, hyperlinks, protection,
+headers and footers, rules and the like it says only that they changed. Every report also says what was not compared, such
+as column widths and the look of charts.
 
 - Both workbooks are only read. `.xlsx`, `.xlsm`, `.xltx` and `.xltm` will do; save an `.xlsb` in Excel as `.xlsx` first.
 - In the copy that `--out` writes, the changes are marked in color, and the first sheet, “Changes”, lists them. Removed rows
   are only on that sheet. It also says how to remove the color. If nothing was edited, there is no copy.
+- If the new version is signed, the signature is not valid in the copy. If the workbook cannot be changed safely, there is
+  no copy (code 73), but you can have the report without `--out`.
 - `--formats` compares cell formatting too. `--key "Sheet!B"` names the column by which rows are matched, for example the
   one with item codes: it helps when the rows were sorted anew or are very much alike.
 - Code 6 means that there are changes, code 0 that there are none.
