@@ -350,7 +350,7 @@ jobs:
           name: xlcore-check
           path: wasm-check/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1  # only the next job of the same run reads them
 
   addin:
     name: The add-in — the pane, and the module against the core
