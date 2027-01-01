@@ -86,14 +86,60 @@ import XLReport
         #expect(bench.model.phase == .saved(CompareSaved(url: good, markedCells: 3, sheetName: "Changes")))
     }
 
+    /// Review 1.6, V-3: X was opened before; now Y and Z come from Finder while the window is busy.
+    @Test func filesFromFinderDoNotMixWithAnEarlierOne() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        let other = try Bench()
+        defer { other.folder.remove() }
+        let together = OpenedTogether(patience: .milliseconds(20))
+        together.open(bench.old, at: bench.batch)
+        await bench.session.task?.value
+        await bench.compare()
+        #expect(!bench.desk.giveWay())
+
+        // a window comes
+        together.openElsewhere(bench.new) {
+        } refused: {
+            Issue.record("a window came")
+        }
+        together.openRest([bench.old])
+        together.take(to: other.batch)
+        await other.batch.batch.task?.value
+        #expect(other.batch.batch.snapshot.books.count == 2 && !bench.batch.batch.isActive)
+        #expect(bench.model.phase == .compared)
+
+        // none comes: the words say why
+        together.openElsewhere(bench.new) {
+        } refused: {
+            bench.desk.refuse(bench.new)
+        }
+        together.openRest([bench.old])
+        await together.end?.value
+        #expect(bench.model.notice == .fileWaits(bench.new.lastPathComponent))
+        together.take(to: bench.batch)
+        #expect(!bench.batch.batch.isActive)
+    }
+
+    @Test func theFirstFileIsForgottenSoon() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        let together = OpenedTogether(patience: .milliseconds(1))
+        together.open(bench.old, at: bench.batch)
+        await together.end?.value
+        together.openRest([bench.new])
+        #expect(!bench.batch.batch.isActive)
+        await bench.session.task?.value
+    }
+
     @Test func cancelOfThePanelChangesNothing() async throws {
         let bench = try Bench()
         defer { bench.folder.remove() }
         await bench.compare()
         bench.desk.perform(.save)
         await bench.desk.panelTask?.value
-        #expect(bench.model.phase == .compared && bench.desk.panelTask == nil && bench.desk.giveWay())
-        #expect(!bench.model.isActive)
+        #expect(bench.model.phase == .compared && bench.desk.panelTask == nil)
+        #expect(!bench.desk.giveWay() && bench.model.isActive, "a comparison that is not saved stays")
     }
 
     @Test func theReportIsWrittenAndNeverOverAWorkbook() async throws {
