@@ -119,6 +119,9 @@ private final class Gate: Sendable {
         #expect(sections.first?.lines.map(\.place) == ["D2", "E3"])
         #expect(sections.first?.lines.first?.after == "12.5" && sections.first?.lines.last?.after == nil)
 
+        guard case .result(let screen) = ComparePresenter(language: .en).screen(desk.model) else { return }
+        #expect(screen.notCompared?.hasPrefix("Not compared: ") == true)
+
         desk.perform(.save)
         await desk.panelTask?.value
         await desk.model.task?.value

@@ -126,7 +126,7 @@ struct Compared: Sendable {
 
     init(
         diff: BookDiff, words: CompareWords, blocker: ExecutionError?, isSigned: Bool = false,
-        notCompared: String? = nil, report: @escaping @Sendable () -> String,
+        report: @escaping @Sendable () -> String,
         write: @escaping @Sendable (URL, any ExecutionProgress) async -> Result<CompareSaved, ExecutionError>
     ) {
         self.words = words
@@ -144,7 +144,7 @@ struct Compared: Sendable {
         keySheets = CompareKeys.sheets(of: diff)
         self.blocker = blocker
         self.isSigned = isSigned
-        self.notCompared = notCompared
+        notCompared = words.notCompared.isEmpty ? nil : words.notCompared
         self.report = report
         self.write = write
     }
