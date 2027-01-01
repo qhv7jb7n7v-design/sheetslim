@@ -1,0 +1,191 @@
+import XLPackage
+
+/// Everything a marked copy differs in from the book, known before a file is made: the changed parts, the parts that
+/// go, the new ones.
+struct MarkPlan {
+    struct NewPart {
+        let part: PartName
+        let type: String
+        let content: [UInt8]
+    }
+
+    /// What the book itself says, whatever there is to mark: also the answer to "can it be done at all".
+    struct Book {
+        var workbook: MarkWorkbook
+        var relationships: MarkRelationships
+        var types: MarkTypes
+        var styles: MarkStyles
+        let isStrict: Bool
+    }
+
+    private(set) var changed: [PartName: SplicePatchList] = [:]
+    private(set) var removed: [PartName] = []
+    private(set) var added: [NewPart] = []
+    private(set) var sheetName = ""
+    private(set) var sheetPart = PartName(rawValue: "")
+    private(set) var markedCells = 0
+    private(set) var droppedRows = 0
+
+    // for the check of the copy: what was asked for, not how it was done
+    /// By the part of the sheet.
+    private(set) var diffs: [PartName: SheetDiff] = [:]
+    private(set) var list: MarkChangesSheet
+    /// The first number of a mark in `dxfs`, and the colours from there on.
+    private(set) var formatBase = 0
+    private(set) var tones: [CompareTone] = []
+
+    var cuts: ContentCuts { ContentCuts(parts: changed, removed: removed) }
+
+    static func read(
+        _ context: AnalysisContext, _ package: ZipPackage, _ limits: ReadLimits
+    ) throws(ExecutionError) -> Book {
+        guard let main = context.format.mainPart else { throw .sourceNotWritable }
+        guard context.sheets.source == .workbookXML else { throw .sourcePartUnreadable(main) }
+        let workbook = try MarkWorkbook(main, package, limits)
+        let isStrict = context.format.conformance.map { $0 == .strict } ?? (workbook.conformance == .strict)
+        let styles = context.graph.relationships(from: main).filter { $0.kind.rawValue == "styles" }
+            .compactMap { relationship in
+                if case .part(let part) = relationship.target { part } else { nil }
+            }
+        return Book(
+            workbook: workbook,
+            relationships: try MarkRelationships(of: main, isStrict: isStrict, package, limits),
+            types: try MarkTypes(package, limits), styles: try MarkStyles(styles.first, package, limits),
+            isStrict: workbook.conformance == .strict)
+    }
+
+    init(
+        _ diff: BookDiff, sheet: MarkedSheet, context: AnalysisContext, package: ZipPackage, limits: ReadLimits
+    ) throws(ExecutionError) {
+        var book = try Self.read(context, package, limits)
+        let main = book.workbook.part
+        let folder = String(main.rawValue[...(main.rawValue.lastIndex(of: "/") ?? main.rawValue.startIndex)])
+        list = MarkChangesSheet(sheet, sheets: Set(book.workbook.sheetNames))
+        droppedRows = list.dropped
+        sheetName = MarkText.sheetName(sheet.name, taken: book.workbook.sheetNames)
+
+        // the sheets: first all of them are read, for the styles must know which colours there are
+        var wanted: [PartName: SheetDiff] = [:]
+        for item in diff.sheets where item.kind == .matched && !item.isOpaque {
+            guard let entry = Self.entry(of: item, in: context.sheets) else {
+                throw .unwritable(reason: "sheetOfAnotherBook")
+            }
+            guard let part = entry.part, entry.kind == .worksheet else { continue }
+            wanted[part] = item
+        }
+        var scans: [(part: PartName, scan: MarkSheetScan, marks: MarkAreas?)] = []
+        for part in context.sheets.entries.compactMap(\.part) {
+            try Executor.checkCancellation()
+            let item = wanted[part].flatMap { Self.hasMarks($0) ? $0 : nil }
+            let scan = try MarkSheetScan.read(part, from: package, limits: limits, isWhole: item != nil)
+            let marks = item.map { MarkAreas($0, used: scan.used) }
+            scans.append((part, scan, marks))
+            if let item, let marks, !marks.areas.isEmpty {
+                diffs[part] = item
+                markedCells += marks.cells
+            }
+        }
+        tones = MarkAreas.tones.filter { tone in scans.contains { $0.marks?.areas[tone] != nil } }
+        for tone in tones { book.styles.addFormat(tone) }
+        formatBase = tones.first.flatMap { book.styles.formats[$0] } ?? 0
+        for (part, scan, marks) in scans {
+            try change(part, try scan.patches(marks: marks, formats: book.styles.formats, part: part))
+        }
+
+        // the new sheet, and the styles it asks for
+        let isStrict = book.isStrict
+        let content = try list.part(styles: &book.styles, isStrict: isStrict, views: book.workbook.viewCount)
+        let free = Self.freeName(package, context.graph, book.types)
+        sheetPart = free(folder + "worksheets/sheet", 1)
+        added.append(NewPart(part: sheetPart, type: Self.worksheetType, content: content))
+        let id = book.relationships.add(
+            "worksheet", to: String(sheetPart.rawValue.dropFirst(folder.count)),
+            isTaken: { [workbook = book.workbook] in workbook.uses(relationship: $0) })
+        if let part = book.styles.part {
+            try change(part, try book.styles.patches())
+        } else {
+            let part = free(folder + "styles", nil)
+            added.append(NewPart(part: part, type: Self.stylesType, content: try book.styles.newPart(isStrict: isStrict)))
+            _ = book.relationships.add("styles", to: String(part.rawValue.dropFirst(folder.count)))
+        }
+        for part in added { book.types.add(part.part, type: part.type) }
+
+        // Excel makes the chain anew. One that is not surely a chain stays: it holds ids of sheets, not places
+        let witness = PartWitness(package, limits: limits)
+        for relationship in context.graph.relationships(from: main) where relationship.kind.rawValue == "calcChain" {
+            guard case .part(let chain) = relationship.target, !removed.contains(chain),
+                RemovablePart.kind(
+                    of: chain, in: context.graph, package: package, witness: witness, limits: limits) == .calcChain
+            else { continue }
+            removed.append(chain)
+            book.relationships.remove(to: chain)
+            book.types.remove(chain)
+        }
+        try change(book.workbook.part, try book.workbook.patches(sheet: sheetName, relationship: id))
+        try change(book.relationships.part, try book.relationships.patches())
+        try change(book.types.part, try book.types.patches())
+    }
+
+    private mutating func change(_ part: PartName, _ patches: MarkPatches) throws(ExecutionError) {
+        if !patches.isEmpty { changed[part] = try patches.list(of: part) }
+    }
+
+    static let worksheetType = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
+    static let stylesType = "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"
+
+    private static func hasMarks(_ diff: SheetDiff) -> Bool {
+        diff.cells.contains { $0.kind != .recalculated } || (diff.rows + diff.columns).contains { $0.kind != .removed }
+    }
+
+    /// By its place, which the name must confirm; by the name alone if it has no place.
+    private static func entry(of diff: SheetDiff, in sheets: SheetDirectory) -> SheetEntry? {
+        func name(_ entry: SheetEntry) -> String? {
+            if case .value(let text) = entry.name { text.value } else { nil }
+        }
+        if let index = diff.newIndex, sheets.entries.indices.contains(index) {
+            let entry = sheets.entries[index]
+            if diff.newName == nil || name(entry) == diff.newName { return entry }
+        }
+        guard let wanted = diff.newName else { return nil }
+        return sheets.entries.first { name($0) == wanted }
+    }
+
+    /// A name nothing in the package has or speaks of: `sheet1.xml`, `sheet2.xml`, …; or `styles.xml`, `styles1.xml`, …
+    private static func freeName(
+        _ package: ZipPackage, _ graph: PackageGraph, _ types: MarkTypes
+    ) -> (_ base: String, _ first: Int?) -> PartName {
+        { base, first in
+            var number = first
+            while true {
+                let part = PartName(rawValue: base + (number.map(String.init) ?? "") + ".xml")
+                if package.index.entry(for: part) == nil, !types.names(part),
+                    package.index.entry(for: part.relationshipsPart) == nil
+                {
+                    return part
+                }
+                number = (number ?? 0) + 1
+            }
+        }
+    }
+
+    /// The new parts as the archive takes them.
+    func compressed(limits: ReadLimits) throws(ExecutionError) -> [ZipAppendedPart] {
+        var result: [ZipAppendedPart] = []
+        for item in added {
+            try Executor.checkCancellation()
+            guard Int64(item.content.count) <= Deflater.bufferLimit else { throw .unwritable(reason: "bufferLimit") }
+            var data = item.content.withUnsafeBytes { Deflater.compress($0) }
+            // the reader takes no part that is packed too well, and a long list of equal lines is
+            let least = limits.leastCompressedSize(uncompressed: Int64(item.content.count))
+            var prefix = StoredPrefix(size: Int64(item.content.count))
+            while prefix.grow(from: Int64(data.count), to: least) {
+                data = item.content.withUnsafeBytes { Deflater.compress($0, storedPrefix: Int(prefix.length)) }
+            }
+            result.append(
+                ZipAppendedPart(
+                    part: item.part, data: data, crc32: PartChecksum.crc32(item.content),
+                    uncompressedSize: UInt64(item.content.count)))
+        }
+        return result
+    }
+}

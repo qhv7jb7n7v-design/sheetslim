@@ -181,6 +181,43 @@ enum ZipWriterLayout {
         return header
     }
 
+    // MARK: A new entry
+
+    /// 1 January 1980, midnight: the first time a ZIP can hold, as Excel writes it. The same bytes on every run.
+    private static let noDate: UInt16 = 0x0021
+
+    /// The name without the leading "/"; nil: it names no entry of its own, or would be read under another name.
+    static func entryName(of part: PartName) -> [UInt8]? {
+        let name = Array(part.rawValue.utf8.dropFirst())
+        guard part.rawValue.utf8.first == UInt8(ascii: "/"), let first = name.first, let last = name.last,
+            first != UInt8(ascii: "/"), last != UInt8(ascii: "/"), !name.contains(UInt8(ascii: "\\")),
+            name.count <= 0xFFFF
+        else { return nil }
+        return name
+    }
+
+    /// Both headers with the sizes in them: no data descriptor, no extra field.
+    static func newEntry(
+        _ part: ZipAppendedPart, entry: Int
+    ) throws(ZipWriterError) -> (local: LocalHeader, central: CentralHeader) {
+        guard let name = entryName(of: part.part) else { throw .invalidAction(entry: entry) }
+        guard part.data.count < Int64(zipSentinel32), part.uncompressedSize < UInt64(zipSentinel32) else {
+            throw .partTooLargeToReplace(entry: entry)
+        }
+        // bit 11: the name is UTF-8 (APPNOTE 4.4.4)
+        let flags: UInt16 = name.allSatisfy { $0 < 0x80 } ? 0 : 0x800
+        let compressed = UInt32(part.data.count)
+        let uncompressed = UInt32(part.uncompressedSize)
+        let local = LocalHeader(
+            versionNeeded: deflateVersionNeeded, flags: flags, method: 8, time: 0, date: noDate, crc32: part.crc32,
+            compressedSize: compressed, uncompressedSize: uncompressed, name: name, extra: [])
+        let central = CentralHeader(
+            versionMadeBy: deflateVersionNeeded, versionNeeded: deflateVersionNeeded, flags: flags, method: 8, time: 0,
+            date: noDate, crc32: part.crc32, compressedSize: compressed, uncompressedSize: uncompressed, name: name,
+            extra: [], comment: [], diskStart: 0, internalAttributes: 0, externalAttributes: 0, localOffset: 0)
+        return (local, central)
+    }
+
     // MARK: Central record
 
     struct CentralValues {
