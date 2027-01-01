@@ -27,10 +27,53 @@ struct SheetComparer {
         labelsNew = SheetLabels(new, pool: pool)
     }
 
-    func fill(_ diff: inout SheetDiff) throws(BookCompareError) {
-        try compareCells(&diff)
-        compareRows(&diff)
-        compareColumns(&diff)
+    /// False: some cell was neither compared nor stands in a line that is told, so the answer is not complete.
+    func fill(_ diff: inout SheetDiff) throws(BookCompareError) -> Bool {
+        let compared = try compareCells(&diff)
+        let rows = compareRows(&diff)
+        let columns = compareColumns(&diff)
+        return try isComplete(compared, rows: rows, columns: columns)
+    }
+
+    /// Every cell with a value is accounted for: this must hold whatever the matching of lines came to.
+    private func isComplete(
+        _ compared: (old: Int, new: Int), rows: [Line], columns: [Line]
+    ) throws(BookCompareError) -> Bool {
+        let bandCount = layout.bands.count
+        func count(
+            _ grid: GridIndex, _ kind: LineDiff.Kind, _ line: (Line) -> Int, _ bandOf: [Int32],
+            _ partner: (Int, Int) -> (row: Int, column: Int)
+        ) throws(BookCompareError) -> Int? {
+            var isRowTold = [Bool](repeating: false, count: (grid.lastRow + 1) * bandCount)
+            var isColumnTold = [Bool](repeating: false, count: grid.lastColumn + 1)
+            for told in rows where told.kind == kind {
+                for band in told.bands where line(told) <= grid.lastRow { isRowTold[line(told) * bandCount + band] = true }
+            }
+            for told in columns where told.kind == kind && line(told) <= grid.lastColumn {
+                isColumnTold[line(told)] = true
+            }
+            var expected = 0
+            for (index, cell) in grid.cells.enumerated() where !grid.isBlank(cell) {
+                try MatchCancel.check(every: index)
+                let row = Int(cell.row)
+                let column = Int(cell.column)
+                let place = partner(row, column)
+                if place.row != 0, place.column != 0 {
+                    expected += 1
+                } else {
+                    let band = bandCount == 1 ? 0 : Int(bandOf[column])
+                    guard isRowTold[row * bandCount + band] || isColumnTold[column] else { return nil }
+                }
+            }
+            return expected
+        }
+        let before = try count(old, .removed, \.old, layout.bandOfOld) { row, column in
+            (layout.rows(old: column).new(row), layout.columns.new(column))
+        }
+        let after = try count(new, .added, \.new, layout.bandOfNew) { row, column in
+            (layout.rows(new: column).old(row), layout.columns.old(column))
+        }
+        return before == compared.old && after == compared.new
     }
 
     // MARK: cells
@@ -41,17 +84,22 @@ struct SheetComparer {
         var new: Int32 = -1
     }
 
-    private func compareCells(_ diff: inout SheetDiff) throws(BookCompareError) {
+    /// Gives the number of cells with a value it looked at.
+    private func compareCells(_ diff: inout SheetDiff) throws(BookCompareError) -> (old: Int, new: Int) {
+        var compared = (old: 0, new: 0)
         var counts = [Int](repeating: 0, count: CellDiff.Kind.allCases.count)
         var pairs: [Pair] = []
         for row in stride(from: 1, through: max(new.lastRow, lastRowWithPartner()), by: 1) {
             try MatchCancel.check(every: row)
+            try formulas.checkWork()
             pairs.removeAll(keepingCapacity: true)
             for index in layout.bands.indices { collect(row, index, &pairs) }
             if layout.bands.count > 1 { pairs.sort { $0.column < $1.column } }
             for pair in pairs {
                 let a = pair.old >= 0 ? old.cells[Int(pair.old)] : nil
                 let b = pair.new >= 0 ? new.cells[Int(pair.new)] : nil
+                if let a, !old.isBlank(a) { compared.old += 1 }
+                if let b, !new.isBlank(b) { compared.new += 1 }
                 let newColumn = Int(pair.column)
                 let oldColumn = a.map { Int($0.column) } ?? layout.columns.old(newColumn)
                 let oldRow = a.map { Int($0.row) } ?? layout.rows(new: newColumn).old(row)
@@ -75,11 +123,11 @@ struct SheetComparer {
         for kind in CellDiff.Kind.allCases where counts[kind.index] > 0 {
             diff.counts.cells[kind.rawValue] = counts[kind.index]
         }
+        return compared
     }
 
-    /// Cells for their look only may stand below the last row of the new sheet.
+    /// The last cells may have been cleared: the old sheet then goes on below the new one.
     private func lastRowWithPartner() -> Int {
-        guard options.comparesFormats else { return 0 }
         return layout.bands.reduce(0) { max($0, $1.rows.new(old.lastRow)) }
     }
 
@@ -141,8 +189,10 @@ struct SheetComparer {
     private static func isSame(_ a: GridValue, _ b: GridValue, isResult: Bool) -> Bool {
         guard case .number(let x) = a, case .number(let y) = b else { return a == b }
         if x == y || (x.isNaN && y.isNaN) { return true }
+        // a number typed in is what it is: 304500116000157 and …158 are two
+        guard isResult else { return false }
         // the last digits of a sum that should be nought
-        if isResult, x == 0 || y == 0 { return abs(x - y) <= 1e-13 }
+        if x == 0 || y == 0 { return abs(x - y) <= 1e-13 }
         return abs(x - y) <= 1e-13 * max(abs(x), abs(y))
     }
 
@@ -181,13 +231,13 @@ struct SheetComparer {
                     if map.isMoved[line] {
                         all.append(Line(kind: .moved, old: line, new: partner, place: partner, bands: [band]))
                     }
-                } else if isFilled(band, line, 0).old {
+                } else if map.blankOld.contains(line) || isFilled(band, line, 0).old {
                     let place = Int(map.expected.after[line]) - 1
                     all.append(Line(kind: .removed, old: line, new: 0, place: place, bands: [band]))
                 }
             }
             for line in stride(from: 1, to: map.pairNew.count, by: 1)
-            where map.pairNew[line] == 0 && isFilled(band, 0, line).new {
+            where map.pairNew[line] == 0 && (map.blankNew.contains(line) || isFilled(band, 0, line).new) {
                 all.append(Line(kind: .added, old: 0, new: line, place: line, bands: [band]))
             }
         }
@@ -204,7 +254,7 @@ struct SheetComparer {
         return joined
     }
 
-    private func compareRows(_ diff: inout SheetDiff) {
+    private func compareRows(_ diff: inout SheetDiff) -> [Line] {
         let isOnly = layout.bands.count == 1
         func cells(_ grid: GridIndex, _ row: Int, _ bands: [Int], _ bandOf: [Int32], _ limit: Int) -> [PlacedCell] {
             var cells: [PlacedCell] = []
@@ -244,9 +294,10 @@ struct SheetComparer {
                     kind: line.kind, old: line.old == 0 ? nil : line.old, new: line.new == 0 ? nil : line.new,
                     preview: preview))
         }
+        return found
     }
 
-    private func compareColumns(_ diff: inout SheetDiff) {
+    private func compareColumns(_ diff: inout SheetDiff) -> [Line] {
         let hasOld = Self.filledColumns(old)
         let hasNew = Self.filledColumns(new)
         let found = lines([layout.columns]) { _, oldColumn, newColumn in
@@ -255,7 +306,7 @@ struct SheetComparer {
                 newColumn > 0 && newColumn < hasNew.count && hasNew[newColumn]
             )
         }
-        guard !found.isEmpty else { return }
+        guard !found.isEmpty else { return [] }
         let listed = found.prefix(options.listLimit)
         let previewsOld = previews(old, Set(listed.filter { $0.kind == .removed }.map(\.old)))
         let previewsNew = previews(new, Set(listed.filter { $0.kind != .removed }.map(\.new)))
@@ -266,6 +317,7 @@ struct SheetComparer {
                     kind: line.kind, old: line.old == 0 ? nil : line.old, new: line.new == 0 ? nil : line.new,
                     preview: (line.kind == .removed ? previewsOld[line.old] : previewsNew[line.new]) ?? []))
         }
+        return found
     }
 
     private static func filledColumns(_ grid: GridIndex) -> [Bool] {

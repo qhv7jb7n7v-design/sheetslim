@@ -33,7 +33,7 @@ struct LayoutFinder {
             key: key
         ).match()
         // for the empty columns every cell counts first: which of them came is known only when the rows are
-        let first = try rows(whole.lines, nil, nil, 0)
+        let first = try rows(whole.lines, nil, nil, 0, isNamed: key != nil)
         try matcher.pairFilled(
             &columnMatch,
             hasPartner: (
@@ -41,7 +41,7 @@ struct LayoutFinder {
                 { $0 < first.pairNew.count && first.pairNew[$0] != 0 }
             ))
         let columns = LineMap(columnMatch.lines, limit: GridIndex.columnLimit)
-        let layout = SheetLayout(columns: columns, rows: try rows(whole.lines, columns, nil, 0))
+        let layout = SheetLayout(columns: columns, rows: try rows(whole.lines, columns, nil, 0, isNamed: key != nil))
         guard key == nil, let bands = bands(columnMatch.lines) else { return (layout, whole.unsure) }
         let wholeCost = try cost(columnMatch, [whole.lines], nil)
         guard wholeCost >= Self.bandCost,
@@ -65,14 +65,27 @@ struct LayoutFinder {
         for (band, match) in found.enumerated() {
             apart.bands.append(SheetLayout.Band(rows: try rows(match.lines, columns, bands, band)))
         }
+        Self.tellBlanksOnce(&apart)
         apart.bandOfOld = bands.old
         apart.bandOfNew = bands.new
         return (apart, found.reduce(0) { $0 + $1.unsure })
     }
 
+    /// An empty row that went through all the tables is one, though each of them only knows about where.
+    private static func tellBlanksOnce(_ layout: inout SheetLayout) {
+        func keep(_ blanks: WritableKeyPath<LineMap, Set<Int>>) {
+            let most = layout.bands.indices.max {
+                layout.bands[$0].rows[keyPath: blanks].count < layout.bands[$1].rows[keyPath: blanks].count
+            }
+            for band in layout.bands.indices where band != most { layout.bands[band].rows[keyPath: blanks] = [] }
+        }
+        keep(\.blankOld)
+        keep(\.blankNew)
+    }
+
     /// The rows with what was typed into empty ones and cleared in others.
     private func rows(
-        _ source: LinePairs, _ columns: LineMap?, _ bands: Bands?, _ band: Int
+        _ source: LinePairs, _ columns: LineMap?, _ bands: Bands?, _ band: Int, isNamed: Bool = false
     ) throws(BookCompareError) -> LineMap {
         var lines = source
         func counts(
@@ -93,7 +106,7 @@ struct LayoutFinder {
         // a row whose only cells stand in a column that was empty has no key, and is no empty row
         for row in filledOld.indices where filledOld[row] > 0 && lines.keysOld[row] == 0 { lines.keysOld[row] = 1 }
         for row in filledNew.indices where filledNew[row] > 0 && lines.keysNew[row] == 0 { lines.keysNew[row] = 1 }
-        lines.pairGaps(filledOld, filledNew)
+        lines.pairGaps(filledOld, filledNew, isNamed: isNamed)
         return LineMap(lines, limit: GridIndex.rowLimit)
     }
 

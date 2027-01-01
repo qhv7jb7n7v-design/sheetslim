@@ -108,17 +108,28 @@ enum MatchExtras {
     private static func isKept(_ a: GridArea, _ b: GridArea, _ layout: SheetLayout) -> Bool {
         if isSame(a, b, layout) { return true }
         let rows = layout.rows(old: Int(a.firstColumn))
+        // the last lines one by one: an empty line before the last one may be gone or not
         var before = a
-        while before.lastRow > before.firstRow, rows.isGone(old: Int(before.lastRow)) { before.lastRow -= 1 }
+        while before.lastRow > before.firstRow, rows.isGone(old: Int(before.lastRow)) {
+            before.lastRow -= 1
+            if isSame(before, b, layout) { return true }
+        }
+        before = a
         while before.lastColumn > before.firstColumn, layout.columns.isGone(old: Int(before.lastColumn)) {
             before.lastColumn -= 1
+            if isSame(before, b, layout) { return true }
         }
         var after = b
-        while after.lastRow > after.firstRow, rows.isNew(Int(after.lastRow)) { after.lastRow -= 1 }
+        while after.lastRow > after.firstRow, rows.isNew(Int(after.lastRow)) {
+            after.lastRow -= 1
+            if isSame(a, after, layout) { return true }
+        }
+        after = b
         while after.lastColumn > after.firstColumn, layout.columns.isNew(Int(after.lastColumn)) {
             after.lastColumn -= 1
+            if isSame(a, after, layout) { return true }
         }
-        return (before != a || after != b) && isSame(before, after, layout)
+        return false
     }
 
     /// Lines went and left at most one cell of the area: Excel keeps no such area.

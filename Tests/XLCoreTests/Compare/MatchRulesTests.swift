@@ -191,10 +191,10 @@ private var goods: [[Any?]] {
             ])
     }
 
-    @Test func numbersThatDifferInTheLastDigitOnlyAreEqual() throws {
+    @Test func resultsThatDifferInTheLastDigitOnlyAreEqual() throws {
         let old: [[Any?]] = [["a", 0.1 + 0.2, 1e15], ["b", "=A1|0", 1.0], ["c", 1e-20, 2]]
         let new: [[Any?]] = [["a", 0.3, 1e15 + 1000], ["b", "=A1|2e-15", 1 + 1e-12], ["c", 2e-20, 2]]
-        check(try TestBook(old, new).words(), ["value C1>C1", "value C2>C2", "value B3>B3"])
+        check(try TestBook(old, new).words(), ["value B1>B1", "value C1>C1", "value C2>C2", "value B3>B3"])
     }
 
     @Test func textWithoutLettersIsAValue() throws {
@@ -285,10 +285,10 @@ private var goods: [[Any?]] {
         let second: [[Any?]] = [["Город", "Людей"], ["Тула", 480], ["Омск", 1100], ["Псков", 190]]
         let old = goods + [[], [], []] + second + [["=SUM(B12:B14)|1770"]]
         var new = goods + [[], [], [], []] + second + [["=SUM(B13:B15)|1770"]]
-        check(try TestBook(old, new).words(), [])
+        check(try TestBook(old, new).words(), ["row added 0>11"])
         new[13][1] = 1200
         new[15][0] = "=SUM(B13:B15)|1870"
-        check(try TestBook(old, new).words(), ["value B13>B14", "recalculated A15>A16"])
+        check(try TestBook(old, new).words(), ["value B13>B14", "recalculated A15>A16", "row added 0>11"])
     }
 
     @Test func tablesSideBySideSortedApart() throws {

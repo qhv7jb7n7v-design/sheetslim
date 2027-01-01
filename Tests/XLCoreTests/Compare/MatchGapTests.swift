@@ -49,6 +49,55 @@ struct MatchGapTests {
         check(try TestBook(new, old).words(), ["row removed 11>0"])
     }
 
+    @Test func emptyRowThatCameBetweenOthers() throws {
+        var new = Self.table()
+        new.insert([], at: 10)
+        check(try TestBook(Self.table(), new).words(), ["row added 0>11"])
+        check(try TestBook(new, Self.table()).words(), ["row removed 11>0"])
+        // the whole table one row down, and only the empty rows under it
+        check(try TestBook(Self.table(), [[]] + Self.table()).words(), ["row added 0>3"])
+        check(try TestBook(Self.table(), Self.table() + [[], []]).words(), [])
+        let wide = Self.table().map { row in row.isEmpty ? [] : Array(row[0..<4]) + [nil] + Array(row[4...]) }
+        check(try TestBook(Self.table(), wide).words(), ["column added 0>5"])
+        // one number moved up by hand
+        check(try TestBook([[], [], [nil, 5]], [[], [nil, 5]]).words(), ["row removed 2>0"])
+    }
+
+    @Test func lastCellsClearedAreTold() throws {
+        let table = Self.table()
+        var old = table
+        old += [[], [], [nil, nil, nil, nil, nil, nil, nil, "заметка"]]
+        check(try TestBook(old, table).words(), ["row removed 25>0"])
+        check(try TestBook(table, old).words(), ["row added 0>25"])
+    }
+
+    @Test func numbersTypedInAreExact() throws {
+        check(try TestBook([["а", 304500116000157]], [["а", 304500116000158]]).words(), ["value B1>B1"])
+    }
+
+    @Test func ofEqualRowsTheOneAtItsPlaceStays() throws {
+        check(try TestBook([[true], [true]], [[true]]).words(), ["row removed 2>0"])
+        check(try TestBook([[7], [7], [7]], [[], [7], [7]]).words(), ["cleared A1>A1"])
+    }
+
+    /// One formula of many references in many cells: what it looks like is found once.
+    @Test func longFormulaInManyCells() throws {
+        func sheet(_ pool: ComparePool, _ rows: [Int]) -> SheetGrid {
+            let formula = pool.number("SUM(" + repeatElement("A:A", count: 4_000).joined(separator: ",") + ")")
+            var grid = SheetGrid(name: "Лист1", sheetID: 1, state: .visible)
+            for (index, row) in rows.enumerated() {
+                grid.cells.append(GridCell(row: Int32(index + 1), column: 1, value: .number(Double(row))))
+                grid.cells.append(GridCell(row: Int32(index + 1), column: 2, value: .number(1), formula: formula))
+            }
+            return grid
+        }
+        var book = TestBook()
+        let rows = Array(1...100_000)
+        book.old.sheets = [sheet(book.pool, rows)]
+        book.new.sheets = [sheet(book.pool, [0] + rows)]
+        check(try book.words(), ["row added 0>1"])
+    }
+
     private static func area(_ a: Int32, _ b: Int32, _ c: Int32, _ d: Int32) -> GridArea {
         GridArea(firstRow: a, firstColumn: b, lastRow: c, lastColumn: d)
     }

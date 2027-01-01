@@ -8,24 +8,43 @@ extension LinePairs {
     /// An empty line that came or went is seen by nobody: only when nothing else fits.
     private static let emptyCost: Int32 = 150_000
 
+    private static let shortLine: Int32 = 3
+
     /// `filledOld`, `filledNew`: cells with a value by the line.
     /// Behind the last pair nothing tells how far the lines went, so the lines there stay as they are.
-    mutating func pairGaps(_ filledOld: [Int32], _ filledNew: [Int32]) {
+    /// `isNamed`: a key names the lines, so that one without a partner is never the same as another.
+    mutating func pairGaps(_ filledOld: [Int32], _ filledNew: [Int32], isNamed: Bool = false) {
         let paired = pairOld.indices.filter { pairOld[$0] != 0 }
         let keeps = MatchOrder.rising(paired.map { pairOld[$0] })
         var found: [(old: Int, new: Int)] = []
+        blankOld = []
+        blankNew = []
         var old = 0
         var new = 0
         for (index, line) in paired.enumerated() where keeps[index] {
             let partner = Int(pairOld[line])
+            defer {
+                old = line
+                new = partner
+            }
+            if line - old == 1, partner - new == 1 { continue }
             // lines that moved away or came from elsewhere have their partners
             let a = (old + 1..<max(old + 1, line)).filter { pairOld[$0] == 0 }
             let b = (new + 1..<max(new + 1, partner)).filter { pairNew[$0] == 0 }
-            if a.contains(where: { filledOld[$0] > 0 }) || b.contains(where: { filledNew[$0] > 0 }) {
-                found += Self.lay(a.map { ($0, filledOld[$0]) }, b.map { ($0, filledNew[$0]) })
+            let pairs = isNamed ? [] : Self.lay(a.map { ($0, filledOld[$0]) }, b.map { ($0, filledNew[$0]) })
+            found += pairs
+            // where lines moved, the empty ones they left or took say nothing
+            guard a.count == line - old - 1, b.count == partner - new - 1, a.count != b.count else { continue }
+            let taken = (old: Set(pairs.map(\.old)), new: Set(pairs.map(\.new)))
+            let aloneOld = a.filter { filledOld[$0] > 0 && !taken.old.contains($0) }.count
+            let aloneNew = b.filter { filledNew[$0] > 0 && !taken.new.contains($0) }.count
+            // what is left of the difference when the lines with values are taken off
+            let count = (b.count - aloneNew) - (a.count - aloneOld)
+            if a.count > b.count, count < 0 {
+                blankOld += a.filter { filledOld[$0] == 0 && !taken.old.contains($0) }.suffix(-count)
+            } else if a.count < b.count, count > 0 {
+                blankNew += b.filter { filledNew[$0] == 0 && !taken.new.contains($0) }.suffix(count)
             }
-            old = line
-            new = partner
         }
         for (old, new) in found { pair(old, new) }
     }
@@ -33,10 +52,14 @@ extension LinePairs {
     private typealias Line = (line: Int, filled: Int32)
 
     private static func lay(_ a: [Line], _ b: [Line]) -> [(old: Int, new: Int)] {
-        if a.isEmpty || b.isEmpty { return [] }
-        func isFill(_ old: Line, _ new: Line) -> Bool { (old.filled == 0) != (new.filled == 0) }
+        if a.isEmpty || b.isEmpty || !a.contains(where: { $0.filled > 0 }) && !b.contains(where: { $0.filled > 0 }) {
+            return []
+        }
+        func isLaid(_ old: Line, _ new: Line) -> Bool {
+            (old.filled == 0) != (new.filled == 0) || old.filled > 0 && max(old.filled, new.filled) <= shortLine
+        }
         guard a.count.times(b.count, isAtMost: gapWork) else {
-            return a.count == b.count ? zip(a, b).filter(isFill).map { ($0.line, $1.line) } : []
+            return a.count == b.count ? zip(a, b).filter(isLaid).map { ($0.line, $1.line) } : []
         }
         func alone(_ line: Line) -> Int32 { line.filled > 0 ? lineCost : emptyCost }
         let width = b.count + 1
@@ -59,8 +82,9 @@ extension LinePairs {
                     step = 1
                 }
                 let filled = (a[i - 1].filled, b[j - 1].filled)
-                // two lines with values and nothing in common: one went, another one came
-                if filled.0 == 0 || filled.1 == 0 {
+                // two lines with values and nothing in common: one went, another one came, unless they are so short
+                // that two edits say the same
+                if filled.0 == 0 || filled.1 == 0 || max(filled.0, filled.1) <= shortLine {
                     let both = filled == (0, 0) ? 0 : lineCost + min(filled.0 + filled.1, 9_999)
                     if above[j - 1] + both <= cost {
                         cost = above[j - 1] + both
@@ -80,7 +104,7 @@ extension LinePairs {
             case 0:
                 i -= 1
                 j -= 1
-                if isFill(a[i], b[j]) { found.append((a[i].line, b[j].line)) }
+                if isLaid(a[i], b[j]) { found.append((a[i].line, b[j].line)) }
             case 1: i -= 1
             default: j -= 1
             }

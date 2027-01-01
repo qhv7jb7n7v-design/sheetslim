@@ -42,6 +42,17 @@ final class FormulaReader {
     /// By the number of the text: an index of `parsed`, -1: not read yet.
     private var known: [Int32] = []
     private var shapes: [UInt64] = []
+    /// References looked at so far: one shared formula may stand in every cell of a sheet and hold thousands of them.
+    private(set) var work: Int64 = 0
+    private static let workLimit: Int64 = 1_000_000_000
+    /// A formula of more references is worth remembering what came out of it.
+    static let longFormula = 8
+
+    func checkWork() throws(BookCompareError) {
+        if work > Self.workLimit { throw .tooLarge(.new) }
+    }
+
+    func addWork(_ count: Int) { work += Int64(count) }
 
     init(pool: ComparePool) { self.pool = pool }
 
@@ -108,6 +119,7 @@ final class FormulaReader {
     /// as such, for an inserted line changes those. `column` gives the partner of a column in the new book.
     func relativeShape(_ text: Int32, row: Int32, column: (Int32) -> Int32) -> UInt64 {
         let formula = read(text)
+        work += Int64(formula.references.count)
         var hash = MatchHash.mix(UInt64(formula.skeleton) | 1 << 61)
         for index in formula.references {
             let reference = references[index]
@@ -125,10 +137,29 @@ final class FormulaReader {
         return hash
     }
 
+    /// The rows a cell must stand near to for `relativeShape` to depend on its row; nil: it never does.
+    func nearRows(_ text: Int32) -> ClosedRange<Int32>? {
+        var rows: ClosedRange<Int32>?
+        func add(_ row: Int32) {
+            rows = min(rows?.lowerBound ?? row, row)...max(rows?.upperBound ?? row, row)
+        }
+        for index in read(text).references {
+            let reference = references[index]
+            guard reference.sheet == FormulaReference.ownSheet, reference.shape != .sheetOnly,
+                reference.shape != .columns
+            else { continue }
+            if reference.fixed & 1 == 0 { add(reference.row) }
+            if reference.fixed & 2 == 0 { add(reference.lastRow) }
+        }
+        return rows.map { ($0.lowerBound - Self.nearDistance)...($0.upperBound + Self.nearDistance) }
+    }
+
+    private static let nearDistance: Int32 = 3
+
     private static func distance(_ line: Int32, _ from: Int32, _ isFixed: Bool) -> UInt64 {
         if isFixed { return 100 }
         let distance = line - from
-        return abs(distance) <= 3 ? UInt64(distance + 10) : 101
+        return abs(distance) <= nearDistance ? UInt64(distance + 10) : 101
     }
 
     private func sheetNumber(_ name: String) -> Int32 {
@@ -344,6 +375,14 @@ final class FormulaComparer {
     /// By the number of a name in the reader: the place of the sheet, -1: no such sheet, -2: not looked up.
     private var oldSheets: [Int32] = []
     private var newSheets: [Int32] = []
+    private struct LongPair: Hashable {
+        var old: Int32
+        var new: Int32
+        var sheet: Int
+    }
+    /// Of long formulas, where the answer did not depend on the place of the cell.
+    private var known: [LongPair: Bool] = [:]
+    private var usesPlaces = false
     /// Nothing moved anywhere and every sheet kept its name: equal texts are equal formulas.
     private let isSteady: Bool
 
@@ -370,16 +409,28 @@ final class FormulaComparer {
         return numbers
     }
 
+    func checkWork() throws(BookCompareError) { try reader.checkWork() }
+
     /// `sheet`: the old number of the sheet both formulas stand on; nil: of a name of the book.
     func isSame(_ old: Int32, _ new: Int32, sheet: Int?, at places: Places) -> Bool {
         if old == new, isSteady { return true }
         let a = reader.read(old)
         let b = reader.read(new)
         guard a.skeleton == b.skeleton, a.references.count == b.references.count else { return false }
+        let isLong = a.references.count > FormulaReader.longFormula
+        let key = LongPair(old: old, new: new, sheet: sheet ?? -1)
+        if isLong, let answer = known[key] { return answer }
+        usesPlaces = false
+        reader.addWork(a.references.count)
         let own = sheet.flatMap { layouts[$0] }
+        var answer = true
         for (i, j) in zip(a.references, b.references)
-        where !isSame(reader.references[i], reader.references[j], own: own, at: places) { return false }
-        return true
+        where !isSame(reader.references[i], reader.references[j], own: own, at: places) {
+            answer = false
+            break
+        }
+        if isLong, !usesPlaces { known[key] = answer }
+        return answer
     }
 
     private func isSame(
@@ -445,6 +496,7 @@ final class FormulaComparer {
         }
         // sorting leaves the text of a reference to the sorted lines as it is
         if line.old == line.new, map?.hasMoves == true { return true }
+        usesPlaces = true
         // and keeps the distance of a relative one from its own cell, as copying does
         guard line.oldAt > 0, own?.hasMoves == true || line.isOwn && !line.isRange else { return false }
         let keepsFirst =

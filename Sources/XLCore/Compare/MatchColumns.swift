@@ -214,7 +214,10 @@ struct ColumnMatcher {
                 && (match.lines.keysOld[column] != 0 && match.lines.pairOld[column] == 0
                     || match.lines.keysNew[column] != 0 && match.lines.pairNew[column] == 0)
         }
-        guard hasFree else { return }
+        guard hasFree else {
+            let empty = [Int32](repeating: 0, count: width + 1)
+            return match.lines.pairGaps(empty, empty)
+        }
         func counts(
             _ grid: GridIndex, _ hasPartner: (Int) -> Bool
         ) throws(BookCompareError) -> (all: [Int32], own: [Int32]) {

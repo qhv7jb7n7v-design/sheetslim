@@ -5,6 +5,9 @@ struct LinePairs {
     var keysNew: [UInt64]
     var pairOld: [Int32]
     var pairNew: [Int32]
+    /// Empty lines that came or went: the lines behind them moved on, and nothing else tells why.
+    var blankOld: [Int] = []
+    var blankNew: [Int] = []
 
     /// Index 0 of the keys is not a line.
     init(keysOld: [UInt64], keysNew: [UInt64]) {
@@ -257,6 +260,9 @@ final class LineMap {
     let pairOld: [Int32]
     let pairNew: [Int32]
     private(set) var expected: ExpectedLines
+    /// Empty lines that came or went between lines with values.
+    var blankOld: Set<Int>
+    var blankNew: Set<Int>
 
     private var forward: [Int32]
     private var inverse: [Int32]
@@ -284,6 +290,8 @@ final class LineMap {
         endOld = lines.keysOld.lastIndex { $0 != 0 } ?? 0
         endNew = lines.keysNew.lastIndex { $0 != 0 } ?? 0
         self.limit = limit
+        blankOld = Set(source.blankOld)
+        blankNew = Set(source.blankNew)
         let paired = lines.pairOld.indices.filter { lines.pairOld[$0] != 0 }
         let keeps = MatchOrder.rising(paired.map { lines.pairOld[$0] })
         var isMoved = [Bool](repeating: false, count: lines.pairOld.count)
@@ -306,9 +314,12 @@ final class LineMap {
         forward = steady ? [] : lines.pairOld
         inverse = steady ? [] : lines.pairNew
         guard !steady else { return }
-        for line in stride(from: 1, through: lastOld, by: 1) where lines.keysOld[line] == 0 && forward[line] == 0 {
+        for line in stride(from: 1, through: lastOld, by: 1)
+        where lines.keysOld[line] == 0 && forward[line] == 0 && !blankOld.contains(line) {
             for place in [Int(expected.after[line]), Int(expected.before[line])]
-            where place > 0 && place <= lastNew && lines.keysNew[place] == 0 && inverse[place] == 0 {
+            where place > 0 && place <= lastNew && lines.keysNew[place] == 0 && inverse[place] == 0
+                && !blankNew.contains(place)
+            {
                 forward[line] = Int32(place)
                 inverse[place] = Int32(line)
                 break
