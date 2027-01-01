@@ -82,4 +82,9 @@ jobs:
         # debug: the tests of the core alone take the optimizer there more than half an hour
         run: swift build --build-tests
       - name: Test
-        run: swift test --skip-build
+        # Not run: what needs a copy to be written, which Windows cannot do yet (the list goes when it can), and the
+        # six tests of encodings our libxml2 does not read, as in the vendored pass of Linux in ci.yml.
+        run: |
+          $writing = (Get-Content Tests/windows-writing.txt) -join "|"
+          $encodings = "foreignEncodingPolicy|otherEncodingsAreLimitedToo|utf8AndUTF16Only|aForeignWorkbookPartIsStillAnalyzed|onlyUTF8IsEdited|anotherEncodingIsRefused"
+          swift test --skip-build --skip "[./]($writing|$encodings)\("

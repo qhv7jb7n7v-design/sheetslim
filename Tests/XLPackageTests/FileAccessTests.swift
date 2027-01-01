@@ -7,6 +7,8 @@ import Testing
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(WinSDK)
+    import WinSDK
 #endif
 
 @Suite struct ReadOnlyFileTests {
@@ -72,15 +74,37 @@ import Testing
         }
     }
 
+    // Foundation does not make such a path on Windows; Excel and Explorer may have.
+    #if os(Windows)
+        private static func makeFolder(_ url: URL) throws {
+            try #require(CreateDirectoryW(try #require(SystemFile.widePath(url)), nil))
+        }
+
+        private static func copy(_ source: URL, to url: URL) throws {
+            let paths = (try #require(SystemFile.widePath(source)), try #require(SystemFile.widePath(url)))
+            try #require(CopyFileW(paths.0, paths.1, true))
+        }
+    #else
+        private static func makeFolder(_ url: URL) throws {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        }
+
+        private static func copy(_ source: URL, to url: URL) throws {
+            try FileManager.default.copyItem(at: source, to: url)
+        }
+    #endif
+
     @Test func readsUnderALongPath() throws {
         try inFolder { folder in
             var url = folder
-            for _ in 0..<5 { url.append(path: String(repeating: "папка-", count: 12)) }  // 360 characters
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            for _ in 0..<5 {  // 360 characters
+                url.append(path: String(repeating: "папка-", count: 12), directoryHint: .isDirectory)
+                try Self.makeFolder(url)
+            }
             url.append(path: "book.xlsx")
-            try Data("hello".utf8).write(to: url)
+            try Self.copy(Fixtures.url("A-01/pos_minimal.xlsx"), to: url)
             #expect(url.path(percentEncoded: false).count > 300)
-            #expect(try ReadOnlyFile(url: url).size == 5)
+            #expect(try ReadOnlyFile(url: url).size > 0)
             #expect(FileIdentity(url: url) != nil)
         }
     }
