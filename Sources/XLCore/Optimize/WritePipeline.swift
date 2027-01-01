@@ -365,13 +365,21 @@ extension Executor {
 
     // MARK: Errors
 
+    /// The volume has no room, or its owner has no more of it.
+    private static func isFull(_ code: Int32) -> Bool {
+        #if !os(Windows)  // has no such errno
+            if code == POSIXErrorCode.EDQUOT.rawValue { return true }
+        #endif
+        return code == POSIXErrorCode.ENOSPC.rawValue
+    }
+
     static func map(_ error: any Error, needed: Int64, folder: URL, hooks: Hooks) -> ExecutionError {
         switch error {
         case let error as ExecutionError: return error
         case let error as OutputFileError:
             switch error {
             case .exists: return .io(errno: POSIXErrorCode.EEXIST.rawValue)
-            case .io(let code) where code == POSIXErrorCode.ENOSPC.rawValue || code == POSIXErrorCode.EDQUOT.rawValue:
+            case .io(let code) where isFull(code):
                 let available = (try? hooks.availableSpace(folder)) ?? 0
                 return .diskFull(needed: needed, available: available)
             case .io(let code): return .io(errno: code)
