@@ -65,10 +65,15 @@ import Testing
         book.new.sheets[1].isOpaque = true
         book.new.sheets[0].state = .hidden
         book.new.sheets[2].isUnread = true
-        let diff = try book.compare()
+        book.new.sheets[2].isOpaque = true
+        var diff = try book.compare()
         #expect(Self.words(diff) == ["matched A>A state", "matched Диаграмма>Диаграмма opaque", "matched C>C opaque"])
         #expect(diff.cautions == [.sheetUnread])
         #expect(diff.sheets[2].counts.edits == 0)
+        // only its notes are broken
+        book.new.sheets[2].isOpaque = false
+        diff = try book.compare()
+        #expect(diff.cautions == [.sheetUnread] && diff.sheets[2].counts.edits > 0 && !diff.sheets[2].isOpaque)
     }
 
     // MARK: formulas
@@ -89,11 +94,13 @@ import Testing
     }
 
     @Test(arguments: [
-        ("Data!B5", "Data!C6"), ("data!$B$5", "DATA!$C$6"), ("'Data'!B2", "Data!C2"), ("SUM(Data!B2:B8)", "sum(Data!C2:C9)"),
+        ("Data!B5", "Data!C6"), ("data!$B$5", "DATA!$C$6"), ("'Data'!B2", "Data!C2"),
+        ("SUM(Data!B2:B8)", "sum(Data!C2:C9)"),
         ("SUM(Data!B:B)", "SUM(Data!C:C)"), ("SUM(Data!A:C)", "SUM(Data!A:D)"), ("SUM(Data!5:5)", "SUM(Data!6:6)"),
         ("SUM(Data!2:4)", "SUM(Data!2:5)"), ("SUM(Data!A1:C8)", "SUM(Data!A1:D9)"), ("A1 & Data!B5", "A1&Data!C6"),
         ("SUM(Data!B2:B200)", "SUM(Data!C2:C201)"), ("SUM(Data!B2:B1048576)", "SUM(Data!C2:C1048576)"),
-        ("Data!B5&\"B5\"", "Data!C6&\"B5\""), ("[1]Data!B5", "[1]Data!B5"), ("SUM(S:Data!B5)", "SUM(S:Data!B5)"),
+        ("Data!B5&\"B5\"", "Data!C6&\"B5\""), ("[1]Data!B5", "[1]Data!B5"),
+        ("'[Prices.xlsx]Data'!B5", "'[prices.xlsx]Data'!B5"), ("SUM(S:Data!B5)", "SUM(S:Data!B5)"),
         ("IF(A1=1,Data!B5,\"да\")", "if(A1=1, Data!C6, \"да\")"), ("Ставка*Data!B5", "ставка*Data!C6"),
         ("SUM(Data!B5:B2)", "SUM(Data!C2:C6)"),
     ]) func referencesThatFollowTheirCells(_ old: String, _ new: String) throws {
@@ -102,9 +109,12 @@ import Testing
 
     @Test(arguments: [
         ("Data!B5", "Data!B5"), ("Data!B5", "Data!C7"), ("Data!B5", "Data!$C$6"), ("Data!B5", "S!C6"),
-        ("SUM(Data!B2:B8)", "SUM(Data!C2:C8)"), ("SUM(Data!B2:B8)", "AVERAGE(Data!C2:C9)"), ("SUM(Data!B:B)", "SUM(Data!D:D)"),
+        ("SUM(Data!B2:B8)", "SUM(Data!C2:C8)"), ("SUM(Data!B2:B8)", "AVERAGE(Data!C2:C9)"),
+        ("SUM(Data!B:B)", "SUM(Data!D:D)"),
         ("Data!B5&\"b5\"", "Data!C6&\"B5\""), ("Data!B5&\"a b\"", "Data!C6&\"ab\""), ("[1]Data!B5", "[1]Data!C6"),
-        ("[1]Data!B5", "[2]Data!B5"), ("Data!B5", "Data!#REF!"), ("Data!B5+1", "Data!C6+2"), ("A1", "B1"),
+        ("[1]Data!B5", "[2]Data!B5"), ("'[a.xlsx]Data'!B5", "'[a.xlsx]Data'!C6"),
+        ("'[a.xlsx]Data'!B5", "'[b.xlsx]Data'!B5"),
+        ("Data!B5", "Data!#REF!"), ("Data!B5+1", "Data!C6+2"), ("A1", "B1"),
     ]) func referencesToSomethingElse(_ old: String, _ new: String) throws {
         #expect(try Self.formula(old, new) == ["formula B1>B1"])
     }
@@ -171,9 +181,18 @@ import Testing
         book.old.sheets[0].merges = [area(1, 1, 1, 2), area(4, 1, 8, 1), area(10, 1, 10, 2), area(12, 1, 12, 2)]
         book.new.sheets[0].merges = [area(1, 1, 1, 2), area(4, 1, 9, 1), area(11, 1, 12, 2), area(15, 1, 15, 2)]
         check(
-            try book.words(), [
+            try book.words(),
+            [
                 "row added 0>6", "merge A11:B12 A10:B10>A11:B12", "merge A12:B12 A12:B12>-", "merge A15:B15 ->A15:B15",
             ])
+    }
+
+    @Test func mergeWrittenTwiceIsOne() throws {
+        var book = TestBook(Self.table("a"), Self.table("a"))
+        let area = GridArea(firstRow: 2, firstColumn: 1, lastRow: 2, lastColumn: 2)
+        book.old.sheets[0].merges = [area, area]
+        book.new.sheets[0].merges = [area]
+        check(try book.words(), [])
     }
 
     @Test func names() throws {
@@ -188,14 +207,16 @@ import Testing
             GridName(name: "итог", sheet: nil, body: "Лист1!$B$2:$B$22"),
             GridName(name: "Курс", sheet: nil, body: "95"),
             GridName(name: "_xlnm.Print_Area", sheet: "Лист1", body: "Лист1!$A$1:$B$22"),
-            GridName(name: "Ячейка", sheet: "Лист1", body: "Лист1!$B$8"), GridName(name: "Новое", sheet: nil, body: "2"),
+            GridName(name: "Ячейка", sheet: "Лист1", body: "Лист1!$B$8"),
+            GridName(name: "Новое", sheet: nil, body: "2"),
         ]
         var diff = try book.compare()
         #expect(
             diff.names == [
                 TextChange(place: "Курс", before: "90", after: "95"),
                 TextChange(place: "Лист1!Ячейка", before: "Лист1!$B$8", after: "Лист1!$B$8"),
-                TextChange(place: "Новое", before: nil, after: "2"), TextChange(place: "Старое", before: "1", after: nil),
+                TextChange(place: "Новое", before: nil, after: "2"),
+                TextChange(place: "Старое", before: "1", after: nil),
             ])
         book.options.listLimit = 2
         diff = try book.compare()

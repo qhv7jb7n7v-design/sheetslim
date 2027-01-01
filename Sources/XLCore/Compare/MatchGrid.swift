@@ -9,14 +9,12 @@ struct GridIndex {
     private let starts: [Int32]
     let lastRow: Int
     let lastColumn: Int
-    /// The number of the text "": a cell that holds it is empty to a person.
-    let noText: Int32
 
-    init(_ source: [GridCell], noText: Int32) {
+    init(_ source: [GridCell]) {
         var isOrdered = true
-        var lastKey = -1
+        var lastKey: Int64 = -1
         for cell in source {
-            let key = Int(cell.row) << 16 | Int(cell.column)
+            let key = Int64(cell.row) << 16 | Int64(cell.column)
             if key <= lastKey || cell.row < 1 || cell.row > Self.rowLimit || cell.column < 1
                 || cell.column > Self.columnLimit
             {
@@ -36,7 +34,6 @@ struct GridIndex {
         for row in stride(from: 1, to: starts.count, by: 1) { starts[row] += starts[row - 1] }
         self.starts = starts
         lastColumn = Int(column)
-        self.noText = noText
     }
 
     private static func ordered(_ source: [GridCell]) -> [GridCell] {
@@ -57,15 +54,10 @@ struct GridIndex {
         row >= 1 && row <= lastRow ? Int(starts[row])..<Int(starts[row + 1]) : 0..<0
     }
 
-    /// Without a value and without a formula: it is here for its look only.
+    /// Without a value and without a formula: it is here for its look only. The text "" is a value.
     @inline(__always)
     func isBlank(_ cell: GridCell) -> Bool {
-        guard cell.formula < 0 else { return false }
-        switch cell.value {
-        case .empty: return true
-        case .text(let text): return text == noText
-        default: return false
-        }
+        cell.formula < 0 && cell.value == .empty
     }
 
     func cell(row: Int, column: Int) -> GridCell? {

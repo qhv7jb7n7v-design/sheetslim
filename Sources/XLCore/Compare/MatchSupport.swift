@@ -115,6 +115,11 @@ struct FlatLists {
     }
 }
 
+extension Int {
+    /// Whether `self * other` is at most `limit`; the product itself may be too large for the 32 bits of WebAssembly.
+    func times(_ other: Int, isAtMost limit: Int) -> Bool { Int64(self) * Int64(other) <= Int64(limit) }
+}
+
 enum MatchOrder {
     /// Which of `values` stand in the longest rising chain.
     static func rising(_ values: [Int32]) -> [Bool] {

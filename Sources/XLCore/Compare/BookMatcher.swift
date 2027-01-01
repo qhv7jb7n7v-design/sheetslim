@@ -8,7 +8,6 @@ enum BookMatcher {
         let sheets = try SheetMatcher(old: old, new: new)
         let plan = sheets.diffs(old: old, new: new)
         let reader = FormulaReader(pool: pool)
-        let noText = pool.number("")
         var keyColumns: [String: Int] = [:]
         for name in options.keyColumns.keys.sorted() { keyColumns[name.lowercased()] = options.keyColumns[name] }
 
@@ -20,8 +19,8 @@ enum BookMatcher {
         for (index, item) in plan.enumerated() {
             defer { progress(0.05 + 0.55 * Double(index + 1) / total) }
             guard let left = item.old, let right = item.new, !item.diff.isOpaque else { continue }
-            let a = GridIndex(old.sheets[left].cells, noText: noText)
-            let b = GridIndex(new.sheets[right].cells, noText: noText)
+            let a = GridIndex(old.sheets[left].cells)
+            let b = GridIndex(new.sheets[right].cells)
             let found = try LayoutFinder(old: a, new: b, reader: reader, pool: pool).find(
                 keyColumn: keyColumns[old.sheets[left].name.lowercased()])
             layouts[left] = found.layout
@@ -38,8 +37,8 @@ enum BookMatcher {
             var diff = item.diff
             if let left = item.old, let right = item.new, let layout = layouts[left] {
                 try SheetComparer(
-                    old: GridIndex(old.sheets[left].cells, noText: noText),
-                    new: GridIndex(new.sheets[right].cells, noText: noText), layout: layout, sheet: left,
+                    old: GridIndex(old.sheets[left].cells),
+                    new: GridIndex(new.sheets[right].cells), layout: layout, sheet: left,
                     formulas: formulas, pool: pool, options: options
                 ).fill(&diff)
                 let notes = MatchExtras.notes(

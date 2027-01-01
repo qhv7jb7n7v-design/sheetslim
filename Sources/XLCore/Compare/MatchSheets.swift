@@ -84,7 +84,7 @@ struct SheetMatcher {
                 let isOneNumber = a.sheetID == b.sheetID
                 guard a.isOpaque == b.isOpaque else { continue }
                 // nothing to look at, or nothing in them: only the number tells
-                if a.isOpaque || a.isUnread || b.isUnread || (ownOld[left].isEmpty && ownNew[right].isEmpty) {
+                if a.isOpaque || (ownOld[left].isEmpty && ownNew[right].isEmpty) {
                     if isOneNumber { candidates.append(Candidate(score: 1, old: left, new: right)) }
                     continue
                 }
@@ -115,7 +115,7 @@ struct SheetMatcher {
                 let sheet = old.sheets[index]
                 var diff = SheetDiff(kind: .removed, oldName: sheet.name, oldIndex: index)
                 diff.oldState = sheet.state
-                diff.isOpaque = sheet.isOpaque || sheet.isUnread
+                diff.isOpaque = sheet.isOpaque
                 result.append((diff, index, nil))
             }
         }
@@ -125,7 +125,7 @@ struct SheetMatcher {
             guard let partner = oldOfNew[index] else {
                 var diff = SheetDiff(kind: .added, newName: sheet.name, newIndex: index)
                 diff.newState = sheet.state
-                diff.isOpaque = sheet.isOpaque || sheet.isUnread
+                diff.isOpaque = sheet.isOpaque
                 result.append((diff, nil, index))
                 continue
             }
@@ -136,7 +136,7 @@ struct SheetMatcher {
             place += 1
             diff.oldState = before.state
             diff.newState = sheet.state
-            diff.isOpaque = before.isOpaque || before.isUnread || sheet.isOpaque || sheet.isUnread
+            diff.isOpaque = before.isOpaque || sheet.isOpaque
             result.append((diff, partner, index))
             addRemoved(after: partner)
         }

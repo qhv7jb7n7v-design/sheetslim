@@ -11,12 +11,12 @@ enum MatchExtras {
         }
     }
 
-    private static func key(_ row: Int, _ column: Int) -> Int { row << 16 | column }
+    private static func key(_ row: Int, _ column: Int) -> Int64 { Int64(row) << 16 | Int64(column) }
 
     static func notes(
         _ old: SheetGrid, _ new: SheetGrid, layout: SheetLayout, pool: ComparePool, limit: Int
     ) -> (list: [TextChange], count: Int) {
-        var left: [Int: [GridNote]] = [:]
+        var left: [Int64: [GridNote]] = [:]
         for note in new.notes.reversed() { left[key(Int(note.row), Int(note.column)), default: []].append(note) }
         var found: [Found] = []
         for note in old.notes {
@@ -56,25 +56,28 @@ enum MatchExtras {
         _ old: SheetGrid, _ new: SheetGrid, layout: SheetLayout, limit: Int
     ) -> (list: [TextChange], count: Int) {
         // merged areas do not overlap, so a corner belongs to one of them
-        var byFirst: [Int: Int] = [:]
-        var byLast: [Int: Int] = [:]
-        for (index, area) in new.merges.enumerated() {
+        // (a program may write one of them twice)
+        let oldAreas = unique(old.merges)
+        let newAreas = unique(new.merges)
+        var byFirst: [Int64: Int] = [:]
+        var byLast: [Int64: Int] = [:]
+        for (index, area) in newAreas.enumerated() {
             byFirst[key(Int(area.firstRow), Int(area.firstColumn))] = index
             byLast[key(Int(area.lastRow), Int(area.lastColumn))] = index
         }
-        var isTaken = [Bool](repeating: false, count: new.merges.count)
+        var isTaken = [Bool](repeating: false, count: newAreas.count)
         var found: [Found] = []
-        for area in old.merges {
+        for area in oldAreas {
             let first = layout.new(row: Int(area.firstRow), column: Int(area.firstColumn))
             let last = layout.new(row: Int(area.lastRow), column: Int(area.lastColumn))
             let partners = [
                 first.flatMap { byFirst[key($0.row, $0.column)] }, last.flatMap { byLast[key($0.row, $0.column)] },
             ].compactMap { $0 }.filter { !isTaken[$0] }
-            if let same = partners.first(where: { isSame(area, new.merges[$0], layout) }) {
+            if let same = partners.first(where: { isSame(area, newAreas[$0], layout) }) {
                 isTaken[same] = true
             } else if let other = partners.first {
                 isTaken[other] = true
-                let now = new.merges[other]
+                let now = newAreas[other]
                 found.append(
                     Found(
                         row: Int(now.firstRow), column: Int(now.firstColumn), isRemoved: false,
@@ -86,7 +89,7 @@ enum MatchExtras {
                         change: TextChange(place: text(area), before: text(area), after: nil)))
             }
         }
-        for (index, area) in new.merges.enumerated() where !isTaken[index] {
+        for (index, area) in newAreas.enumerated() where !isTaken[index] {
             found.append(
                 Found(
                     row: Int(area.firstRow), column: Int(area.firstColumn), isRemoved: false,
@@ -94,6 +97,11 @@ enum MatchExtras {
         }
         found.sort(by: Found.isBefore)
         return (found.prefix(limit).map(\.change), found.count)
+    }
+
+    private static func unique(_ areas: [GridArea]) -> [GridArea] {
+        var seen: Set<GridArea> = []
+        return areas.filter { seen.insert($0).inserted }
     }
 
     private static func isSame(_ a: GridArea, _ b: GridArea, _ layout: SheetLayout) -> Bool {

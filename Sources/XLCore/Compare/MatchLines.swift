@@ -35,6 +35,58 @@ struct LinePairs {
     func freeOld() -> [Int] { (0...lastOld).filter { keysOld[$0] != 0 && pairOld[$0] == 0 } }
     func freeNew() -> [Int] { (0...lastNew).filter { keysNew[$0] != 0 && pairNew[$0] == 0 } }
 
+    /// The equal beginning and the equal end of the two sheets: an equal line elsewhere is not looked for there.
+    /// `isEqual` looks closer where a key says little.
+    mutating func pairEnds(isEqual: (Int, Int) -> Bool = { _, _ in true }) {
+        for step in [1, -1] {
+            var old = step == 1 ? 1 : lastOld
+            var new = step == 1 ? 1 : lastNew
+            while old > 0, old <= lastOld, new > 0, new <= lastNew, keysOld[old] == keysNew[new], pairOld[old] == 0,
+                pairNew[new] == 0, keysOld[old] == 0 || isEqual(old, new)
+            {
+                if keysOld[old] != 0 { pair(old, new) }
+                old += step
+                new += step
+            }
+        }
+    }
+
+    /// Lines of one book that are the same in everything may change their partners: in order, nothing seems moved.
+    /// The keys are of the whole line; 0: not to be touched.
+    mutating func uncross(_ oldKeys: [UInt64], _ newKeys: [UInt64]) {
+        Self.uncross(oldKeys, &pairOld)
+        pairNew = Self.inverse(pairOld, count: pairNew.count)
+        Self.uncross(newKeys, &pairNew)
+        pairOld = Self.inverse(pairNew, count: pairOld.count)
+    }
+
+    private static func uncross(_ keys: [UInt64], _ pairs: inout [Int32]) {
+        let lines = pairs.indices.filter { pairs[$0] != 0 && keys[$0] != 0 }
+        var table = TokenTable(capacity: lines.count)
+        let groups = FlatLists.grouped(
+            lines.count, lines.map { (list: Int32(table.insert(keys[$0])), item: Int32($0)) })
+        for number in 0..<table.count where groups[number].count > 1 {
+            let partners = groups[number].map { pairs[Int($0)] }.sorted()
+            for (line, partner) in zip(groups[number], partners) { pairs[Int(line)] = partner }
+        }
+    }
+
+    private static func inverse(_ pairs: [Int32], count: Int) -> [Int32] {
+        var inverse = [Int32](repeating: 0, count: count)
+        for line in pairs.indices where pairs[line] != 0 { inverse[Int(pairs[line])] = Int32(line) }
+        return inverse
+    }
+
+    /// Whether some pairs stand in another order than their partners.
+    var isCrossed: Bool {
+        var last: Int32 = 0
+        for partner in pairOld where partner != 0 {
+            if partner < last { return true }
+            last = partner
+        }
+        return false
+    }
+
     /// Lines without a partner whose key stands once in each book.
     mutating func pairUnique(_ oldKeys: [UInt64], _ newKeys: [UInt64]) {
         var table = TokenTable(capacity: 1024)
@@ -131,7 +183,7 @@ struct LinePairs {
         for number in 0..<table.count {
             let a = Array(oldLists[number])
             let b = Array(newLists[number])
-            if a.count == b.count || a.count * b.count > 16_384 {
+            if a.count == b.count || !a.count.times(b.count, isAtMost: 16_384) {
                 for (old, new) in zip(a, b) { pair(Int(old), Int(new)) }
             } else if !a.isEmpty, !b.isEmpty {
                 for (i, j) in Self.nearest(a.map { places.after[Int($0)] }, b) { pair(Int(a[i]), Int(b[j])) }

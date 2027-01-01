@@ -46,8 +46,9 @@ import Testing
                 score.add(sheet.name, expected: variant.expected, found: RealPairs.found(diff, sheet, variant))
             }
         }
-        print("real books: expected \(score.expected), missed \(score.missed), extra \(score.extra), "
-            + "clean \(score.clean) of \(score.pairs)")
+        print(
+            "real books: expected \(score.expected), missed \(score.missed), extra \(score.extra), "
+                + "clean \(score.clean) of \(score.pairs)")
         #expect(score.pairs > 0 && score.missed * 100 <= score.expected && score.extra * 40 <= score.expected)
     }
 }

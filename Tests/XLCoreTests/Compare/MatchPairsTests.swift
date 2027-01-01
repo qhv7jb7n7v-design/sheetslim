@@ -21,7 +21,9 @@ struct PairRandom: RandomNumberGenerator {
 /// A sheet of a test: cells by their places.
 struct TestSheet {
     enum Value: Hashable {
-        case number(Double), text(String), boolean(Bool)
+        case number(Double)
+        case text(String)
+        case boolean(Bool)
     }
 
     struct Cell: Hashable {
@@ -68,8 +70,7 @@ struct TestSheet {
     /// The values of a row as one text: equal rows may stand for each other.
     func words(_ row: Int, _ columns: [Int]) -> String {
         columns.compactMap { column in
-            guard let value = self[row, column], value != .text("") else { return nil }
-            return "\(column)=\(value)"
+            self[row, column].map { "\(column)=\($0)" }
         }.joined(separator: "|")
     }
 }
@@ -97,7 +98,8 @@ struct PairScore {
             clean += 1
         } else {
             let worst = counts.filter { $0.value != 0 }.sorted { $0.key < $1.key }.prefix(6)
-            notes.append("\(name): " + worst.map { "\($0.value > 0 ? "missed" : "extra") \($0.key)" }.joined(separator: " ; "))
+            notes.append(
+                "\(name): " + worst.map { "\($0.value > 0 ? "missed" : "extra") \($0.key)" }.joined(separator: " ; "))
         }
     }
 
@@ -201,8 +203,10 @@ enum PairScenario: String, CaseIterable {
 
         private func words(_ sheet: TestSheet, _ row: Int, _ columns: [String], from: Int, to last: Int) -> String {
             guard row > from, row <= last else { return "service \(row)" }
-            return sheet.words(row, columns.indices.filter { columns[$0] != "sum" && columns[$0] != "note" }.map { $0 + 1 })
-                .split(separator: "|").map { $0.drop { $0 != "=" } }.joined(separator: "|")
+            return sheet.words(
+                row, columns.indices.filter { columns[$0] != "sum" && columns[$0] != "note" }.map { $0 + 1 }
+            )
+            .split(separator: "|").map { $0.drop { $0 != "=" } }.joined(separator: "|")
         }
 
         func oldWords(_ row: Int) -> String { words(old, row, columnsOld, from: 2, to: lastOld) }
@@ -294,7 +298,7 @@ enum PairScenario: String, CaseIterable {
     }
 }
 
-/// Real books with edits made by `Tools`-less script of the trial: one text file, read only when it is given.
+/// Values of real books with edits made by a script outside the repository: one text file, read only when it is given.
 struct RealPairs {
     struct Variant {
         var mode: String
@@ -353,7 +357,9 @@ struct RealPairs {
                 if fields[0] == "c" {
                     sheet?.variants[last].new[number(1), number(2)] = value(fields[3])
                 } else {
-                    for (column, value) in rows[number(2)] ?? [] { sheet?.variants[last].new[number(1), column] = value }
+                    for (column, value) in rows[number(2)] ?? [] {
+                        sheet?.variants[last].new[number(1), column] = value
+                    }
                 }
             case "D", "I", "X": pending.append((fields[0].first ?? "D", number(1), number(2), number(3)))
             default: break
@@ -380,7 +386,9 @@ struct RealPairs {
             if line.kind == .removed, let row = line.old {
                 found.append("removed " + sheet.old.words(row, sheet.columns))
             }
-            if line.kind == .added, let row = line.new { found.append("added " + variant.new.words(row, sheet.columns)) }
+            if line.kind == .added, let row = line.new {
+                found.append("added " + variant.new.words(row, sheet.columns))
+            }
         }
         for cell in diff.cells {
             found.append(

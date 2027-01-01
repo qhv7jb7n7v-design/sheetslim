@@ -15,6 +15,8 @@ struct LayoutFinder {
 
     /// Cells in the wrong place from which tables side by side are tried apart.
     private static let bandCost = 8
+    /// Every band reads all the cells: not for a sheet of a thousand narrow tables.
+    private static let bandWork = 20_000_000
 
     func find(keyColumn: Int?) throws(BookCompareError) -> (layout: SheetLayout, unsure: Int) {
         let columnMatch = try ColumnMatcher(old: old, new: new, reader: reader).match()
@@ -31,7 +33,9 @@ struct LayoutFinder {
         let layout = SheetLayout(columns: columns, rows: LineMap(whole.lines, limit: GridIndex.rowLimit))
         guard key == nil, let bands = bands(columnMatch.lines) else { return (layout, whole.unsure) }
         let wholeCost = try cost(columnMatch, [whole.lines], nil)
-        guard wholeCost >= Self.bandCost else { return (layout, whole.unsure) }
+        guard wholeCost >= Self.bandCost,
+            bands.count <= 4 || bands.count.times(old.cells.count + new.cells.count, isAtMost: Self.bandWork)
+        else { return (layout, whole.unsure) }
 
         var found: [RowMatch] = []
         for band in 0..<bands.count {

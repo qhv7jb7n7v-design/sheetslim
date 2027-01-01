@@ -20,6 +20,8 @@ struct ColumnMatcher {
     /// The values of a column without their order.
     private struct Profile {
         var sum: UInt64 = 0
+        /// The same with the rows; 0: an empty column.
+        var ordered: UInt64 = 0
         var count = 0
         /// The topmost text, mostly the heading.
         var heading: Int32 = -1
@@ -28,7 +30,7 @@ struct ColumnMatcher {
     }
 
     /// Steps of comparing profiles the matcher takes on before it looks only near the expected place.
-    private static let workLimit = 400_000_000
+    private static let workLimit = 400_000_000.0
     private static let leastLikeness = 0.25
 
     func match() throws(BookCompareError) -> ColumnMatch {
@@ -37,12 +39,14 @@ struct ColumnMatcher {
         var lines = LinePairs(
             keysOld: a.map { $0.count == 0 ? 0 : MatchHash.mix($0.sum) },
             keysNew: b.map { $0.count == 0 ? 0 : MatchHash.mix($0.sum) })
+        lines.pairEnds()
         lines.pairUnique(lines.keysOld, lines.keysNew)
         lines.extend { _, _ in false }
         lines.pairEqual()
         try pairAlike(&lines, &a, &b)
         pairNeighbours(&lines, a, b)
         if !lines.pairOld.contains(where: { $0 != 0 }) { return Self.byPlace(lines) }
+        if lines.isCrossed { lines.uncross(a.map(\.ordered), b.map(\.ordered)) }
         var tellsRows = lines.pairNew.map { $0 != 0 }
         pairFilled(&lines, a, b, &tellsRows)
         return ColumnMatch(lines: lines, tellsRows: tellsRows)
@@ -67,7 +71,9 @@ struct ColumnMatcher {
         for (index, cell) in grid.cells.enumerated() where !grid.isBlank(cell) {
             try MatchCancel.check(every: index)
             let column = Int(cell.column)
-            profiles[column].sum &+= MatchHash.mix(token(cell))
+            let token = token(cell)
+            profiles[column].sum &+= MatchHash.mix(token)
+            profiles[column].ordered &+= MatchHash.placed(token, column: cell.row)
             profiles[column].count += 1
             if profiles[column].heading < 0, cell.formula < 0, case .text(let text) = cell.value {
                 profiles[column].heading = text
@@ -76,8 +82,7 @@ struct ColumnMatcher {
         return profiles
     }
 
-    private func readValues(_ grid: GridIndex, _ columns: [Int], _ profiles: inout [Profile]) throws(BookCompareError)
-    {
+    private func readValues(_ grid: GridIndex, _ columns: [Int], _ profiles: inout [Profile]) throws(BookCompareError) {
         var slot = [Int](repeating: -1, count: grid.lastColumn + 1)
         for (index, column) in columns.enumerated() { slot[column] = index }
         var values = columns.map { column in
@@ -142,9 +147,9 @@ struct ColumnMatcher {
         try readValues(new, freeNew, &b)
         let places = ExpectedLines(pairOld: lines.pairOld, lastNew: lines.lastNew)
         let work =
-            freeNew.count * freeOld.reduce(0) { $0 + a[$1].values.count }
-            + freeOld.count * freeNew.reduce(0) { $0 + b[$1].values.count }
-        let reach = work <= Self.workLimit ? Int.max : max(2, 24 * Self.workLimit / work)
+            Double(freeNew.count) * Double(freeOld.reduce(0) { $0 + a[$1].values.count })
+            + Double(freeOld.count) * Double(freeNew.reduce(0) { $0 + b[$1].values.count })
+        let reach = work <= Self.workLimit ? Int.max : max(2, Int(24 * Self.workLimit / work))
         // a heading that stands over one column in each book names it even when all its values are others
         let onlyOld = Self.singleHeadings(a)
         let onlyNew = Self.singleHeadings(b)
@@ -182,12 +187,13 @@ struct ColumnMatcher {
     /// A column between two pairs that stayed neighbours is the same one with other values, unless it has another
     /// heading and nothing else in common.
     private func pairNeighbours(_ lines: inout LinePairs, _ a: [Profile], _ b: [Profile]) {
+        let places = ExpectedLines(pairOld: lines.pairOld, lastNew: lines.lastNew)
+        let lastPair = lines.pairOld.lastIndex { $0 != 0 } ?? 0
         for left in lines.freeOld() {
-            let right = (left > 1 ? Int(lines.pairOld[left - 1]) : 0) + 1
-            guard left == 1 || right > 1, right <= lines.lastNew, lines.keysNew[right] != 0, lines.pairNew[right] == 0
+            let right = Int(places.after[left])
+            guard right > 0, right <= lines.lastNew, lines.keysNew[right] != 0, lines.pairNew[right] == 0,
+                left > lastPair || Int(places.before[left]) == right
             else { continue }
-            let next = left < lines.lastOld ? Int(lines.pairOld[left + 1]) : 0
-            guard next == 0 || next == right + 1 else { continue }
             let isReplaced =
                 min(a[left].count, b[right].count) >= 5 && a[left].heading != b[right].heading
                 && likeness(a[left], b[right]) < 0.05

@@ -130,8 +130,6 @@ struct SheetComparer {
         case (false, false): return Self.isSame(a.value, b.value, isResult: false) ? look(a, b) : .value
         case (true, true):
             guard formulas.isSame(a.formula, b.formula, sheet: sheet, at: places) else { return .formula }
-            // a program that writes books without calculating leaves no result: that is not another result
-            if a.value == .empty || b.value == .empty { return look(a, b) }
             return Self.isSame(a.value, b.value, isResult: true) ? look(a, b) : .recalculated
         }
     }
@@ -272,7 +270,9 @@ struct SheetComparer {
 
     private static func filledColumns(_ grid: GridIndex) -> [Bool] {
         var filled = [Bool](repeating: false, count: grid.lastColumn + 1)
-        for cell in grid.cells where !filled[Int(cell.column)] && !grid.isBlank(cell) { filled[Int(cell.column)] = true }
+        for cell in grid.cells where !filled[Int(cell.column)] && !grid.isBlank(cell) {
+            filled[Int(cell.column)] = true
+        }
         return filled
     }
 

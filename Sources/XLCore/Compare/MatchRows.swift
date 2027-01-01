@@ -49,6 +49,13 @@ struct RowMatcher {
             return MatchHash.mix(sum ^ 5)
         }
 
+        func hasConstant(_ row: Int) -> Bool {
+            grid.range(ofRow: row).contains { index in
+                let cell = grid.cells[index]
+                return cell.formula < 0 && !grid.isBlank(cell) && column(cell) != 0
+            }
+        }
+
         /// With the formulas and their results: tells rows with equal values apart.
         func fullKey(_ row: Int, _ key: UInt64) -> UInt64 {
             var sum = key
@@ -138,6 +145,12 @@ struct RowMatcher {
                 lines.keysNew[row] = MatchHash.mix(UInt64(row) | 1 << 63)
             }
         }
+        if key == nil {
+            // rows of formulas alone are often all alike: only their results tell them apart
+            lines.pairEnds { [keysOld = lines.keysOld, keysNew = lines.keysNew] a, b in
+                old.hasConstant(a) || old.fullKey(a, keysOld[a]) == new.fullKey(b, keysNew[b])
+            }
+        }
         lines.pairUnique(lines.keysOld, lines.keysNew)
         try pairUniqueInFull(&lines)
         try MatchCancel.check()
@@ -158,6 +171,12 @@ struct RowMatcher {
         unsure += try pairAlike(&lines, held: heldRows, nearOnly: true)
         for (row, key) in heldOld { lines.keysOld[row] = key }
         for (row, key) in heldNew { lines.keysNew[row] = key }
+        if lines.isCrossed {
+            try MatchCancel.check()
+            lines.uncross(
+                lines.keysOld.indices.map { lines.pairOld[$0] == 0 ? 0 : old.fullKey($0, lines.keysOld[$0]) },
+                lines.keysNew.indices.map { lines.pairNew[$0] == 0 ? 0 : new.fullKey($0, lines.keysNew[$0]) })
+        }
         return RowMatch(lines: lines, unsure: unsure)
     }
 
@@ -481,7 +500,7 @@ struct RowMatcher {
         var restOld = a.filter { lines.pairOld[$0] == 0 }
         var restNew = b.filter { lines.pairNew[$0] == 0 }
         guard !restOld.isEmpty, !restNew.isEmpty else { return 0 }
-        if restOld.count * restNew.count <= 10_000 {
+        if restOld.count.times(restNew.count, isAtMost: 10_000) {
             var found: [Candidate] = []
             var left: [UInt64] = []
             var right: [UInt64] = []

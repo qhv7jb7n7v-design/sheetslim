@@ -127,7 +127,8 @@ private var goods: [[Any?]] {
         var rows = goods
         rows.insert(["А-9", "насос", 1, 50, 50], at: 1)
         check(
-            try TestBook(goods, rows).words(), [
+            try TestBook(goods, rows).words(),
+            [
                 "formula E2>E3", "formula E3>E4", "formula E4>E5", "formula E5>E6", "formula E6>E7", "formula E7>E8",
                 "row added 0>2",
             ])
@@ -159,7 +160,8 @@ private var goods: [[Any?]] {
         rows[1][4] = "=C2*D2|3600"
         rows[6][4] = "=SUM(E2:E6)|4615"
         check(
-            try TestBook(goods, rows).words(), [
+            try TestBook(goods, rows).words(),
+            [
                 "value C4>C2", "recalculated E4>E2", "recalculated E7>E7", "row moved 4>2", "row moved 5>6",
             ])
     }
@@ -182,7 +184,8 @@ private var goods: [[Any?]] {
         rows[4][4] = "=C5*D5*2|330"
         rows[5][3] = "70"
         check(
-            try TestBook(goods, rows).words(), [
+            try TestBook(goods, rows).words(),
+            [
                 "formulaToValue E2>E2", "cleared C3>C3", "recalculated E3>E3", "valueToFormula C4>C4",
                 "formula E5>E5", "value D6>D6", "filled C7>C7",
             ])
@@ -192,6 +195,16 @@ private var goods: [[Any?]] {
         let old: [[Any?]] = [["a", 0.1 + 0.2, 1e15], ["b", "=A1|0", 1.0], ["c", 1e-20, 2]]
         let new: [[Any?]] = [["a", 0.3, 1e15 + 1000], ["b", "=A1|2e-15", 1 + 1e-12], ["c", 2e-20, 2]]
         check(try TestBook(old, new).words(), ["value C1>C1", "value C2>C2", "value B3>B3"])
+    }
+
+    @Test func textWithoutLettersIsAValue() throws {
+        var book = TestBook([["a", nil], ["b", "=A1|x"], ["c", 1]], [["a", nil], ["b", "=A1|x"], ["c", 1]])
+        let none = GridValue.text(book.pool.number(""))
+        book.new.sheets[0].cells.insert(GridCell(row: 1, column: 2, value: none), at: 1)
+        book.new.sheets[0].cells[3].value = none
+        check(try book.words(), ["filled B1>B1", "recalculated B2>B2"])
+        book.old.sheets[0].cells[2].value = .empty
+        check(try book.words(), ["filled B1>B1", "recalculated B2>B2"])
     }
 
     @Test func dateAndNumberOfOneValueAreEqual() throws {
@@ -259,11 +272,13 @@ private var goods: [[Any?]] {
         new.remove(at: 9)
         for index in new.indices { new[index][1] = "=A\(index + 1)*2|\((index < 9 ? index + 1 : index + 2) * 22)" }
         check(
-            try TestBook(old: [("S", rows(30)), ("Data", data(30))], new: [("S", new), ("Data", data(30))]).words(), ["row removed 10>0"])
+            try TestBook(old: [("S", rows(30)), ("Data", data(30))], new: [("S", new), ("Data", data(30))]).words(),
+            ["row removed 10>0"])
         var edited = rows(30)
         edited[4][1] = "=A5*3|165"
         check(
-            try TestBook(old: [("S", rows(30)), ("Data", data(30))], new: [("S", edited), ("Data", data(30))]).words(), ["formula B5>B5"])
+            try TestBook(old: [("S", rows(30)), ("Data", data(30))], new: [("S", edited), ("Data", data(30))]).words(),
+            ["formula B5>B5"])
     }
 
     @Test func emptyRowsBetweenTables() throws {
@@ -321,7 +336,8 @@ private var goods: [[Any?]] {
 
     @Test func pricesOfAWholeColumnAreEdits() throws {
         let old: [[Any?]] = [["Имя", "Цена", "Остаток"]] + (1...30).map { ["т\($0)", $0 * 3, $0 + 500] }
-        let new: [[Any?]] = [["Ряд", "Имя", "Цена", "Остаток"]] + (1...30).map { [$0 * 7000, "т\($0)", $0 * 3 + 1, $0 + 500] }
+        let new: [[Any?]] =
+            [["Ряд", "Имя", "Цена", "Остаток"]] + (1...30).map { [$0 * 7000, "т\($0)", $0 * 3 + 1, $0 + 500] }
         let counts = try TestBook(old, new).compare().sheets[0].counts
         #expect(counts[.value] == 30 && counts.columns(.added) == 1 && counts.edits == 31)
     }
@@ -335,18 +351,34 @@ private var goods: [[Any?]] {
         new.insert(["ещё", 7, 8], at: 180)
         new[150] = ["пусто", 2, 0]
         check(
-            try TestBook(old, new).words(), [
+            try TestBook(old, new).words(),
+            [
                 "value C41>C41", "value B150>B151", "row added 0>101", "row added 0>181",
             ])
     }
 
+    @Test func editOfOneOfManyEqualRowsMovesNone() throws {
+        let row: [Any?] = ["", "-", "-", "-", 0]
+        let old = [["Шапка", "a", "b", "c", "d"]] + [[Any?]](repeating: row, count: 12) + [["Итого", 1, 2, 3, 4]]
+        for place in 1...12 {
+            var new = old
+            new[place][4] = 17.5
+            check(try TestBook(old, new).words(), ["value E\(place + 1)>E\(place + 1)"])
+        }
+    }
+
     @Test func keyColumnDecides() throws {
-        let old: [[Any?]] = [["Код", "Имя", "Шт"], ["1", "болт", 5], ["2", "гайка", 6], ["3", "винт", 7], ["", "шайба", 8]]
-        let new: [[Any?]] = [["Код", "Имя", "Шт"], ["1", "гайка", 6], ["2", "болт", 5], ["4", "винт", 7], ["", "шайба", 9]]
+        let old: [[Any?]] = [
+            ["Код", "Имя", "Шт"], ["1", "болт", 5], ["2", "гайка", 6], ["3", "винт", 7], ["", "шайба", 8],
+        ]
+        let new: [[Any?]] = [
+            ["Код", "Имя", "Шт"], ["1", "гайка", 6], ["2", "болт", 5], ["4", "винт", 7], ["", "шайба", 9],
+        ]
         var book = TestBook(old, new)
         book.options.keyColumns = ["лист1": 1]
         check(
-            try book.words(), [
+            try book.words(),
+            [
                 "value B2>B2", "value C2>C2", "value B3>B3", "value C3>C3", "value C5>C5", "row removed 4>0",
                 "row added 0>4",
             ])
