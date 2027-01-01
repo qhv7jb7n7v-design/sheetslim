@@ -22,7 +22,7 @@ env:
 jobs:
   program:
     name: xlopt.exe — build, reports, package
-    runs-on: windows-latest
+    runs-on: windows-2022  # windows-latest has Visual Studio 2026: its C++ library refuses the clang of Swift 6.3
     timeout-minutes: 45
     steps:
       - name: Files as they are in the repository
@@ -66,7 +66,7 @@ jobs:
 
   tests:
     name: XLPackageTests and XLCoreTests
-    runs-on: windows-latest
+    runs-on: windows-2022  # windows-latest has Visual Studio 2026: its C++ library refuses the clang of Swift 6.3
     timeout-minutes: 45
     env:
       XLOPT_TIME_SCALE: "4"
