@@ -21,9 +21,14 @@ final class GridSheetHandler: XMLEventHandler {
     private static let inlineName = main("is")
     private static let textName = main("t")
     private static let phoneticName = main("rPh")
-    private static let attributes = ["r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2", "customFormat", "min", "max", "style"]
+    private static let attributes = [
+        "r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2", "customFormat", "min", "max", "style", "hidden", "width", "ht", "zeroHeight", "location",
+        ]
         .map { XMLName(nil, $0) }
-    private static let places = ["sheetData", "mergeCells", "mergeCell", "dataValidations", "extLst", "cols", "col", "picture"].map(main)
+    private static let places = [
+        "sheetData", "mergeCells", "mergeCell", "dataValidations", "extLst", "cols", "col", "picture",
+        "hyperlink", "sheetFormatPr", "hyperlinks",
+    ].map(main)
     private static let relationship = XMLName(.officeRelationships, "id")
     /// A linear list looks for the names: those of every cell come first.
     static let vocabulary = XMLVocabulary(
@@ -31,7 +36,8 @@ final class GridSheetHandler: XMLEventHandler {
             + GridRules.elementNames.map(main)
             + GridRules.elementNames.map { XMLName(.spreadsheetML2009, $0) }
             + [XMLName(.spreadsheetML2009, "conditionalFormattings"), XMLName(.spreadsheetML2009, "dataValidations")]
-            + [XMLName(.excel2006, "f"), XMLName(.excel2006, "sqref"), relationship] + attributes)
+            + [XMLName(.excel2006, "f"), XMLName(.excel2006, "sqref"), relationship]
+            + GridSheetFacts.elementNames.map(main) + attributes)
 
     /// A shared formula is written out for thousands of cells; Excel takes 8 192 characters at most.
     private static let maxSharedBytes = 32 << 10
@@ -51,6 +57,9 @@ final class GridSheetHandler: XMLEventHandler {
     private let columns = vocabulary.id(of: places[5])
     private let column = vocabulary.id(of: places[6])
     private let picture = vocabulary.id(of: places[7])
+    private let hyperlink = vocabulary.id(of: places[8])
+    private let defaults = vocabulary.id(of: places[9])
+    private let factIDs = Set(GridSheetFacts.sectionNames.compactMap { vocabulary.id(of: main($0)) })
     private let relationshipID = vocabulary.id(of: relationship)
     private let ruleIDs = Set(
         [
@@ -84,6 +93,7 @@ final class GridSheetHandler: XMLEventHandler {
     private(set) var cells: [GridCell] = []
     private(set) var mergedAreas: [GridArea] = []
     private(set) var rules: GridRules
+    private(set) var facts = GridSheetFacts()
     /// The relationship of the picture behind the cells.
     private(set) var background: String?
     private(set) var lineLooks = GridLineLooks()
@@ -97,7 +107,7 @@ final class GridSheetHandler: XMLEventHandler {
 
     private var section = Section.none
     private var capture = Capture.none
-    private var builder = GridNodeBuilder(GridRules.elementNames, in: vocabulary)
+    private var builder = GridNodeBuilder(GridRules.elementNames + GridSheetFacts.elementNames, in: vocabulary)
     private var currentRow: Int32 = 0
     private var currentColumn: Int32 = 0
     private var isOrdered = true
@@ -159,14 +169,25 @@ final class GridSheetHandler: XMLEventHandler {
                 return .proceed
             }
             if name == columns {
-                section = basis.readsLooks ? .columns : .none
-                return basis.readsLooks ? .proceed : .skipChildren
+                section = .columns
+                return .proceed
+            }
+            if name == defaults, flag(attribute[18], element) { facts.hiddenLines += 1 }  // all other rows
+            if factIDs.contains(name) {
+                section = .rules
+                return builder.start(element) ? .proceed : fail(.broken)
             }
             if name == picture, let relationshipID { background = element.attribute(relationshipID) }
             if name == merges {
                 section = .merges
                 return .proceed
             }
+        }
+        if name == hyperlink {
+            facts.hyperlinks.append(
+                GridSheetFacts.Hyperlink(
+                    id: relationshipID.flatMap { element.attribute($0) },
+                    location: element.attribute(attribute[19]) ?? ""))
         }
         if ruleIDs.contains(name) {
             section = .rules
@@ -217,6 +238,7 @@ final class GridSheetHandler: XMLEventHandler {
             }
             guard currentRow <= 1_048_576 else { return fail(.broken) }
             currentColumn = 0
+            if flag(attribute[15], element) || isNought(attribute[17], element) { facts.hiddenLines += 1 }
             if basis.readsLooks {
                 rowLook = flag(attribute[11], element) ? emptyLook(styleNumber(element, style)) : nil
                 if let rowLook { lineLooks.addRow(currentRow, look: rowLook) }
@@ -234,6 +256,11 @@ final class GridSheetHandler: XMLEventHandler {
         guard let first = element.integer(attribute[12]).value, let last = element.integer(attribute[13]).value,
             1 <= first, first <= last, last <= 16_384
         else { return }
+        // a column without a width is hidden for Excel; the rest of the sheet is one thing and not sixteen thousand
+        if flag(attribute[15], element) || isNought(attribute[16], element) || !element.hasAttribute(attribute[16]) {
+            facts.hiddenLines += last == 16_384 ? 1 : Int(last - first) + 1
+        }
+        guard basis.readsLooks else { return }
         lineLooks.columns.append(
             GridLineLooks.Lines(
                 first: Int32(first), last: Int32(last), look: emptyLook(styleNumber(element, attribute[14]))))
@@ -261,13 +288,18 @@ final class GridSheetHandler: XMLEventHandler {
                 // one input: of the row above the table, or of the column beside it
                 tableFormula = flag(attribute[8], element) ? "TABLE(\(first),)" : "TABLE(,\(first))"
             }
+        case "array": facts.arrayFormulas += 1
         default: break
         }
     }
 
     private func flag(_ name: XMLNameID, _ element: borrowing XMLStartElement) -> Bool {
-        let text = element.attribute(name)
-        return text == "1" || text == "true"
+        let text = element.shortCode(name)
+        return text == 0x31 || text == 0x7472_7565  // `1`, `true`
+    }
+
+    private func isNought(_ name: XMLNameID, _ element: borrowing XMLStartElement) -> Bool {
+        element.shortCode(name) == 0x30
     }
 
     func end(_ name: XMLNameID?, depth: Int) -> XMLDirective {
@@ -289,7 +321,7 @@ final class GridSheetHandler: XMLEventHandler {
             }
         case .rules:
             if let node = builder.end() {
-                rules.add(node)
+                if GridSheetFacts.sectionNames.contains(node.name) { facts.add(node) } else { rules.add(node) }
                 section = .none
             }
         case .none: break

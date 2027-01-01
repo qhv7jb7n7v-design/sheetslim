@@ -44,6 +44,30 @@ struct GridObjects {
         }
     }
 
+    /// What one sheet says beside its cells. `id`: what stays of a sheet with a new name.
+    mutating func add(
+        _ facts: GridSheetFacts, sheet: PartName, id: Int, _ parts: GridParts
+    ) {
+        func own(_ text: [UInt8]) -> [UInt8] { Array("\(id)\u{1}".utf8) + text }
+        addCount(.hiddenLines, facts.hiddenLines)
+        addCount(.arrayFormulas, facts.arrayFormulas)
+        if let filter = facts.filter { add(.filters, item: own(filter)) }
+        if let protection = facts.protection { add(.protection, item: own(protection)) }
+        if let headers = facts.headers { add(.headersFooters, item: own(headers)) }
+        for link in facts.hyperlinks {
+            var text = ""
+            if let id = link.id, case .external(let address) = parts.graph.relationship(from: sheet, id: id)?.target {
+                text = GridLinks.composed(address)
+            }
+            add(.hyperlinks, item: Array((text + "#" + GridSheetFacts.place(link.location)).utf8))
+        }
+    }
+
+    /// Only the number is compared.
+    private mutating func addCount(_ object: CompareObject, _ count: Int) {
+        if count > 0 { add(object, count: count, item: nil) }
+    }
+
     private mutating func pick(
         _ object: CompareObject, _ pick: GridPick, of kinds: [String], _ parts: GridParts, _ links: GridLinks
     ) throws(GridStop) {
@@ -117,8 +141,10 @@ struct GridObjects {
             return digest
         }
         for drawing in parts.targets(["drawing"]) {
-            let handler = GridPicturesHandler()
-            guard try parts.parse(drawing, GridPicturesHandler.vocabulary, handler) else {
+            let handler = GridDrawingHandler()
+            let isWhole = try parts.parse(drawing, GridDrawingHandler.vocabulary, handler)
+            for shape in handler.shapes { add(.shapes, item: Array(shape.utf8)) }
+            guard isWhole else {
                 add(.pictures, count: 1, item: nil)
                 continue
             }
@@ -174,27 +200,53 @@ struct GridObjects {
     }
 }
 
-/// Which pictures a drawing shows, by the ids of its relationships; nil: a picture without one.
-private final class GridPicturesHandler: XMLEventHandler {
+/// Which pictures a drawing shows, by the ids of its relationships (nil: a picture without one), and what is written in
+/// its shapes.
+private final class GridDrawingHandler: XMLEventHandler {
     private static let picture = XMLName(.spreadsheetDrawing, "pic")
     private static let blip = XMLName(.drawingML, "blip")
     private static let fallback = XMLName(.markupCompatibility, "Fallback")
     private static let embedded = XMLName(.officeRelationships, "embed")
     private static let linked = XMLName(.officeRelationships, "link")
-    static let vocabulary = XMLVocabulary([picture, blip, fallback, embedded, linked])
+    static let vocabulary = XMLVocabulary([picture, blip, fallback, embedded, linked, shape, text, paragraph, legacy, link])
+    private static let shape = XMLName(.spreadsheetDrawing, "sp")
+    private static let text = XMLName(.drawingML, "t")
+    private static let paragraph = XMLName(.drawingML, "p")
+    /// The mark of a control or an object, which older files have in their VML part only: Excel adds the shape.
+    private static let legacy = XMLName(.drawing2010, "compatExt")
+    private static let link = XMLName(nil, "textlink")
 
     private let pictureID = vocabulary.id(of: picture)
     private let blipID = vocabulary.id(of: blip)
     private let fallbackID = vocabulary.id(of: fallback)
     private let embeddedID = vocabulary.id(of: embedded)
     private let linkedID = vocabulary.id(of: linked)
+    private let shapeID = vocabulary.id(of: shape)
+    private let textID = vocabulary.id(of: text)
+    private let paragraphID = vocabulary.id(of: paragraph)
+    private let legacyID = vocabulary.id(of: legacy)
+    private let linkID = vocabulary.id(of: link)
     private var isInPicture = false
+    private var isInShape = false
+    private var isLegacy = false
+    private var isLinked = false
+    private var words = ""
     private(set) var pictures: [String?] = []
+    private(set) var shapes: [String] = []
 
     func start(_ element: borrowing XMLStartElement) -> XMLDirective {
         guard let name = element.name else { return .proceed }
         if name == fallbackID { return .skipChildren }
         if name == pictureID { isInPicture = true }
+        if name == shapeID {
+            isInShape = true
+            isLegacy = false
+            // its text is the value of a cell
+            isLinked = linkID.flatMap { element.attribute($0) }.map { !$0.isEmpty } ?? false
+            words = ""
+        }
+        if name == legacyID { isLegacy = true }
+        if name == textID, isInShape { return .collectText }
         if name == blipID, isInPicture {
             let embedded = embeddedID.flatMap { element.attribute($0) }
             pictures.append(embedded.flatMap { $0.isEmpty ? nil : $0 } ?? linkedID.flatMap { element.attribute($0) })
@@ -203,13 +255,24 @@ private final class GridPicturesHandler: XMLEventHandler {
     }
 
     func end(_ name: XMLNameID?, depth: Int) -> XMLDirective {
-        if name != nil, name == pictureID { isInPicture = false }
+        guard let name else { return .proceed }
+        if name == pictureID { isInPicture = false }
+        if name == paragraphID, isInShape { words += "\n" }
+        if name == shapeID {
+            isInShape = false
+            if !isLegacy { shapes.append(isLinked ? "\u{1}" : words) }
+        }
+        return .proceed
+    }
+
+    func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {
+        words += value
         return .proceed
     }
 }
 
 @available(*, unavailable)
-extension GridPicturesHandler: Sendable {}
+extension GridDrawingHandler: Sendable {}
 
 // MARK: - what is picked
 
@@ -220,6 +283,8 @@ struct GridPick {
         var attributes: [String] = []
         /// Its text counts too; an element with an empty text is as good as none.
         var isText = false
+        /// This attribute is an area: only its number of rows counts.
+        var area: String?
         /// Excel writes out this value of the first attribute where a file has no such element.
         var usual: String?
     }
@@ -269,10 +334,12 @@ struct GridPick {
             ], skipped: [XMLName(.chart, "extLst"), XMLName(.markupCompatibility, "Fallback")])
     }()
 
-    /// Without the area: it grows with every row that is added, and the rows are told of anyway.
+    /// The area only by its number of rows: a table that no longer takes in the last ones is another table.
     static let table = GridPick(
         [
-            main("table", ["displayName", "totalsRowCount"]), main("tableColumn", ["name", "totalsRowFunction"]),
+            Element(
+                name: XMLName(.spreadsheetML, "table"), attributes: ["displayName", "totalsRowCount", "ref"],
+                area: "ref"), main("tableColumn", ["name", "totalsRowFunction"]),
             main("calculatedColumnFormula", isText: true), main("totalsRowFormula", isText: true),
         ], skipped: [XMLName(.spreadsheetML, "extLst")])
 
@@ -304,7 +371,15 @@ struct GridPick {
 private final class GridPickHandler: XMLEventHandler {
     private static let maxBytes = 64 << 20
 
-    private let picked: [XMLNameID: (number: Int, attributes: [XMLNameID], isText: Bool, usual: String?)]
+    private struct Wanted {
+        let number: Int
+        let attributes: [XMLNameID]
+        let isText: Bool
+        let usual: String?
+        let area: XMLNameID?
+    }
+
+    private let picked: [XMLNameID: Wanted]
     private let skipped: Set<XMLNameID>
     private let counted: XMLNameID?
     private let links: GridLinks
@@ -312,11 +387,13 @@ private final class GridPickHandler: XMLEventHandler {
     private(set) var count = 0
 
     init(_ pick: GridPick, links: GridLinks) {
-        var picked: [XMLNameID: (Int, [XMLNameID], Bool, String?)] = [:]
+        var picked: [XMLNameID: Wanted] = [:]
         for (number, element) in pick.elements.enumerated() {
             guard let id = pick.vocabulary.id(of: element.name) else { continue }
             let attributes = element.attributes.compactMap { pick.vocabulary.id(of: XMLName(nil, $0)) }
-            picked[id] = (number, attributes, element.isText, element.usual)
+            picked[id] = Wanted(
+                number: number, attributes: attributes, isText: element.isText, usual: element.usual,
+                area: element.area.flatMap { pick.vocabulary.id(of: XMLName(nil, $0)) })
         }
         self.picked = picked
         skipped = Set(pick.skipped.compactMap(pick.vocabulary.id(of:)))
@@ -338,6 +415,10 @@ private final class GridPickHandler: XMLEventHandler {
         for attribute in wanted.attributes {
             bytes.append(2)
             guard let value = element.attribute(attribute) else { continue }
+            if attribute == wanted.area, let area = GridArea(value) {
+                bytes.append(contentsOf: "\(area.lastRow - area.firstRow + 1)".utf8)
+                continue
+            }
             bytes.append(contentsOf: links.named(value).utf8)
         }
         return .proceed

@@ -75,6 +75,11 @@ struct GridObjectTests {
         try await readGrid(book).grid.objects
     }
 
+    /// Without the two that every book has.
+    private func found(_ book: GridBook) async throws -> [CompareObject: GridObject] {
+        try await objects(book).filter { ![.calculation, .dateSystem].contains($0.key) }
+    }
+
     @Test func aSaveIsNotAChange() async throws {
         let old = try await objects(book())
         var change = Change()
@@ -84,6 +89,7 @@ struct GridObjectTests {
         #expect(
             old.mapValues(\.count) == [
                 .charts: 1, .pictures: 1, .tables: 1, .connections: 1, .conditionalFormats: 1, .dataValidation: 1,
+                .calculation: 1, .dateSystem: 1,
             ])
         #expect(old.values.allSatisfy { $0.digest.count == 32 })
     }
@@ -104,12 +110,15 @@ struct GridObjectTests {
         }
     }
 
-    @Test func newRowsInATableAndUnderARuleAreNoChangeOfThem() async throws {
+    @Test func aTableIsAlsoItsNumberOfRowsAndARuleIsNot() async throws {
         let old = try await objects(book())
         var change = Change()
-        change.tableArea = "A1:B9"
         change.ruleArea = "A1:B9"
+        change.tableArea = "A3:B7"
         #expect(try await objects(book(change)) == old)
+        change.tableArea = "A1:B9"
+        let new = try await objects(book(change))
+        #expect(CompareObject.allCases.filter { old[$0] != new[$0] } == [.tables])
     }
 
     @Test func macrosByTheirText() async throws {
@@ -123,14 +132,14 @@ struct GridObjectTests {
         book.parts.append(("xl/vbaProject.bin", "no project"))
         book.links.append(
             .init(type: GridBook.microsoft + "2006/relationships/vbaProject", target: "xl/vbaProject.bin"))
-        #expect(try await objects(book) == [.macros: GridObject(count: 1, digest: [])])
+        #expect(try await found(book) == [.macros: GridObject(count: 1, digest: [])])
     }
 
     @Test func pivotTablesAndPicturesInCells() async throws {
         let corpus = Fixtures.root.deletingLastPathComponent().appending(path: "Corpus/public")
-        #expect(
-            try await readGrid(corpus.appending(path: "calamine/pivots.xlsx")).grid.objects.mapValues(\.count)
-                == [.pivotTables: 5, .connections: 1])
+        let objects = try await readGrid(corpus.appending(path: "calamine/pivots.xlsx")).grid.objects
+        #expect(objects[.pivotTables]?.count == 5)
+        #expect(objects[.connections]?.count == 1)
         #expect(
             try await readGrid(corpus.appending(path: "calamine/picture_richdata.xlsx")).grid.objects[.pictures]?.count
                 == 1)

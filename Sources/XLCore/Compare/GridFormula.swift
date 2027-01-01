@@ -1,5 +1,11 @@
 import XLPackage
 
+#if os(WASI)
+    import FoundationEssentials
+#else
+    import Foundation
+#endif
+
 /// A formula taken apart once, so that a shared formula can be written out for each of its cells without reading it
 /// again (ECMA-376 Part 1, 18.3.1.40: the text belongs to the cell it stands in).
 struct GridFormula {
@@ -268,6 +274,11 @@ struct GridLinks {
                 index += 1
             }
         }
-        return String(validating: name, as: UTF8.self) ?? String(decoding: last, as: UTF8.self)
+        return composed(String(validating: name, as: UTF8.self) ?? String(decoding: last, as: UTF8.self))
+    }
+
+    /// Excel for Mac saves `й` of an address as two characters, as file names are kept there.
+    static func composed(_ text: String) -> String {
+        text.utf8.contains { $0 >= 0xCC } ? text.precomposedStringWithCanonicalMapping : text
     }
 }

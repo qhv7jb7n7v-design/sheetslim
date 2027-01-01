@@ -101,6 +101,10 @@ private final class GridRun {
             places[key] = grid.names.count
             grid.names.append(GridName(name: name.name, sheet: owner, body: body))
         }
+        // always there: a book is counted either way
+        objects.add(.calculation, item: Array(workbook.calculation.utf8))
+        objects.add(.dateSystem, item: [workbook.uses1904 ? 1 : 0])
+        if workbook.locksStructure { objects.add(.protection, item: Array("structure".utf8)) }
         try objects.read(parts, links: basis.links)
         grid.objects = objects.found
         if Task.isCancelled { throw .cancelled }
@@ -178,6 +182,7 @@ private final class GridRun {
         for object in [CompareObject.conditionalFormats, .dataValidation] {
             for item in handler.rules.items(object) { objects.add(object, item: item) }
         }
+        objects.add(handler.facts, sheet: part, id: grid.sheetID, parts)
         if let id = handler.background { try objects.addBackground(id, of: part, parts) }
         try readNotes(of: part, into: &grid)
         return grid
@@ -235,14 +240,17 @@ private final class GridWorkbookHandler: XMLEventHandler {
 
     private static func main(_ local: String) -> XMLName { XMLName(.spreadsheetML, local) }
     private static let relationship = XMLName(.officeRelationships, "id")
-    private static let attributes = ["name", "localSheetId", "hidden", "date1904"].map { XMLName(nil, $0) }
+    private static let attributes = ["name", "localSheetId", "hidden", "date1904", "lockStructure"].map { XMLName(nil, $0) }
     static let vocabulary = XMLVocabulary(
-        ["workbook", "definedName", "externalReference", "workbookPr"].map(main) + attributes + [relationship])
+        ["workbook", "definedName", "externalReference", "workbookPr", "calcPr", "workbookProtection"].map(main) + attributes + [relationship])
 
     private let root = vocabulary.id(of: main("workbook"))
     private let definedName = vocabulary.id(of: main("definedName"))
     private let link = vocabulary.id(of: main("externalReference"))
     private let properties = vocabulary.id(of: main("workbookPr"))
+    private let recalculation = vocabulary.id(of: main("calcPr"))
+    private let protection = vocabulary.id(of: main("workbookProtection"))
+    private let lockID = vocabulary.id(of: attributes[4])
     private let nameID = vocabulary.id(of: attributes[0])
     private let sheetID = vocabulary.id(of: attributes[1])
     private let hiddenID = vocabulary.id(of: attributes[2])
@@ -250,8 +258,26 @@ private final class GridWorkbookHandler: XMLEventHandler {
     private let relationshipID = vocabulary.id(of: relationship)
     private(set) var isRead = false
     private(set) var uses1904 = false
+    private(set) var locksStructure = false
+    /// What of it changes the results.
+    private(set) var calculation = ""
     private(set) var names: [Name] = []
     private(set) var links: [String] = []
+
+    private static func calculation(_ element: borrowing XMLStartElement) -> String {
+        var said: [String: String] = [:]
+        element.forEachNamedAttribute { name, namespace, value in if namespace == nil { said[name] = value } }
+        func flag(_ name: String, _ usual: Bool) -> Bool { said[name].map { $0 == "1" || $0 == "true" } ?? usual }
+        var words: [String] = []
+        if let mode = said["calcMode"], mode != "auto" { words.append(mode) }
+        if flag("iterate", false) {
+            // as numbers: `0.001` and `1E-3`
+            words.append("iterate \(said["iterateCount"] ?? "100")")
+            words.append("\(said["iterateDelta"].flatMap(Double.init) ?? 0.001)")
+        }
+        if !flag("fullPrecision", true) { words.append("as shown") }
+        return words.joined(separator: " ")
+    }
 
     func start(_ element: borrowing XMLStartElement) -> XMLDirective {
         if element.depth == 0 {
@@ -265,6 +291,8 @@ private final class GridWorkbookHandler: XMLEventHandler {
         guard let name = element.name else { return .proceed }
         switch name {
         case properties: uses1904 = ["1", "true"].contains(value(date1904ID) ?? "")
+        case protection: locksStructure = ["1", "true"].contains(value(lockID) ?? "")
+        case recalculation: calculation = Self.calculation(element)
         case link: links.append(value(relationshipID) ?? "")
         case definedName:
             names.append(
