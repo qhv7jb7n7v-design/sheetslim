@@ -69,7 +69,8 @@
 
 Отчёт анализа и отчёт об оптимизации можно сохранить в Markdown (на языке интерфейса) или JSON. То же самое делает
 командная строка `xlopt`; ещё она чинит книги (`xlopt repair`), адаптирует
-книги из Google Таблиц (`xlopt adapt`) и сравнивает две книги (`xlopt validate`).
+книги из Google Таблиц (`xlopt adapt`), сравнивает две версии книги (`xlopt compare`) и сверяет
+копию с исходным файлом (`xlopt validate`).
 
 | Формат | Что доступно в 1.4 |
 | --- | --- |
@@ -203,7 +204,7 @@ xlopt analyze Книга.xlsx --format json --out Книга.report.json
 
 Все опции и коды возврата — `xlopt analyze --help`. Код 0 — отчёт готов, 2 — файл отклонён (отчёт всё равно выводится),
 3 — один из модулей анализа завершился с ошибкой, 64 — неверные аргументы, 73 — отчёт не записан. `anonymize` описана выше,
-`optimize`, `repair`, `adapt` и `validate` — ниже.
+`optimize`, `repair`, `adapt`, `compare` и `validate` — ниже.
 
 Общее для всех команд:
 
@@ -365,6 +366,24 @@ Excel, `formula-to-value` — последнее значение вместо �
 - Остальное — как у `repair`: копия сразу уменьшается, `--no-optimize` это отключает, формулы и тексты есть только в
   `--list`. Коды — `xlopt adapt --help`.
 
+#### `xlopt compare`
+
+Показывает, что люди изменили между двумя версиями книги, и по желанию записывает копию новой версии, где изменения
+отмечены цветом и перечислены на отдельном листе. Обе книги только читаются:
+
+```bash
+xlopt compare Смета-1.xlsx Смета-2.xlsx --lang ru                                    # отчёт — в стандартный вывод
+xlopt compare Смета-1.xlsx Смета-2.xlsx --out отметки.xlsx --report изменения.md     # копия с отметками и отчёт
+xlopt compare Смета-1.xlsx Смета-2.xlsx --format json --key "Смета!B"                # строки — по столбцу B
+```
+
+Вставленная строка не делает изменёнными строки под ней, а пересчитанные ячейки показаны отдельно от правок.
+`--formats` сравнивает и оформление ячеек. О диаграммах, картинках, сводных таблицах, макросах и связях сказано только,
+что они изменились. Книги `.xlsb` не сравниваются. Коды возврата: 0 — правок нет; 6 — есть; 2 — файл нельзя сравнить или
+правок не нашлось, но какой-то лист не прочитан; 64 — неверные аргументы; 70 — внутренняя ошибка; 73 — копия или отчёт не
+записаны; 74 — копия записана, отчёт — нет; 130 — прервано. **В отчёте и на листе «Изменения» есть данные из книг:**
+значения, формулы и тексты.
+
 #### `xlopt validate`
 
 Сравнивает исходный файл и копию: значения, формулы, видимое оформление, ширину столбцов, высоту строк, условное
@@ -396,6 +415,7 @@ Excel перенумеровывает стили и общие строки. К
 - **Отчёт об оптимизации содержит SHA-256 книги и имена листов.** Имени файла, пути и значений ячеек в нём нет.
 - **Список удалённых имён и связей содержит сами имена и их содержимое,** удалённые имена называет и отчёт
   `xlopt validate`. Адреса связей и URL в списке заменены хешами, остальной текст виден.
+- **Отчёт `xlopt compare` и лист «Изменения» содержат значения, формулы и тексты обеих книг** и имена файлов.
 - **Список изменений после починки содержит имена листов, формулы и тексты ячеек** до и после исправления.
 - Прежде чем отправлять любой отчёт другим, просмотрите его: имена файлов и листов сами могут раскрыть лишнее.
 
@@ -657,7 +677,8 @@ Before anything is written, the app shows:
 
 The analysis report and the optimization report can be saved as Markdown (in the interface language) or JSON. The `xlopt`
 command line does the same; it also repairs workbooks (`xlopt repair`), adapts workbooks from Google
-Sheets (`xlopt adapt`) and compares two workbooks (`xlopt validate`).
+Sheets (`xlopt adapt`), compares two versions of a workbook (`xlopt compare`) and checks
+a copy against the original (`xlopt validate`).
 
 | Format | In 1.4 |
 | --- | --- |
@@ -790,7 +811,7 @@ xlopt analyze Book.xlsx --format json --out Book.report.json
 
 All options and exit codes: `xlopt analyze --help`. Exit code 0 — the report is made, 2 — the file is rejected (the
 report is still printed), 3 — one of the analysis modules ended with an error, 64 — wrong arguments, 73 — the report was
-not written. `anonymize` is described above, `optimize`, `repair`, `adapt` and `validate` below.
+not written. `anonymize` is described above, `optimize`, `repair`, `adapt`, `compare` and `validate` below.
 
 The same for all commands:
 
@@ -953,6 +974,24 @@ it. Name those that the first command lists; otherwise there is no copy (code 5)
 - The rest is as in `repair`: the copy is made smaller at once unless you add `--no-optimize`, and only `--list` holds
   formulas and texts. Codes: `xlopt adapt --help`.
 
+##### `xlopt compare`
+
+Shows what people changed between two versions of a workbook and, if you want, writes a copy of the new version with the
+changes marked in color and listed on a sheet of their own. Both workbooks are only read:
+
+```bash
+xlopt compare Budget-1.xlsx Budget-2.xlsx --lang en                                # the report goes to standard output
+xlopt compare Budget-1.xlsx Budget-2.xlsx --out marked.xlsx --report changes.md    # a copy with marks and a report
+xlopt compare Budget-1.xlsx Budget-2.xlsx --format json --key "Budget!B"           # rows are matched by column B
+```
+
+An inserted row does not make the rows below it changed, and recalculated cells are shown apart from edits. `--formats`
+compares cell formatting too. Of charts, images, PivotTables, macros and links it says only that they changed. `.xlsb`
+workbooks are not compared. Exit codes: 0 — no edits; 6 — there are some; 2 — a file cannot be compared, or no edits were
+found but some sheet could not be read; 64 — wrong arguments; 70 — internal error; 73 — the copy or the report was not
+written; 74 — the copy is written, the report is not; 130 — interrupted. **The report and the sheet “Changes” hold data
+from the workbooks:** values, formulas and texts.
+
 ##### `xlopt validate`
 
 Compares the original file with a copy: values, formulas, visible formatting, column widths, row heights, conditional
@@ -986,6 +1025,8 @@ repair` or `xlopt adapt` says what was changed, and the full list is in the `--l
   and no cell values.
 - **The list of removed names and links contains the names and what they refer to,** and an `xlopt validate` report names
   them too. Link addresses and URLs in the list are replaced with hashes; other text stays readable.
+- **An `xlopt compare` report and the sheet “Changes” contain values, formulas and texts of both workbooks** and the
+  names of the files.
 - **The list of changes after a repair contains sheet names, formulas and cell texts** before and after the fix.
 - Look any report over before you share it: the names of files and sheets may themselves reveal too much.
 
