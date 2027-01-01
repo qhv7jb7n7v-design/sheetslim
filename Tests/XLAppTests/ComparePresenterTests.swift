@@ -44,15 +44,30 @@ import XLReport
     }
 
     @Test func aLongListOpensOnlyItsBeginning() {
-        let sections = (1...4).map { number in
+        var sections = (1...4).map { number in
             CompareSection(
                 id: number, title: "Sheet \(number)", summary: "", hasEdits: true,
-                lines: (0..<150).map { CompareSamples.line($0, .cells, "A\($0)") }, cut: number == 2 ? "more" : nil)
+                lines: (0..<150).map { CompareSamples.line($0, .cells, "A\($0)") })
         }
+        sections[1].missing.edits = 3
         let all = listing(CompareFilter(), sections)
         #expect(all.sections.map(\.startsOpen) == [true, false, false, false])
         #expect(all.rows(folds: [:], opensRecalculated: false).count == 154)
         #expect(all.rows(folds: [1: false, 2: true], opensRecalculated: false).count == 155)
+    }
+
+    /// Each part of the page tells what it leaves out itself.
+    @Test func whatIsLeftOutIsToldWhereItBelongs() {
+        var sections = CompareSamples.sections
+        sections[0].missing = .init()
+        sections[0].missing.edits = 2
+        sections[0].missing.recalculated = 338
+        let all = listing(CompareFilter(), sections)
+        #expect(all.sections[0].missing == 2 && all.recalculated[0].missing == 338)
+        let rows = all.rows(folds: [:], opensRecalculated: true)
+        #expect(rows.contains(.cut(0)) && rows.contains(.recalculatedCut(0)))
+        #expect(ComparePresenter(language: .ru).cut(recalculated: 338).contains("338 пересчитанных"))
+        #expect(listing(CompareFilter(group: .cells), sections).sections[0].missing == 0)
     }
 
     @Test func tensOfThousandsOfLinesAreCountedAndLaidOutInTime() {
@@ -112,6 +127,27 @@ import XLReport
         let compared = CompareSamples.compared(diff: BookDiff(sheets: [plain, plain, chart, plain]))
         #expect(compared.unchanged == ["Totals"] && compared.notLookedInto == ["Notes: No changes"])
         #expect(CompareSamples.compared().unchanged == ["Notes", "Totals"])
+    }
+
+    @Test func theSavedWorkbookTellsWhatItLacks() async {
+        let saved = CompareSaved(
+            url: CompareSamples.file("x.xlsx"), markedCells: 1, sheetName: "Changes",
+            losses: [.permissions, .quarantine],
+            droppedLines: 5)
+        let model = CompareStandIn(.success(CompareSamples.compared(write: { _, _ in .success(saved) }))).model()
+        model.start()
+        model.put(CompareSamples.pair, into: nil)
+        await model.looking?.value
+        model.compare()
+        await model.task?.value
+        model.write(to: saved.url)
+        await model.task?.value
+        guard case .saved(let screen) = ComparePresenter(language: .en).screen(model) else {
+            Issue.record("not saved")
+            return
+        }
+        #expect(screen.lines.count == 6 && screen.lines[3].text.hasPrefix("5 more lines"))
+        #expect(screen.lines.suffix(2).allSatisfy { $0.kind == .warning })
     }
 
     private func frame(_ model: CompareModel) -> CompareFrame? { words.frame(model, hasExcel: true) }

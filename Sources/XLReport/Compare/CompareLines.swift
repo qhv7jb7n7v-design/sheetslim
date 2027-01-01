@@ -59,10 +59,12 @@ public struct CompareSection: Sendable, Hashable, Identifiable {
     /// More differences than the lines, in words; nil: all are here.
     public var cut: String?
     /// The numbers in `cut`, for a list that leaves out more.
-    var missing = Missing()
+    public var missing = Missing()
 
-    struct Missing: Sendable, Hashable {
-        var edits = 0, recalculated = 0
+    public struct Missing: Sendable, Hashable {
+        public var edits = 0, recalculated = 0
+
+        public init(edits: Int = 0, recalculated: Int = 0) { (self.edits, self.recalculated) = (edits, recalculated) }
     }
 
     public init(id: Int, title: String, summary: String, hasEdits: Bool, lines: [CompareLine], cut: String? = nil) {
@@ -76,7 +78,7 @@ public struct CompareSection: Sendable, Hashable, Identifiable {
 }
 
 public struct CompareWords: Sendable, Hashable {
-    /// "Найдено 24 изменения", "Отличий нет"
+    /// "Найдено 24 изменения", "В значениях и формулах отличий нет"
     public var title: String
     /// "18 ячеек, 4 строки, 1 лист"; nil: nothing is different.
     public var summary: String?
@@ -84,15 +86,19 @@ public struct CompareWords: Sendable, Hashable {
     public var recalculated: String?
     /// `CompareCaution` in words.
     public var cautions: [String]
+    /// "Не сравнивали: …": what may differ without a word about it. Always there.
+    public var notCompared: String
     public var sections: [CompareSection]
 
     public init(
-        title: String, summary: String?, recalculated: String?, cautions: [String], sections: [CompareSection]
+        title: String, summary: String?, recalculated: String?, cautions: [String], notCompared: String = "",
+        sections: [CompareSection]
     ) {
         self.title = title
         self.summary = summary
         self.recalculated = recalculated
         self.cautions = cautions
+        self.notCompared = notCompared
         self.sections = sections
     }
 

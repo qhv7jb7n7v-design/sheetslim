@@ -19,7 +19,8 @@ final class CompareListing: Sendable, Equatable {
         let title: String
         let summary: String
         let lines: [CompareLine]
-        let cut: String?
+        /// Differences of this part of the page that the comparison did not list.
+        let missing: Int
         /// Open until the person closes it.
         let startsOpen: Bool
     }
@@ -62,12 +63,12 @@ final class CompareListing: Sendable, Equatable {
                     edits.append(line)
                 }
             }
-            if !consequences.isEmpty {
+            let missing = filter.isOn ? .init() : section.missing
+            if !consequences.isEmpty || missing.recalculated > 0 {
                 recalculated.append(
                     Section(
                         id: section.id, title: section.title, summary: "", lines: consequences,
-                        // said under the edits if there are any
-                        cut: section.hasEdits || filter.isOn ? nil : section.cut, startsOpen: true))
+                        missing: missing.recalculated, startsOpen: true))
             }
             // a sheet that only came or went may have no line of its own
             guard section.hasEdits, !edits.isEmpty || !filter.isOn || (isFound && filter.group == nil) else { continue }
@@ -76,7 +77,7 @@ final class CompareListing: Sendable, Equatable {
             sections.append(
                 Section(
                     id: section.id, title: section.title, summary: section.summary, lines: edits,
-                    cut: filter.isOn ? nil : section.cut, startsOpen: startsOpen))
+                    missing: missing.edits, startsOpen: startsOpen))
         }
         self.sections = sections
         self.recalculated = recalculated
@@ -108,11 +109,11 @@ final class CompareListing: Sendable, Equatable {
         var rows: [Row] = []
         for (place, section) in sections.enumerated() {
             rows.append(.section(place))
-            guard !section.lines.isEmpty || section.cut != nil, folds[section.id] ?? section.startsOpen else {
+            guard !section.lines.isEmpty || section.missing > 0, folds[section.id] ?? section.startsOpen else {
                 continue
             }
             rows.append(contentsOf: section.lines.indices.map { .line(place, $0) })
-            if section.cut != nil { rows.append(.cut(place)) }
+            if section.missing > 0 { rows.append(.cut(place)) }
         }
         guard !recalculated.isEmpty else { return rows }
         rows.append(.recalculated)
@@ -121,7 +122,7 @@ final class CompareListing: Sendable, Equatable {
         for (place, section) in recalculated.enumerated() {
             rows.append(.recalculatedSheet(place))
             rows.append(contentsOf: section.lines.indices.map { .recalculatedLine(place, $0) })
-            if section.cut != nil { rows.append(.recalculatedCut(place)) }
+            if section.missing > 0 { rows.append(.recalculatedCut(place)) }
         }
         return rows
     }

@@ -378,10 +378,12 @@ xlopt compare Смета-1.xlsx Смета-2.xlsx --format json --key "Смет�
 ```
 
 Вставленная строка не делает изменёнными строки под ней, а пересчитанные ячейки показаны отдельно от правок.
-`--formats` сравнивает и оформление ячеек. О диаграммах, картинках, сводных таблицах, макросах и связях сказано только,
-что они изменились. Книги `.xlsb` не сравниваются. Коды возврата: 0 — правок нет; 6 — есть; 2 — файл нельзя сравнить или
-правок не нашлось, но какой-то лист не прочитан; 64 — неверные аргументы; 70 — внутренняя ошибка; 73 — копия или отчёт не
-записаны; 74 — копия записана, отчёт — нет; 130 — прервано. **В отчёте и на листе «Изменения» есть данные из книг:**
+`--formats` сравнивает и оформление ячеек. О диаграммах, картинках, сводных таблицах, макросах, гиперссылках, защите,
+колонтитулах и тому подобном сказано только, что они изменились. Чего команда не сравнивает (например, ширину столбцов и
+вид диаграмм), сказано в каждом отчёте. Книги `.xlsb` не сравниваются. Подпись в копии подписанной книги недействительна.
+Коды возврата: 0 — правок нет; 6 — есть; 2 — файл нельзя сравнить или правок не нашлось, но какой-то лист не прочитан;
+64 — неверные аргументы; 70 — внутренняя ошибка; 73 — копия или отчёт не записаны, в том числе если книгу нельзя безопасно
+изменить; 74 — копия записана, отчёт — нет; 130 — прервано. **В отчёте и на листе «Изменения» есть данные из книг:**
 значения, формулы и тексты.
 
 #### `xlopt validate`
@@ -986,10 +988,12 @@ xlopt compare Budget-1.xlsx Budget-2.xlsx --format json --key "Budget!B"        
 ```
 
 An inserted row does not make the rows below it changed, and recalculated cells are shown apart from edits. `--formats`
-compares cell formatting too. Of charts, images, PivotTables, macros and links it says only that they changed. `.xlsb`
-workbooks are not compared. Exit codes: 0 — no edits; 6 — there are some; 2 — a file cannot be compared, or no edits were
-found but some sheet could not be read; 64 — wrong arguments; 70 — internal error; 73 — the copy or the report was not
-written; 74 — the copy is written, the report is not; 130 — interrupted. **The report and the sheet “Changes” hold data
+compares cell formatting too. Of charts, images, PivotTables, macros, hyperlinks, protection, headers and footers and the
+like it says only that they changed. Every report says what is not compared, such as column widths and the look of charts.
+`.xlsb` workbooks are not compared. The signature of a signed workbook is not valid in the copy. Exit codes: 0 — no edits;
+6 — there are some; 2 — a file cannot be compared, or no edits were found but some sheet could not be read; 64 — wrong
+arguments; 70 — internal error; 73 — the copy or the report was not written, also if the workbook cannot be changed
+safely; 74 — the copy is written, the report is not; 130 — interrupted. **The report and the sheet “Changes” hold data
 from the workbooks:** values, formulas and texts.
 
 ##### `xlopt validate`

@@ -157,6 +157,7 @@ struct ComparePresenter {
                 : string(
                     .compareUnchanged, .literal(result.unchanged.map(TextSafety.line).joined(separator: ", "))),
             notLookedInto: isFiltered ? [] : result.notLookedInto.map(TextSafety.line),
+            notCompared: isFiltered ? nil : result.notCompared,
             nothing: isFiltered && listing.sections.isEmpty && listing.recalculated.isEmpty
                 ? string(model.isFiltering ? .compareSearchSearching : .compareSearchNothing) : nil)
     }
@@ -225,6 +226,12 @@ struct ComparePresenter {
         filter.isOn ? string(.compareSectionFound, .integer(Int64(section.lines.count))) : section.summary
     }
 
+    /// The words of the report for what the list leaves out.
+    func cut(edits count: Int) -> String { localizer.string("compare.cut", [.integer(Int64(count))]) }
+    func cut(recalculated count: Int) -> String {
+        localizer.string("compare.cut.recalculated", [.integer(Int64(count))])
+    }
+
     /// "B12. Cable · Price. The value is changed. Was 120, now 135": an arrow would be read as an arrow.
     func spoken(_ line: CompareLine) -> String {
         let change: String? =
@@ -244,6 +251,15 @@ struct ComparePresenter {
         if saved.markedCells > 0 {
             lines.append(SimpleLine(text: string(.compareSavedMarks, .integer(Int64(saved.markedCells)))))
             lines.append(SimpleLine(text: string(.compareSavedRemove)))
+        }
+        if saved.droppedLines > 0 {
+            lines.append(SimpleLine(text: string(.compareSavedDropped, .integer(Int64(saved.droppedLines)))))
+        }
+        lines += saved.losses.map { loss in
+            SimpleLine(
+                kind: .warning,
+                text: string(
+                    loss == .permissions ? .compareSavedPermissions : .compareSavedQuarantine))
         }
         return CompareSavedScreen(
             title: string(.compareSavedTitle), fileName: TextSafety.line(saved.url.lastPathComponent), lines: lines)
@@ -366,6 +382,7 @@ struct ComparePresenter {
         case .bothTaken: string(.compareNoticeBothTaken)
         case .otherBooks: string(.compareNoticeAnother)
         case .waitForWrite: string(.compareNoticeWait)
+        case .fileWaits(let name): string(.compareNoticeFileWaits, literal(name))
         case .reportSaved(let name): string(.compareReportSaved, literal(name))
         case .failure(let words): words
         }
