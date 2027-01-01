@@ -1316,13 +1316,16 @@ private final class SheetFormHandler: XMLTagHandler {
     /// The places from `nextColumn` to `last` have no cell: the row's look, or the columns' own.
     private func showGap(to last: Int) {
         guard let rowLook, nextColumn <= last else { return }
-        while true {
-            while segments[segment].last < nextColumn { segment += 1 }
-            let end = min(last, segments[segment].last)
-            if segments[segment].look != rowLook { extendRun(nextColumn, end, rowLook) }
+        // Not the properties in the inner loop: the optimizer of Swift 6.3 for Windows fails on them.
+        let segments = segments
+        var index = segment
+        while nextColumn <= last {
+            while segments[index].last < nextColumn { index += 1 }
+            let end = min(last, segments[index].last)
+            if segments[index].look != rowLook { extendRun(nextColumn, end, rowLook) }
             nextColumn = end + 1
-            if nextColumn > last { return }
         }
+        segment = index
     }
 
     private func extendRun(_ first: Int, _ last: Int, _ look: L2Styles.Look) {
