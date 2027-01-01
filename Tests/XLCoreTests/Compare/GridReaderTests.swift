@@ -406,4 +406,13 @@ struct GridReaderTests {
         #expect(read > 700)
         #expect(refused < 130)
     }
+
+    @Test func aLongSharedFormulaHasAnEnd() {
+        let texts = GridTexts(ComparePool(), maxWritten: 10)
+        _ = texts.writtenNumber([1, 2, 3, 4, 5])
+        _ = texts.writtenNumber([1, 2, 3, 4, 5])
+        #expect(!texts.isFull)
+        _ = texts.writtenNumber([1])
+        #expect(texts.isFull)
+    }
 }

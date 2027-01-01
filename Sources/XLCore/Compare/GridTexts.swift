@@ -10,14 +10,25 @@ enum GridStop: Error, Equatable {
 /// The way of one book into the pool, with an end to how much it may bring: a small file can unpack to very much text.
 final class GridTexts {
     static let maxBytes = 1 << 30
+    /// Of the formulas written anew for the cells of shared ones, known texts or not: one long formula over many
+    /// cells is small in a file and hours of work.
+    static let maxWritten = 2 << 30
 
     let pool: ComparePool
     private(set) var isFull = false
     private var left: Int
+    private var leftToWrite: Int
 
-    init(_ pool: ComparePool, maxBytes: Int = GridTexts.maxBytes) {
+    init(_ pool: ComparePool, maxBytes: Int = GridTexts.maxBytes, maxWritten: Int = GridTexts.maxWritten) {
         self.pool = pool
         left = maxBytes
+        leftToWrite = maxWritten
+    }
+
+    func writtenNumber(_ bytes: [UInt8]) -> Int32 {
+        leftToWrite -= bytes.count
+        if leftToWrite < 0 { isFull = true }
+        return number(bytes)
     }
 
     func number(_ text: String) -> Int32 {

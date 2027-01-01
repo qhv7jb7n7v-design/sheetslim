@@ -450,7 +450,7 @@ final class GridSheetHandler: XMLEventHandler {
         guard known.formula.isMovable else { return known.number }
         outBytes.removeAll(keepingCapacity: true)
         known.formula.write(rows: row - known.row, columns: column - known.column, to: &outBytes)
-        return texts.number(outBytes)
+        return texts.writtenNumber(outBytes)
     }
 
     private func look(_ style: Int) -> Int32 {
@@ -477,6 +477,7 @@ final class GridSheetHandler: XMLEventHandler {
         for (place, index) in waiting {
             // no cell of the sheet holds the text: the value is all that is known
             guard let known = shared[index] else { continue }
+            if texts.isFull { throw .tooLarge }
             cells[place].formula = written(known, row: cells[place].row, column: cells[place].column)
         }
         waiting = []
