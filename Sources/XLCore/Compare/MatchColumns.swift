@@ -48,7 +48,8 @@ struct ColumnMatcher {
         if !lines.pairOld.contains(where: { $0 != 0 }) { return Self.byPlace(lines) }
         if lines.isCrossed { lines.uncross(a.map(\.ordered), b.map(\.ordered)) }
         var tellsRows = lines.pairNew.map { $0 != 0 }
-        pairFilled(&lines, a, b, &tellsRows)
+        lines.widen()
+        tellsRows += repeatElement(false, count: lines.pairNew.count - tellsRows.count)
         return ColumnMatch(lines: lines, tellsRows: tellsRows)
     }
 
@@ -202,27 +203,51 @@ struct ColumnMatcher {
     }
 
     /// Cells typed into an empty column, or cleared in it, while its neighbours stand where they stood: nobody
-    /// inserted or removed a column.
-    private func pairFilled(_ lines: inout LinePairs, _ a: [Profile], _ b: [Profile], _ tellsRows: inout [Bool]) {
-        var wide = lines
-        wide.widen()
-        let width = wide.lastOld
-        // beyond the last pair the lines stay as far from it as they were
-        let places = ExpectedLines(pairOld: wide.pairOld, lastNew: width)
-        let lastPair = wide.pairOld.lastIndex { $0 != 0 } ?? 0
-        let firstPair = wide.pairOld.firstIndex { $0 != 0 } ?? 0
-        for left in stride(from: 1, through: width, by: 1) where wide.pairOld[left] == 0 {
-            let right = Int(places.after[left])
-            guard right > 0, right <= width, wide.pairNew[right] == 0,
-                (wide.keysOld[left] == 0) != (wide.keysNew[right] == 0)
-            else { continue }
-            let isInside = left > firstPair && left < lastPair
-            if isInside, Int(places.before[left]) != right { continue }
-            let count = wide.keysOld[left] == 0 ? b[right].count : a[left].count
-            if !isInside, count > 2 || left < firstPair && Int(places.before[left]) != left { continue }
-            wide.pair(left, right)
+    /// inserted or removed a column. `partner` of a row: what stands in a row that came or went is told by the row, and
+    /// says nothing about the column.
+    func pairFilled(
+        _ match: inout ColumnMatch, partner: (old: (Int) -> Int, new: (Int) -> Int)
+    ) throws(BookCompareError) {
+        let width = match.lines.lastOld
+        let hasFree = (1...max(1, width)).contains { column in
+            column <= width
+                && (match.lines.keysOld[column] != 0 && match.lines.pairOld[column] == 0
+                    || match.lines.keysNew[column] != 0 && match.lines.pairNew[column] == 0)
         }
-        tellsRows += repeatElement(false, count: width + 1 - tellsRows.count)
-        lines = wide
+        guard hasFree else {
+            let empty = [Int32](repeating: 0, count: width + 1)
+            return match.lines.pairGaps(empty, empty)
+        }
+        func counts(
+            _ grid: GridIndex, _ newRow: (Int) -> Int
+        ) throws(BookCompareError) -> (all: [Int32], own: [Int32], rows: [UInt64]) {
+            var all = [Int32](repeating: 0, count: width + 1)
+            var own = all
+            var rows = [UInt64](repeating: 0, count: width + 1)
+            for (index, cell) in grid.cells.enumerated() where !grid.isBlank(cell) {
+                try MatchCancel.check(every: index)
+                all[Int(cell.column)] += 1
+                let row = newRow(Int(cell.row))
+                guard row > 0 else { continue }
+                own[Int(cell.column)] += 1
+                rows[Int(cell.column)] &+= MatchHash.mix(UInt64(row))
+            }
+            return (all, zip(all, own).map { $0 == 0 ? 0 : $1 + 1 }, rows)
+        }
+        let a = try counts(old, partner.old)
+        let b = try counts(new) { partner.new($0) == 0 ? 0 : $0 }
+        match.lines.pairGaps(a.own, b.own) { left, right in
+            a.all[left] > 2 || b.all[right] > 2 ? nil : a.rows[left] == b.rows[right] ? 0 : 10
+        }
+        // beyond the last pair the lines stay as far from it as they were; a column of more cells came or went
+        let places = ExpectedLines(pairOld: match.lines.pairOld, lastNew: width)
+        let lastPair = match.lines.pairOld.lastIndex { $0 != 0 } ?? 0
+        for left in stride(from: lastPair + 1, through: width, by: 1) {
+            let right = Int(places.after[left])
+            guard right > 0, right <= width, match.lines.pairNew[right] == 0, (a.all[left] == 0) != (b.all[right] == 0),
+                max(a.all[left], b.all[right]) <= 2
+            else { continue }
+            match.lines.pair(left, right)
+        }
     }
 }

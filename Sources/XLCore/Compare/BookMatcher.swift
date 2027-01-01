@@ -33,10 +33,11 @@ enum BookMatcher {
             reader: reader, old: old, new: new, newOfOld: sheets.newOfOld, layouts: layouts)
         var diffs: [SheetDiff] = []
         var isCut = false
+        var isSure = true
         for (index, item) in plan.enumerated() {
             var diff = item.diff
             if let left = item.old, let right = item.new, let layout = layouts[left] {
-                try SheetComparer(
+                let isComplete = try SheetComparer(
                     old: GridIndex(old.sheets[left].cells, lineLooks: old.sheets[left].lineLooks),
                     new: GridIndex(new.sheets[right].cells, lineLooks: new.sheets[right].lineLooks), layout: layout,
                     sheet: left, formulas: formulas, pool: pool, options: options
@@ -49,6 +50,7 @@ enum BookMatcher {
                     old.sheets[left], new.sheets[right], layout: layout, limit: options.listLimit)
                 diff.merges = merges.list
                 diff.counts.merges = merges.count
+                isSure = isSure && isComplete
                 isCut = isCut || Self.isCut(diff)
                 reader.forgetIfLarge()
             }
@@ -62,7 +64,7 @@ enum BookMatcher {
             sheets: diffs, names: Array(names.prefix(options.listLimit)), nameCount: names.count,
             objects: MatchExtras.objects(old, new), comparesFormats: options.comparesFormats)
         if isCut || names.count > result.names.count { result.cautions.append(.listsCut) }
-        if (old.sheets + new.sheets).contains(where: \.isUnread) { result.cautions.append(.sheetUnread) }
+        if !isSure || (old.sheets + new.sheets).contains(where: \.isUnread) { result.cautions.append(.sheetUnread) }
         if old.usesDate1904 != new.usesDate1904 { result.cautions.append(.dateSystems) }
         if unsure >= 20 || (unsure >= 5 && unsure * 10 >= rowCount) { result.cautions.append(.similarRows) }
         return result

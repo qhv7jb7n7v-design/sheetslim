@@ -19,18 +19,29 @@ struct LayoutFinder {
     private static let bandWork = 20_000_000
 
     func find(keyColumn: Int?) throws(BookCompareError) -> (layout: SheetLayout, unsure: Int) {
-        let columnMatch = try ColumnMatcher(old: old, new: new, reader: reader).match()
-        let columns = LineMap(columnMatch.lines, limit: GridIndex.columnLimit)
+        let matcher = ColumnMatcher(old: old, new: new, reader: reader)
+        var columnMatch = try matcher.match()
         var key: (old: Int, new: Int)?
-        if let keyColumn, keyColumn > 0, keyColumn < columns.pairOld.count, columns.pairOld[keyColumn] != 0 {
-            key = (keyColumn, Int(columns.pairOld[keyColumn]))
+        if let keyColumn, keyColumn > 0, keyColumn < columnMatch.lines.pairOld.count,
+            columnMatch.lines.pairOld[keyColumn] != 0
+        {
+            key = (keyColumn, Int(columnMatch.lines.pairOld[keyColumn]))
         }
-        let partners = columns.pairOld
+        let partners = columnMatch.lines.pairOld
         let whole = try RowMatcher(
             old: old, new: new, columns: partners, tellsRows: columnMatch.tellsRows, reader: reader, pool: pool,
             key: key
         ).match()
-        let layout = SheetLayout(columns: columns, rows: LineMap(whole.lines, limit: GridIndex.rowLimit))
+        // for the empty columns every cell counts first: which of them came is known only when the rows are
+        let first = try rows(whole.lines, nil, nil, 0, isNamed: key != nil)
+        try matcher.pairFilled(
+            &columnMatch,
+            partner: (
+                { $0 < first.pairOld.count ? Int(first.pairOld[$0]) : 0 },
+                { $0 < first.pairNew.count ? Int(first.pairNew[$0]) : 0 }
+            ))
+        let columns = LineMap(columnMatch.lines, limit: GridIndex.columnLimit)
+        let layout = SheetLayout(columns: columns, rows: try rows(whole.lines, columns, nil, 0, isNamed: key != nil))
         guard key == nil, let bands = bands(columnMatch.lines) else { return (layout, whole.unsure) }
         let wholeCost = try cost(columnMatch, [whole.lines], nil)
         guard wholeCost >= Self.bandCost,
@@ -50,10 +61,63 @@ struct LayoutFinder {
         }
         guard try cost(columnMatch, found.map(\.lines), bands) * 2 < wholeCost else { return (layout, whole.unsure) }
         var apart = layout
-        apart.bands = found.map { SheetLayout.Band(rows: LineMap($0.lines, limit: GridIndex.rowLimit)) }
+        apart.bands = []
+        for (band, match) in found.enumerated() {
+            apart.bands.append(SheetLayout.Band(rows: try rows(match.lines, columns, bands, band)))
+        }
+        Self.tellBlanksOnce(&apart)
         apart.bandOfOld = bands.old
         apart.bandOfNew = bands.new
         return (apart, found.reduce(0) { $0 + $1.unsure })
+    }
+
+    /// An empty row that went through all the tables is one, though each of them only knows about where.
+    private static func tellBlanksOnce(_ layout: inout SheetLayout) {
+        func keep(_ blanks: WritableKeyPath<LineMap, Set<Int>>) {
+            let most = layout.bands.indices.max {
+                layout.bands[$0].rows[keyPath: blanks].count < layout.bands[$1].rows[keyPath: blanks].count
+            }
+            for band in layout.bands.indices where band != most { layout.bands[band].rows[keyPath: blanks] = [] }
+        }
+        keep(\.blankOld)
+        keep(\.blankNew)
+    }
+
+    /// The rows with what was typed into empty ones and cleared in others.
+    private func rows(
+        _ source: LinePairs, _ columns: LineMap?, _ bands: Bands?, _ band: Int, isNamed: Bool = false
+    ) throws(BookCompareError) -> LineMap {
+        var lines = source
+        func counts(
+            _ grid: GridIndex, _ size: Int, _ bandOf: [Int32]?, _ partner: ((Int) -> Int)?
+        ) throws(BookCompareError) -> [Int32] {
+            var counts = [Int32](repeating: 0, count: size)
+            let counted = (0...grid.lastColumn).map { column in
+                column > 0 && partner?(column) != 0 && (bandOf.map { Int($0[column]) == band } ?? true)
+            }
+            for (index, cell) in grid.cells.enumerated() where counted[Int(cell.column)] && !grid.isBlank(cell) {
+                try MatchCancel.check(every: index)
+                counts[Int(cell.row)] += 1
+            }
+            return counts
+        }
+        let filledOld = try counts(old, lines.keysOld.count, bands?.old, columns?.new)
+        let filledNew = try counts(new, lines.keysNew.count, bands?.new, columns?.old)
+        // a row whose only cells stand in a column that was empty has no key, and is no empty row
+        for row in filledOld.indices where filledOld[row] > 0 && lines.keysOld[row] == 0 { lines.keysOld[row] = 1 }
+        for row in filledNew.indices where filledNew[row] > 0 && lines.keysNew[row] == 0 { lines.keysNew[row] = 1 }
+        lines.pairGaps(filledOld, filledNew, isNamed: isNamed) { left, right in
+            if filledOld[left] == 1, filledNew[right] == 1 { return 0 }
+            let hasCommon = old.range(ofRow: left).contains { index in
+                let cell = old.cells[index]
+                let column = columns.map { $0.new(Int(cell.column)) } ?? Int(cell.column)
+                guard !old.isBlank(cell), cell.formula < 0, let other = new.cell(row: right, column: column)
+                else { return false }
+                return other.formula < 0 && other.value == cell.value
+            }
+            return hasCommon ? 10 : nil
+        }
+        return LineMap(lines, limit: GridIndex.rowLimit)
     }
 
     private struct Bands {

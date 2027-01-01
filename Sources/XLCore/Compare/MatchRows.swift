@@ -20,11 +20,33 @@ struct RowMatcher {
         @inline(__always)
         func column(_ cell: GridCell) -> Int32 { columns[Int(cell.column)] }
 
-        func relative(_ cell: GridCell) -> UInt64 {
-            MatchHash.placed(
+        private final class LongShapes {
+            /// `far`: the shape from every row out of `near`.
+            var known: [Int32: (near: ClosedRange<Int32>?, far: UInt64?)] = [:]
+        }
+        private let long = LongShapes()
+
+        init(grid: GridIndex, reader: FormulaReader, columns: [Int32]) {
+            self.grid = grid
+            self.reader = reader
+            self.columns = columns
+        }
+
+        func relative(_ cell: GridCell) -> UInt64 { MatchHash.placed(shape(cell), column: column(cell)) }
+
+        private func shape(_ cell: GridCell) -> UInt64 {
+            func made() -> UInt64 {
                 reader.relativeShape(cell.formula, row: cell.row) { column in
                     Int(column) < columns.count ? columns[Int(column)] : column
-                }, column: column(cell))
+                }
+            }
+            guard reader.read(cell.formula).references.count > FormulaReader.longFormula else { return made() }
+            let known = long.known[cell.formula] ?? (reader.nearRows(cell.formula), nil)
+            if let near = known.near, near.contains(cell.row) { return made() }
+            if let far = known.far { return far }
+            let far = made()
+            long.known[cell.formula] = (known.near, far)
+            return far
         }
 
         /// Adds up, so that the order of the columns does not count; 0: an empty row.
@@ -184,6 +206,7 @@ struct RowMatcher {
         var keys = [UInt64](repeating: 0, count: side.grid.lastRow + 1)
         for row in stride(from: 1, to: keys.count, by: 1) {
             try MatchCancel.check(every: row)
+            try side.reader.checkWork()
             keys[row] = side.key(row)
         }
         return keys
@@ -197,11 +220,13 @@ struct RowMatcher {
         var table = TokenTable(capacity: free.count)
         for (index, row) in free.enumerated() {
             try MatchCancel.check(every: index)
+            try old.reader.checkWork()
             oldKeys[row] = old.fullKey(row, lines.keysOld[row])
             _ = table.insert(lines.keysOld[row])
         }
         for (index, row) in lines.freeNew().enumerated() where table.find(lines.keysNew[row]) != nil {
             try MatchCancel.check(every: index)
+            try new.reader.checkWork()
             newKeys[row] = new.fullKey(row, lines.keysNew[row])
         }
         lines.pairUnique(oldKeys, newKeys)
@@ -269,6 +294,7 @@ struct RowMatcher {
         var lists = (old: FlatLists(), new: FlatLists())
         for (index, row) in rowsOld.enumerated() {
             try MatchCancel.check(every: index)
+            try old.reader.checkWork()
             old.tokens(row, &buffer)
             numbers = buffer.map { Int32(table.insert($0)) }
             numbers.sort()
@@ -277,6 +303,7 @@ struct RowMatcher {
         var holders: [(list: Int32, item: Int32)] = []
         for (index, row) in rowsNew.enumerated() {
             try MatchCancel.check(every: index)
+            try new.reader.checkWork()
             new.tokens(row, &buffer)
             numbers = buffer.map { Int32(table.insert($0)) }
             numbers.sort()

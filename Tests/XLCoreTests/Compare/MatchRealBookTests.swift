@@ -226,8 +226,7 @@ struct MatchRealBookTests {
         print(
             "books \(read), all: expected \(all.expected), missed \(all.missed), extra \(all.extra), clean \(all.clean) of \(all.pairs)"
         )
-        // a line removed next to an edited one of two cells, or the last column of two cells, can be read in two ways
-        #expect(all.pairs > 0 && all.clean * 100 >= all.pairs * 92)
+        #expect(all.pairs > 0 && all.missed * 100 <= all.expected && all.extra * 1000 <= all.expected * 25)
     }
 
     private static func change(
@@ -300,12 +299,20 @@ struct MatchRealBookTests {
                 found.append("row \(row.kind) " + words)
             }
             for column in sheet.columns { found.append("column \(column.kind)") }
+            // the last column of two cells or less: whether it was removed or cleared cannot be told
+            let last = Int(old.cells.map(\.column).max() ?? 0)
+            let count = old.cells.count { Int($0.column) == last }
+            if shift.kind == .removeColumn, shift.line == last, count <= 2, sheet.columns.isEmpty,
+                sheet.cells.count(where: { $0.kind == .cleared && $0.old.column == last }) == count
+            {
+                found.removeAll { $0.hasPrefix("cleared \(CompareAddress.letters(last))") }
+                found.append("column removed")
+            }
             for note in sheet.notes
             where !(shift.kind == .removeRow || shift.kind == .removeColumn) || note.after != nil {
                 found.append("note \(note.place)")
             }
-            for merge in sheet.merges
-            where !(shift.kind == .removeRow || shift.kind == .removeColumn) || merge.after != nil {
+            for merge in sheet.merges {
                 found.append("merge \(merge.place) \(merge.before ?? "-") > \(merge.after ?? "-")")
             }
             if sheet.kind != .matched || sheet.isMoved || sheet.isRenamed { found.append("sheet \(sheet.kind)") }
