@@ -80,8 +80,8 @@ private typealias Book = MarkTest
         #expect(list.contains("=SUM(A1:A3)</t>"))
         #expect(list.contains("> a\tb_x0001_ _x005F_x0041_ &lt;&amp;&gt;\n\"'</t>"))
         #expect(list.contains("location=\"'S'!B2\""))
-        #expect(list.contains("<autoFilter ref=\"A10:E13\"/>"))
-        #expect(list.contains("<pane ySplit=\"10\""))
+        #expect(list.contains("<autoFilter ref=\"A5:E8\"/>"))
+        #expect(list.contains("<pane ySplit=\"5\""))
     }
 
     @Test(arguments: [

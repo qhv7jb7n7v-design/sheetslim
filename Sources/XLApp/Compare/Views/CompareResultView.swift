@@ -233,13 +233,14 @@ struct CompareLineView: View {
         }
     }
 
+    /// The colours of the book with marks (`MarkStyles.color`): one meaning in both places.
     private static func color(_ tone: CompareTone) -> Color {
         switch tone {
-        case .edited: .orange
-        case .added: .green
-        case .removed: .red
-        case .moved: .blue
-        case .recalculated: .gray
+        case .edited: .yellow
+        case .added: .blue
+        case .removed: .orange
+        case .moved: .gray
+        case .recalculated: .gray.opacity(0.4)
         }
     }
 }

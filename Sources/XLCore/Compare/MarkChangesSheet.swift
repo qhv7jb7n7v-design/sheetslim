@@ -7,7 +7,7 @@ struct MarkChangesSheet {
     /// Excel keeps no more links on a sheet; the rows after them have none.
     static let maximumLinks = 65_530
     /// Of the rows that stay on the screen when the table is scrolled.
-    private static let maximumFrozenRows = 20
+    private static let maximumFrozenRows = 14
 
     struct Cell {
         let text: String
@@ -31,11 +31,18 @@ struct MarkChangesSheet {
             add([Cell(text: line, look: MarkStyles.Look(font: number == 0 ? .title : .plain, wraps: false))])
         }
         let tones = CompareTone.allCases.filter { sheet.legend[$0] != nil }
-        if !rows.isEmpty, !tones.isEmpty { add([]) }
-        for tone in tones {
-            add([Cell(text: sheet.legend[tone] ?? "", look: MarkStyles.Look(fill: .tone(tone), wraps: false))])
+        let legend = tones.map {
+            Cell(text: sheet.legend[$0] ?? "", look: MarkStyles.Look(fill: .tone($0), wraps: false))
         }
         if !rows.isEmpty { add([]) }
+        // one row: everything above the table stays on the screen, and a screen may be small
+        if !legend.isEmpty, legend.count <= columnCount {
+            measure(legend)
+            add(legend)
+        } else {
+            for cell in legend { add([cell]) }
+            if !legend.isEmpty { add([]) }
+        }
         add(
             sheet.headers.prefix(columnCount).map {
                 Cell(text: $0, look: MarkStyles.Look(font: .header, fill: .header))
