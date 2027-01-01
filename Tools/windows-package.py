@@ -67,14 +67,17 @@ def main():
                 continue
             seen.add(name.lower())
             visual_c = name.lower().startswith(VISUAL_C)
+            # Windows 10 has its own first: a folder in PATH may hold copies of them, meant for older systems
+            of_system = name.lower().startswith(("api-ms-", "ext-ms-")) or (system / name).is_file()
+            if of_system and not visual_c:
+                of_windows.add(name)
+                continue
             found = next((one / name for one in (redistributable[::-1] if visual_c else places) if (one / name).is_file()), None)
             if found:
                 shutil.copy2(found, folder / name)
                 waiting.append(found)
-            elif visual_c or not (name.lower().startswith(("api-ms-", "ext-ms-")) or (system / name).is_file()):
-                raise SystemExit(f"{name}: not found")
             else:
-                of_windows.add(name)
+                raise SystemExit(f"{name}: not found")
     files = sorted(folder.iterdir(), key=lambda one: -one.stat().st_size)
     lines = [f"{one.stat().st_size:>12,}  {one.name}" for one in files]
     lines.append(f"{sum(one.stat().st_size for one in files):>12,}  in all")

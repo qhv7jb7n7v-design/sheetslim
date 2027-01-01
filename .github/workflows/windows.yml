@@ -35,10 +35,11 @@ jobs:
       - name: Toolchain
         run: swift --version
       - name: Build
-        run: swift build --product xlopt -c release
+        # without the debug information, which would be four fifths of the program
+        run: swift build --product xlopt -c release -debug-info-format none
       - name: Package
         run: |
-          $program = Join-Path (swift build -c release --show-bin-path) "xlopt.exe"
+          $program = Join-Path (swift build -c release -debug-info-format none --show-bin-path) "xlopt.exe"
           python -I Tools/windows-package.py $program package
           if ($LASTEXITCODE) { exit 1 }
       - name: Clean start
