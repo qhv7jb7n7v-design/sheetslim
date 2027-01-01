@@ -899,6 +899,7 @@ Look a report through before you send it: the names of files and sheets may them
 | Optimization report | the SHA-256; the sizes; what was done and what was not; the names of sheets | the file name and path; cell values; the removed names themselves, only their number |
 | List of names and links (“Save the list…”, `--removed-list`) | the names, their sheets and what they contain; link addresses and URLs are replaced by hashes | cell values. But what a name contains stays readable: it may be a number, a text, a server name or an e-mail address |
 | List of changes after a [repair](#repairing-a-workbook) or an [adaptation](#a-workbook-from-google-sheets) (“Save the Whole List…”) | the names of sheets and tables, addresses, formulas and texts before and after the fix, the full text of shortened cells | what was not changed |
+| `xlopt compare` report and the sheet “Changes” in the copy with marks | the names of both files and of the sheets, addresses, defined names; values, formulas and texts of changed cells, the content of added and removed rows, labels of rows and columns | what did not change, except those labels |
 | `xlopt validate` report | the names of both files, the names of the sheets that differ, the removed names | cell values |
 
 The SHA-256 is a fingerprint of the file. The workbook cannot be restored from it, but it can show that two people have
@@ -1134,7 +1135,29 @@ xlopt adapt Book.xlsx --accept all,formula-to-value --out "Book (fixed).xlsx" --
 on the list too. The `--list` file also holds the places to look at yourself. More is in [A workbook from Google
 Sheets](#a-workbook-from-google-sheets).
 
-Compare the original file and the copy:
+To see what changed between two versions of a workbook, and to write a copy of the new version with the changes marked:
+
+```bash
+xlopt compare Budget-1.xlsx Budget-2.xlsx --lang en
+xlopt compare Budget-1.xlsx Budget-2.xlsx --out "Budget-2 (changes).xlsx" --report changes.md --lang en
+```
+
+The command shows changed values and formulas, rows and columns that were added, removed or moved, and changes of sheets,
+notes, merged cells and names. An inserted row does not make the rows below it changed. Cells that were only recalculated
+are shown apart and do not count as edits. Of charts, images, PivotTables, macros, links and rules it says only that they
+changed.
+
+- Both workbooks are only read. `.xlsx`, `.xlsm`, `.xltx` and `.xltm` will do; save an `.xlsb` in Excel as `.xlsx` first.
+- In the copy that `--out` writes, the changes are marked in color, and the first sheet, “Changes”, lists them. Removed rows
+  are only on that sheet. It also says how to remove the color. If nothing was edited, there is no copy.
+- `--formats` compares cell formatting too. `--key "Sheet!B"` names the column by which rows are matched, for example the
+  one with item codes: it helps when the rows were sorted anew or are very much alike.
+- Code 6 means that there are changes, code 0 that there are none.
+
+**The report and the sheet “Changes” hold values, formulas and texts of both workbooks.** Look through them before you send
+them to anyone.
+
+To check a copy written by the program against the original file:
 
 ```bash
 xlopt validate Book.xlsx Book.small.xlsx --lang en
@@ -1175,16 +1198,16 @@ Exit codes:
 
 | Code | What it means |
 | --- | --- |
-| 0 | done; for `optimize`, also a dry run or “nothing to optimize” (there is no copy then); for `validate`, no differences |
-| 2 | the file was rejected or could not be read; for `validate`, it cannot be compared or the comparison is incomplete |
+| 0 | done; for `optimize`, also a dry run or “nothing to optimize” (there is no copy then); for `validate`, no differences; for `compare`, no edits |
+| 2 | the file was rejected or could not be read; for `validate` and `compare`, it cannot be compared or the comparison is incomplete |
 | 3 | `analyze`: one of the analysis modules ended with an error |
 | 4 | `optimize`: a copy of this workbook cannot be written. `repair`, `adapt`: there is a cause that the app does not fix, or it does not change this format. `anonymize`: the copy cannot be made |
 | 5 | a confirmation is needed, or `--accept` for `repair` and `adapt`; no copy was written |
-| 6 | `optimize`, `repair`, `adapt`: the check failed, no copy was written; `validate`: the workbooks differ |
+| 6 | `optimize`, `repair`, `adapt`: the check failed, no copy was written; `validate` and `compare`: the workbooks differ |
 | 64 | wrong arguments |
 | 70 | internal error |
 | 73 | the copy, the list or the report was not written: a file with this name already exists and `--overwrite` was not given; the original file was named, `--out` has a different extension from the original, or there was a disk error |
-| 74 | `optimize`, `repair`, `adapt`, `anonymize`: the copy is written, but the report or the list is not; `xlopt` says where the copy is |
+| 74 | `optimize`, `repair`, `adapt`, `anonymize`, `compare`: the copy is written, but the report or the list is not; `xlopt` says where the copy is |
 | 130 | interrupted from the keyboard (Ctrl+C); 143 by SIGTERM, 129 by closing the terminal (SIGHUP) |
 
 In scripts, check not only for code 0 but also that the copy exists: if there is nothing to reduce, no file is created.
