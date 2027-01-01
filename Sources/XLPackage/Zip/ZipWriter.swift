@@ -35,6 +35,21 @@ package struct ZipStreamSummary: Sendable, Equatable {
     }
 }
 
+/// A part the source does not have, compressed already: raw deflate, method 8.
+package struct ZipAppendedPart: Sendable {
+    package let part: PartName
+    package let data: [UInt8]
+    package let crc32: UInt32
+    package let uncompressedSize: UInt64
+
+    package init(part: PartName, data: [UInt8], crc32: UInt32, uncompressedSize: UInt64) {
+        self.part = part
+        self.data = data
+        self.crc32 = crc32
+        self.uncompressedSize = uncompressedSize
+    }
+}
+
 package struct ZipWrittenEntry: Sendable, Equatable {
     package enum Outcome: String, Sendable { case copied, replaced, notSmaller }
 
@@ -48,7 +63,7 @@ package struct ZipWrittenEntry: Sendable, Equatable {
 package struct ZipWriteResult: Sendable, Equatable {
     /// Bytes the archive took in the sink.
     package let size: Int64
-    /// Written entries in central-directory order (deleted ones left out).
+    /// Written entries of the source in central-directory order (deleted ones left out); appended parts are not here.
     package let entries: [ZipWrittenEntry]
     /// A value no longer fitted in 32 bits and ZIP64 records or fields were added.
     package let becameZip64: Bool
@@ -60,6 +75,7 @@ package struct ZipWriteResult: Sendable, Equatable {
 /// Untouched entries — local header, data, data descriptor — are copied raw, their directory records keep every
 /// byte but the offset. Unaccounted bytes of the source are not carried. Offsets are positions in the sink:
 /// the archive starts where the sink stands. Same input, actions and codec versions give the same bytes.
+/// New parts (`appended`) stand behind all entries of the source, in the data and in the directory, in their own order.
 package struct ZipWriter {
     private static let chunkSize = 1 << 20
 
@@ -67,6 +83,8 @@ package struct ZipWriter {
     package let index: PackageIndex
     /// The limits the result is read with later: recompression must not take a part over the ratio.
     private let limits: ReadLimits
+    /// Parts the source does not have; a name it has, in any case of letters, is refused.
+    package var appended: [ZipAppendedPart] = []
 
     package init(source: ReadOnlyFile, index: PackageIndex, limits: ReadLimits = ReadLimits()) {
         self.source = source
@@ -117,6 +135,8 @@ package struct ZipWriter {
             }
         }
 
+        try checkAppended()
+
         let start = sink.bytesWritten
         var written: [Int: ZipWrittenEntry] = [:]
         var handled: Int64 = 0
@@ -140,6 +160,10 @@ package struct ZipWriter {
             }
             handled += Int64(rawEntry.endOffset - rawEntry.localOffset)
             progress(handled)
+        }
+
+        let added = try appended.enumerated().map { number, part in
+            try writeAppended(part, entry: raw.entries.count + number, to: sink)
         }
 
         // Central directory in the source's directory order.
@@ -166,10 +190,16 @@ package struct ZipWriter {
             ZipWriterLayout.encode(record.header, into: &directory)
             ordered.append(item)
         }
+        for (number, item) in added.enumerated() {
+            let record = try ZipWriterLayout.centralRecord(
+                item.header, entry: raw.entries.count + number, values: item.values)
+            becameZip64 = becameZip64 || record.becameZip64
+            ZipWriterLayout.encode(record.header, into: &directory)
+        }
         try sink.write(directory.bytes)
 
         let end = ZipWriterLayout.endRecords(
-            source: raw, entries: UInt64(ordered.count), centralSize: UInt64(directory.bytes.count),
+            source: raw, entries: UInt64(ordered.count + added.count), centralSize: UInt64(directory.bytes.count),
             centralOffset: centralOffset, forceZip64: becameZip64)
         try sink.write(end.bytes)
         return ZipWriteResult(
@@ -180,6 +210,28 @@ package struct ZipWriter {
 
     private func checkCancellation() throws(ZipWriterError) {
         if Task.isCancelled { throw .cancelled }
+    }
+
+    private func checkAppended() throws(ZipWriterError) {
+        var names: Set<String> = []
+        for (number, part) in appended.enumerated() {
+            guard index.position(of: part.part) == nil, names.insert(part.part.asciiLowercased).inserted,
+                ZipWriterLayout.entryName(of: part.part) != nil
+            else { throw .invalidAction(entry: index.raw.entries.count + number) }
+        }
+    }
+
+    private func writeAppended(
+        _ part: ZipAppendedPart, entry: Int, to sink: some ByteSink
+    ) throws -> (header: CentralHeader, values: ZipWriterLayout.CentralValues) {
+        try checkCancellation()
+        let values = ZipWriterLayout.CentralValues(
+            uncompressedSize: part.uncompressedSize, compressedSize: UInt64(part.data.count),
+            localOffset: UInt64(sink.bytesWritten))
+        let headers = try ZipWriterLayout.newEntry(part, entry: entry)
+        try sink.write(ZipWriterLayout.encode(headers.local))
+        try sink.write(part.data)
+        return (headers.central, values)
     }
 
     /// Local header + data + descriptor, in chunks of 1 MiB through `pread`.
