@@ -1,0 +1,202 @@
+import Foundation
+import Testing
+import XLCore
+import XLReport
+
+@testable import XLApp
+
+@Suite struct CompareListingTests {
+    private func listing(
+        _ filter: CompareFilter = CompareFilter(), _ sections: [CompareSection] = CompareSamples.sections
+    )
+        -> CompareListing
+    { CompareListing(sections, filter: filter) }
+
+    @Test func whatWasOnlyCalculatedAgainIsNoEdit() {
+        let all = listing()
+        #expect(all.sections.map(\.title) == ["Estimate", "Stock"])
+        #expect(all.sections[0].lines.map(\.place) == ["B2", "Row 4", "B9"])
+        #expect(all.recalculated.map(\.title) == ["Estimate", "Totals"] && all.recalculatedCount == 2)
+        #expect(all.groups.map(\.group) == [.cells, .rows] && all.groups.map(\.count) == [3, 1])
+    }
+
+    @Test func theRowsFollowTheFolds() {
+        let all = listing()
+        #expect(
+            all.rows(folds: [:], opensRecalculated: false) == [
+                .section(0), .line(0, 0), .line(0, 1), .line(0, 2), .section(1), .line(1, 0), .recalculated,
+            ])
+        #expect(
+            all.rows(folds: [1: false, 2: false], opensRecalculated: true) == [
+                .section(0), .section(1), .recalculated, .recalculatedNote, .recalculatedSheet(0),
+                .recalculatedLine(0, 0), .recalculatedSheet(1), .recalculatedLine(1, 0),
+            ])
+    }
+
+    @Test func aSearchLooksAtEveryWordAndAtTheSheet() {
+        #expect(listing(CompareFilter(search: "cable")).sections.map { $0.lines.count } == [1, 1])
+        #expect(listing(CompareFilter(search: "135")).sections.map(\.title) == ["Estimate"])
+        #expect(listing(CompareFilter(search: "stock")).sections.map { $0.lines.count } == [1])
+        #expect(listing(CompareFilter(group: .rows)).sections.map { $0.lines.map(\.place) } == [["Row 4"]])
+        let none = listing(CompareFilter(group: .formats))
+        #expect(none.sections.isEmpty && none.recalculated.isEmpty)
+        #expect(none.groups.count == 2, "the numbers of the kinds do not depend on the filter")
+    }
+
+    @Test func aLongListOpensOnlyItsBeginning() {
+        let sections = (1...4).map { number in
+            CompareSection(
+                id: number, title: "Sheet \(number)", summary: "", hasEdits: true,
+                lines: (0..<150).map { CompareSamples.line($0, .cells, "A\($0)") }, cut: number == 2 ? "more" : nil)
+        }
+        let all = listing(CompareFilter(), sections)
+        #expect(all.sections.map(\.startsOpen) == [true, false, false, false])
+        #expect(all.rows(folds: [:], opensRecalculated: false).count == 154)
+        #expect(all.rows(folds: [1: false, 2: true], opensRecalculated: false).count == 155)
+    }
+
+    @Test func tensOfThousandsOfLinesAreCountedAndLaidOutInTime() {
+        let sections = (1...5).map { number in
+            CompareSection(
+                id: number, title: "Sheet \(number)", summary: "", hasEdits: true,
+                lines: (0..<20_000).map {
+                    CompareSamples.line(
+                        $0, .cells, "B\($0)", context: "Cable \($0) · Price", before: "1", after: "\($0)")
+                })
+        }
+        let found = listing(CompareFilter(search: "cable 19999"), sections)
+        #expect(found.sections.map { $0.lines.count } == [1, 1, 1, 1, 1])
+        let open = Dictionary(uniqueKeysWithValues: sections.map { ($0.id, true) })
+        let rows = listing(CompareFilter(), sections).rows(folds: open, opensRecalculated: false)
+        #expect(rows.count == 100_005 && Set(rows).count == rows.count)
+    }
+}
+
+@MainActor @Suite struct ComparePresenterTests {
+    private let words = ComparePresenter(language: .en, timeZone: .gmt)
+
+    @Test func aPlaceTellsTheFilesApart() {
+        let url = URL(filePath: "/Work/2026/Budget.xlsx")
+        let file = CompareFile(
+            url: url,
+            facts: CompareFile.Facts(
+                modified: Date(timeIntervalSince1970: 1_797_084_300), size: 1, mark: SourceMark(url)),
+            hold: nil)
+        let slot = words.slot(.old, .file(file), .xlsb)
+        #expect(slot.name == "Budget.xlsx" && slot.details.count == 2 && slot.details[1] == "Folder “2026”")
+        #expect(slot.details[0].contains("2026") && slot.details[0].hasPrefix("Changed on "))
+        #expect(slot.refusal?.contains(".xlsb") == true)
+        #expect(slot.spoken.hasPrefix("Before, the old version. Budget.xlsx. Changed on"))
+        let empty = ComparePresenter(language: .ru).slot(.new, .empty, nil)
+        #expect(empty.spoken == "Стало, новая версия. Перетащите книгу сюда" && empty.name == nil)
+    }
+
+    @Test(arguments: ReportLanguage.allCases)
+    func everyRefusalSaysWhatToDo(language: ReportLanguage) {
+        let all = CompareRefusal.allCases.map { Localizer(language: language).t(ComparePresenter.key($0)) }
+        #expect(Set(all).count == all.count && all.allSatisfy { !$0.hasPrefix("ui.") })
+        #expect(all.allSatisfy { $0.contains(language == .ru ? "ыберите" : "hoose") })
+    }
+
+    @Test func aLineIsReadWithoutArrows() {
+        let lines = CompareSamples.sections[0].lines
+        #expect(words.spoken(lines[0]) == "B2. Cable · Price. changed. Was 120, now 135")
+        #expect(words.spoken(lines[1]) == "Row 4. changed. After: Lamp")
+        #expect(words.spoken(lines[3]) == "B9. changed. Before: 1")
+    }
+
+    @Test func aSheetThatWasNotReadIsNotTheSame() {
+        var chart = SheetDiff(kind: .matched, oldName: "Notes", newName: "Notes")
+        chart.isOpaque = true
+        let plain = SheetDiff(kind: .matched, oldName: "x", newName: "x")
+        let compared = CompareSamples.compared(diff: BookDiff(sheets: [plain, plain, chart, plain]))
+        #expect(compared.unchanged == ["Totals"] && compared.notLookedInto == ["Notes: No changes"])
+        #expect(CompareSamples.compared().unchanged == ["Notes", "Totals"])
+    }
+
+    private func frame(_ model: CompareModel) -> CompareFrame? { words.frame(model, hasExcel: true) }
+
+    @Test func everyStepHasOneMainButton() async throws {
+        let model = CompareStandIn(.success(CompareSamples.compared())).model()
+        model.start()
+        var frame = try #require(frame(model))
+        #expect(frame.primary?.action == .compare && frame.primary?.isEnabled == false && frame.back?.action == .back)
+        #expect(frame.notice == "Choose both workbooks: the old version and the new one.")
+        #expect(frame.steps.spokenStep == "Step 1 of 3: Two Versions")
+        await model.ready()
+        frame = try #require(self.frame(model))
+        #expect(frame.primary?.action == .save && frame.primary?.isEnabled == true && frame.notice == nil)
+        #expect(frame.extra.map(\.action) == [.saveReport, .another])
+        model.write(to: CompareSamples.file("x.xlsx"))
+        #expect(self.frame(model) == nil)
+        await model.task?.value
+        frame = try #require(self.frame(model))
+        #expect(frame.primary?.action == .openInExcel && frame.extra.map(\.action) == [.showInFinder, .another])
+        #expect(frame.steps.isDone)
+        #expect(words.frame(model, hasExcel: false)?.primary?.action == .showInFinder)
+        guard case .saved(let saved) = words.screen(model) else { throw Missing() }
+        #expect(saved.fileName == "x.xlsx" && saved.lines.contains { $0.text.contains("3 changed cells") })
+    }
+
+    private struct Missing: Error {}
+
+    @Test func withoutAWayToMarkTheReportIsLeft() async throws {
+        let model = CompareStandIn(.success(CompareSamples.compared(blocker: .blocked([.extensionMismatch])))).model()
+        await model.ready()
+        let frame = try #require(frame(model))
+        #expect(frame.primary?.isEnabled == false && frame.extra.first?.action == .saveReport)
+        #expect(frame.notice?.contains("extension") == true)
+    }
+
+    @Test func theSameWorkbooksHaveNothingToSave() async throws {
+        let same = CompareSamples.compared([CompareSection(id: 1, title: "A", summary: "", hasEdits: false, lines: [])])
+        let model = CompareStandIn(.success(same)).model()
+        await model.ready()
+        let frame = try #require(frame(model))
+        #expect(frame.primary?.action == .another && frame.extra.map(\.action) == [.saveReport] && !model.canSave)
+        guard case .result(let screen) = words.screen(model) else { throw Missing() }
+        #expect(!screen.hasChanges && screen.unchanged == "Sheets with no changes: A" && screen.groups.isEmpty)
+        #expect(screen.nothing == nil && screen.key == nil)
+    }
+
+    @Test func aKeyIsOfferedForSimilarRowsAndForASignatureAWarning() async throws {
+        let model = CompareStandIn(.success(CompareSamples.compared(diff: CompareSamples.torn, isSigned: true))).model()
+        await model.ready()
+        guard case .result(let screen) = words.screen(model) else { throw Missing() }
+        #expect(screen.cautions.count == 1 && screen.cautions[0].contains("signature"))
+        let key = try #require(screen.key)
+        #expect(
+            key.sheets[0].columns.map(\.title) == [
+                "A – for example, “4417”", "B – Name", "C – for example, “Lamp LED”",
+            ])
+        #expect(key.used == nil)
+        model.compareAgain(keys: ["Estimate": 2])
+        await model.task?.value
+        guard case .result(let again) = words.screen(model) else { throw Missing() }
+        #expect(again.key?.used == "Rows are matched by a column: sheet “Estimate”, column B")
+    }
+
+    /// No failure speaks of the plan or of an optimized copy.
+    @Test(arguments: ReportLanguage.allCases)
+    func theFailuresAreAboutThisWorkbook(language: ReportLanguage) async throws {
+        let errors: [ExecutionError] = [
+            .cancelled, .targetIsSource, .targetExists, .targetNotRegularFile, .sourceChanged, .sourceNotWritable,
+            .diskFull(needed: 10, available: 1), .io(errno: 5), .replacementDirectoryUnavailable,
+            .confirmationMissing([.signedPackage]), .blocked([.crcMismatchInSource]),
+        ]
+        for error in errors {
+            let model = CompareStandIn(.success(CompareSamples.compared { _, _ in .failure(error) })).model(
+                language: language)
+            await model.ready()
+            model.write(to: CompareSamples.file("x.xlsx"))
+            await model.task?.value
+            let presenter = ComparePresenter(language: language)
+            guard case .stopped(let stopped) = presenter.screen(model) else { throw Missing() }
+            let all = [stopped.title, stopped.reason, stopped.assurance ?? ""].joined(separator: " ").lowercased()
+            for word in ["ui.", "план", "plan", "оптимиз", "optimiz"] {
+                #expect(!all.contains(word), "\(error): \(all)")
+            }
+            #expect(presenter.frame(model, hasExcel: true)?.back?.action == .back)
+        }
+    }
+}

@@ -22,9 +22,14 @@ public final class QuitGuard {
         weak var model: BatchModel?
     }
 
+    private struct WeakComparison {
+        weak var model: CompareModel?
+    }
+
     private var models: [Weak] = []
     private var repairs: [WeakRepair] = []
     private var batches: [WeakBatch] = []
+    private var comparisons: [WeakComparison] = []
     /// What is in flight and writes a file: held strongly from the start to the end, whether or not the window
     /// or the model of the write is still there (review small-0.3.1, В-1, М-1).
     private var jobs: [UUID: (owner: ObjectIdentifier?, cleans: Bool, task: Task<Void, Never>)] = [:]
@@ -44,6 +49,11 @@ public final class QuitGuard {
     func register(_ batch: BatchModel) {
         batches.removeAll { $0.model == nil }
         batches.append(WeakBatch(model: batch))
+    }
+
+    func register(_ comparison: CompareModel) {
+        comparisons.removeAll { $0.model == nil }
+        comparisons.append(WeakComparison(model: comparison))
     }
 
     /// Starts `work` as a job the end of the program waits for. The job leaves the list when it ends. `cleans`: it has
@@ -70,7 +80,11 @@ public final class QuitGuard {
         batches.compactMap(\.model).filter(\.isWriting)
     }
 
-    public var isWriting: Bool { !writing.isEmpty || !writingBatches.isEmpty }
+    private var writingComparisons: [CompareModel] {
+        comparisons.compactMap(\.model).filter(\.isWriting)
+    }
+
+    public var isWriting: Bool { !writing.isEmpty || !writingBatches.isEmpty || !writingComparisons.isEmpty }
 
     /// Many copies are being saved, not one: the question speaks of them.
     var isWritingBatch: Bool { !writingBatches.isEmpty }
@@ -102,15 +116,19 @@ public final class QuitGuard {
         let repairing = { onlyRepairs ?? (only == nil ? self.repairs.compactMap(\.model) : []) }
         // for given models only (tests) no batch is touched
         let batching = { only == nil ? self.writingBatches : [] }
+        let comparing = { only == nil ? self.writingComparisons : [] }
         // only a write the user can see is asked about; a write of a closed window and an export of a report
         // are awaited without a question (they are short, atomic, and nobody could answer for them)
-        if watched().contains(where: \.isWriting) || repairing().contains(where: \.isWorking) || !batching().isEmpty {
+        if watched().contains(where: \.isWriting) || repairing().contains(where: \.isWorking) || !batching().isEmpty
+            || !comparing().isEmpty
+        {
             guard await ask() else { return false }
             // the answer took time: a write may have ended, or another may have begun, in the meantime
             // told at once: a batch does not begin the next copy while another window is waited for
             for batch in batching() { batch.perform(.cancel) }
             for model in watched() { await model.cancelWriteAndWait() }
             for batch in batching() { await batch.cancelWriteAndWait() }
+            for comparison in comparing() { await comparison.cancelWriteAndWait() }
         }
         // after the writes: they read the corrected file
         for repair in repairing() { await repair.shutDownAndWait() }

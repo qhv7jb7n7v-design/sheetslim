@@ -1,0 +1,226 @@
+import AppKit
+import Foundation
+import SwiftUI
+import Synchronization
+import Testing
+import XLCore
+import XLReport
+
+@testable import XLApp
+
+/// Answers for the person at the save panel.
+@MainActor private final class Panel: SavePanel {
+    var places: [URL] = []
+    private(set) var requests: [SavePanelRequest] = []
+    private(set) var refusals: [String] = []
+
+    func choose(_ request: SavePanelRequest) async -> URL? {
+        requests.append(request)
+        return places.isEmpty ? nil : places.removeFirst()
+    }
+
+    func refuse(title: String, message: String) async { refusals.append(message) }
+}
+
+@MainActor @Suite(.serialized) struct CompareDeskTests {
+    @MainActor private struct Bench {
+        let folder: Workfolder
+        let old: URL
+        let new: URL
+        let session = AnalysisSession(language: .en)
+        let panel = Panel()
+        let batch: BatchDesk
+        let desk: CompareDesk
+        var model: CompareModel { desk.model }
+
+        init(
+            _ compared: Compared = CompareSamples.compared(), excel: ExcelOpener? = nil,
+            reveal: @escaping @MainActor (URL) -> Void = { _ in }
+        ) throws {
+            folder = try Workfolder()
+            old = folder.url.appending(path: "Смета v1.xlsx")
+            new = folder.url.appending(path: "Смета v2.xlsm")
+            try FileManager.default.copyItem(at: AnalysisFixtures.url("F-01/pos_xlsx_minimal.xlsx"), to: old)
+            try FileManager.default.copyItem(at: AnalysisFixtures.url("F-01/pos_xlsm_minimal.xlsm"), to: new)
+            let (old, new) = (old, new)
+            batch = BatchDesk(session: session, batch: .live(language: .en), choose: { _ in nil })
+            desk = CompareDesk(
+                session: session, batch: batch,
+                model: CompareModel(
+                    engine: CompareStandIn(.success(compared)).engine, language: .ru, quitGuard: QuitGuard(),
+                    say: { _ in }),
+                panel: panel, choose: { $0 == .old ? [old] : [new] },
+                excel: excel ?? ExcelOpener(application: { nil }, launch: { _, _ in nil }), reveal: reveal,
+                quitGuard: QuitGuard())
+        }
+
+        func compare() async {
+            desk.open()
+            desk.chooseNext()
+            await desk.panelTask?.value
+            await model.looking?.value
+            desk.chooseNext()
+            await desk.panelTask?.value
+            await model.looking?.value
+            desk.perform(.compare)
+            await model.task?.value
+        }
+    }
+
+    @Test func thePlaceIsNeitherOfTheTwoWorkbooks() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        await bench.compare()
+        #expect(bench.model.phase == .compared)
+        let good = bench.folder.url.appending(path: "x.xlsm")
+        bench.panel.places = [bench.old, bench.new, bench.folder.url.appending(path: "x.xlsx"), good]
+        bench.desk.perform(.save)
+        #expect(!bench.desk.canChoose && !bench.desk.giveWay())
+        await bench.desk.panelTask?.value
+        await bench.model.task?.value
+        #expect(bench.panel.requests.count == 4 && bench.panel.refusals.count == 3)
+        let request = bench.panel.requests[0]
+        #expect(request.name == "Смета v2 (сравнение).xlsm" && request.fileExtension == "xlsm")
+        #expect(request.directory.path == bench.folder.url.path)
+        #expect(bench.panel.refusals[0].contains("старая") && bench.panel.refusals[1].contains("новая"))
+        #expect(bench.model.phase == .saved(CompareSaved(url: good, markedCells: 3, sheetName: "Changes")))
+    }
+
+    @Test func cancelOfThePanelChangesNothing() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        await bench.compare()
+        bench.desk.perform(.save)
+        await bench.desk.panelTask?.value
+        #expect(bench.model.phase == .compared && bench.desk.panelTask == nil && bench.desk.giveWay())
+        #expect(!bench.model.isActive)
+    }
+
+    @Test func theReportIsWrittenAndNeverOverAWorkbook() async throws {
+        let bench = try Bench(CompareSamples.compared(blocker: .sourceNotWritable))
+        defer { bench.folder.remove() }
+        await bench.compare()
+        let place = bench.folder.url.appending(path: "report.md")
+        bench.panel.places = [place]
+        bench.desk.perform(.saveReport)
+        await bench.desk.panelTask?.value
+        await bench.desk.errand?.value
+        #expect(bench.panel.requests.last?.name == "Смета v2 (сравнение).md")
+        #expect(try String(contentsOf: place, encoding: .utf8) == "the report")
+        #expect(bench.model.notice == .reportSaved("report.md"))
+
+        let link = bench.folder.url.appending(path: "trap.md")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: bench.old)
+        let before = try Data(contentsOf: bench.old)
+        bench.panel.places = [link]
+        bench.desk.perform(.saveReport)
+        await bench.desk.panelTask?.value
+        await bench.desk.errand?.value
+        if case .failure = bench.model.notice {} else { Issue.record("the report went over a workbook") }
+        #expect(try Data(contentsOf: bench.old) == before)
+    }
+
+    @Test func theSavedWorkbookIsShownAndOpened() async throws {
+        var shown: [URL] = []
+        let bench = try Bench(
+            excel: ExcelOpener(
+                application: { URL(filePath: "/Excel.app") }, exists: { _ in false }, launch: { _, _ in nil }),
+            reveal: { shown.append($0) })
+        defer { bench.folder.remove() }
+        await bench.compare()
+        let place = bench.folder.url.appending(path: "x.xlsm")
+        bench.panel.places = [place]
+        bench.desk.perform(.save)
+        await bench.desk.panelTask?.value
+        await bench.model.task?.value
+        bench.desk.perform(.showInFinder)
+        #expect(shown == [place] && bench.desk.hasExcel)
+        bench.desk.perform(.openInExcel)
+        await bench.desk.errand?.value
+        if case .failure = bench.model.notice {} else { Issue.record("a missing file was not told of") }
+        bench.desk.perform(.back)
+        bench.desk.perform(.back)
+        #expect(bench.model.isActive && bench.model.phase == .choosing)
+        bench.desk.perform(.back)
+        #expect(!bench.model.isActive && bench.desk.canOpen)
+    }
+
+    /// One thing at a time in a window: the workbook on the screen gives way to the comparison, and the other way round.
+    @Test func theComparisonTakesTheWindow() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        bench.session.open([bench.old])
+        await bench.session.task?.value
+        #expect(bench.desk.canOpen)
+        bench.desk.open()
+        if case .empty = bench.session.state {} else { Issue.record("the window has two owners") }
+        #expect(bench.model.isActive && !bench.desk.canOpen)
+        #expect(bench.desk.giveWay() && !bench.model.isActive)
+    }
+
+    /// The screen of the program in a window: the comparison is drawn and ends with the window.
+    @Test func aClosedWindowClosesTheComparison() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled, .closable],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(
+            rootView: IntakeScreen(session: bench.session, many: bench.batch, compare: bench.desk))
+        func settle() async {
+            for _ in 0..<5 {
+                window.contentView?.layoutSubtreeIfNeeded()
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        await settle()
+        await bench.compare()
+        await settle()
+        #expect(bench.model.phase == .compared)
+        window.close()
+        #expect(!bench.model.isActive && bench.model.result == nil)
+    }
+}
+
+/// The opening of the files is the real one; nothing is compared here.
+@Suite struct CompareEngineTests {
+    private func file(_ path: String) -> CompareFile {
+        let url = AnalysisFixtures.url(path)
+        return CompareFile(url: url, facts: CompareFile.Facts(url), hold: nil)
+    }
+
+    private func refusals(_ old: String, _ new: String) async -> [CompareSide: CompareRefusal] {
+        let engine = CompareEngine.live(language: .en)
+        guard
+            case .failure(.refused(let reasons)) = await engine.compare(
+                file(old), file(new), BookCompareOptions(), { _, _ in })
+        else { return [:] }
+        return reasons
+    }
+
+    @Test func everyFileThatCannotBeComparedSaysWhy() async {
+        #expect(
+            await refusals("F-01/pos_xlsb_skeleton.xlsb", "F-01/neg_lo_xls_biff8.xls") == [.old: .xlsb, .new: .xls])
+        #expect(
+            await refusals("F-01/neg_lo_encrypted.xlsx", "F-01/neg_truncated_zip.xlsx") == [
+                .old: .password, .new: .damaged,
+            ])
+        #expect(
+            await refusals("F-01/pos_xlam_addin.xlam", "F-01/neg_docx_main.xlsx") == [.old: .addIn, .new: .notBook])
+        #expect(
+            await refusals("F-01/no such file.xlsx", "F-01/neg_csv_as_xlsx.xlsx") == [.old: .noAccess, .new: .notBook])
+    }
+
+    @Test func theReportHoldsNoMarkupOfTheWorkbook() {
+        var sections = CompareSamples.sections
+        sections[0].title = "# <b>|"
+        sections[0].lines[0].before = "a|b\n# c"
+        let text = CompareMarkdown.text(
+            CompareSamples.compared(sections).words, files: CompareFileNames(old: "a_b.xlsx", new: "c.xlsx"),
+            language: .en)
+        #expect(text.contains("## \\# \\<b\\>\\|") && text.contains("a\\|b \\# c"))
+        #expect(text.contains("- Before: a\\_b.xlsx") && text.contains("| B2 | Cable · Price | changed |"))
+        #expect(text.contains("## Totals") && !text.contains("## Notes"))
+    }
+}

@@ -8,6 +8,8 @@ struct IntakeEmptyView: View {
     var isTargeted = false
     let choose: () -> Void
     let dismiss: () -> Void
+    /// "Compare two versions…"; nil: not offered.
+    var compare: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 16) {
@@ -30,6 +32,11 @@ struct IntakeEmptyView: View {
             Button(localizer.t(.intakeChooseFile), action: choose)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
+            // quiet: the other thing the program does, not a second main button
+            if let compare {
+                Button(localizer.t(.compareOpen), action: compare)
+                    .buttonStyle(.link)
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -11,18 +11,22 @@ struct IntakeScreen: View {
     /// Where the panels of this screen go.
     @State private var book: BookWindow
     @State private var many: BatchDesk
+    /// Two versions of a workbook; over the workbook and the batch while it is active.
+    @State private var compare: CompareDesk
     @AppStorage private var mode: ViewMode
     @State private var isChoosing = false
     @State private var isTargeted = false
 
     init(
         session: AnalysisSession? = nil, desk: SimpleDesk? = nil, many: BatchDesk? = nil,
-        defaults: UserDefaults = .standard
+        compare: CompareDesk? = nil, defaults: UserDefaults = .standard
     ) {
         let session = session ?? AnalysisSession(language: Localizer.app.language)
         let book = BookWindow()
         _session = State(initialValue: session)
-        _many = State(initialValue: many ?? BatchDesk(session: session, in: book))
+        let many = many ?? BatchDesk(session: session, in: book)
+        _many = State(initialValue: many)
+        _compare = State(initialValue: compare ?? CompareDesk(session: session, batch: many, in: book))
         _desk = State(initialValue: desk ?? SimpleDesk())
         _book = State(initialValue: book)
         _mode = AppStorage(wrappedValue: ViewMode.initial, ViewMode.key, store: defaults)
@@ -34,7 +38,7 @@ struct IntakeScreen: View {
 
     /// `IntakeOpeningView` is over the screen.
     private var isWaiting: Bool {
-        session.opening != nil || session.optimization?.isCheckingPlace == true
+        session.opening != nil || session.optimization?.isCheckingPlace == true || compare.isCheckingPlace
     }
 
     private var localizer: Localizer { Localizer(language: session.language) }
@@ -53,19 +57,20 @@ struct IntakeScreen: View {
                 }
             }
             // the whole window takes files, also during an analysis and over a report
-            .acceptsDroppedFiles(isTargeted: $isTargeted) { many.open($0) }
+            .acceptsDroppedFiles(isTargeted: $isTargeted) { take($0) }
             // any data: Preflight tells the type, not the extension
             .fileImporter(
                 isPresented: $isChoosing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true
             ) { choice in
                 // a failure of the panel leaves the window as it was
-                if case .success(let files) = choice { many.open(files) }
+                if case .success(let files) = choice { take(files) }
             }
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { OpenedTogether.shared.open($0, at: many) }
+            .onOpenURL { if compare.giveWay() { OpenedTogether.shared.open($0, at: many) } }
             // a file from Finder or the Dock comes to this window, not to a new one
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-            .focusedSceneValue(\.intakeOpen, IntakeOpenAction { isChoosing = true })
+            .focusedSceneValue(\.intakeOpen, openAction)
+            .focusedSceneValue(\.compareOpen, compare.canOpen ? CompareOpenAction { compare.open() } : nil)
             // the empty window and the analysis are the same in both views: nothing to switch there
             .toolbar {
                 if hasReport {
@@ -88,6 +93,10 @@ struct IntakeScreen: View {
                     IntakeOpeningView(
                         text: localizer.t(.analyzeCheckingPlace), cancelTitle: localizer.t(.analyzeCancel),
                         cancel: { session.optimization?.backToPlan() })
+                } else if compare.isCheckingPlace {
+                    IntakeOpeningView(
+                        text: localizer.t(.analyzeCheckingPlace), cancelTitle: localizer.t(.analyzeCancel),
+                        cancel: compare.stopChecking)
                 }
             }
             // the sheet of confirmations, the save panel of the copy, ⌘S
@@ -99,9 +108,10 @@ struct IntakeScreen: View {
             .focusedSceneValue(\.simpleQuestions, isWaiting ? SimpleQuestionsAction(items: []) { _, _ in } : nil)
             .background {
                 AppKitBacked {
-                    BookWindowMark(book: book) { [weak session, weak many] in
+                    BookWindowMark(book: book) { [weak session, weak many, weak compare] in
                         session?.windowClosed()
                         many?.windowClosed()
+                        compare?.windowClosed()
                     }
                     .accessibilityHidden(true)
                 }
@@ -120,8 +130,22 @@ struct IntakeScreen: View {
     /// ⌘S of what is on the screen instead of a workbook; nil leaves it to the workbook.
     private var outerSave: OptimizeSaveAction? {
         if isWaiting { return OptimizeSaveAction {} }
+        if compare.model.isActive {
+            let canSave = compare.model.canSave && compare.panelTask == nil
+            return OptimizeSaveAction { if canSave { compare.perform(.save) } }
+        }
         guard isBatch, many.canSave else { return nil }
         return OptimizeSaveAction { many.perform(.save) }
+    }
+
+    /// ⌘O; over a comparison it fills the two places.
+    private var openAction: IntakeOpenAction? {
+        guard compare.model.isActive else { return IntakeOpenAction { isChoosing = true } }
+        return compare.canChoose ? IntakeOpenAction { compare.chooseNext() } : nil
+    }
+
+    private func take(_ files: [URL]) {
+        if compare.model.isActive { compare.model.put(files, into: nil) } else { many.open(files) }
     }
 
     private var announcement: String? {
@@ -136,7 +160,10 @@ struct IntakeScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        if isBatch {
+        if compare.model.isActive {
+            CompareRootView(desk: compare)
+                .navigationTitle(localizer.t(.compareMdTitle))
+        } else if isBatch {
             BatchRootView(snapshot: many.batch.snapshot, language: session.language) { many.perform($0) }
         } else {
             single
@@ -172,7 +199,7 @@ struct IntakeScreen: View {
     private func empty(_ notice: IntakeNotice?) -> some View {
         IntakeEmptyView(
             localizer: localizer, notice: notice, isTargeted: isTargeted,
-            choose: { isChoosing = true }, dismiss: session.cancel
+            choose: { isChoosing = true }, dismiss: session.cancel, compare: { compare.open() }
         )
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if VersionReminder.shared.isShown {
