@@ -130,16 +130,21 @@ struct GridObjects {
                 }
             }
         }
-        // the background of a sheet, and the pictures that lie in cells
+        // the pictures that lie in cells
         for relationship in parts.graph.relationships where relationship.kind.rawValue == "image" {
             guard let source = relationship.source, case .part(let part) = relationship.target,
                 parts.graph.isReachable(source),
-                parts.graph.incoming(to: source).contains(where: {
-                    $0.kind.isSheet || $0.kind.rawValue == "ms:richValueRel"
-                })
+                parts.graph.incoming(to: source).contains(where: { $0.kind.rawValue == "ms:richValueRel" })
             else { continue }
             add(.pictures, item: try digest(part))
         }
+    }
+
+    /// The background of a sheet, by the id of its `picture`. The other images of a sheet are previews of its objects,
+    /// which Excel adds when it saves.
+    mutating func addBackground(_ id: String, of sheet: PartName, _ parts: GridParts) throws(GridStop) {
+        guard case .part(let part) = parts.graph.relationship(from: sheet, id: id)?.target else { return }
+        add(.pictures, item: try Self.digest(part, parts))
     }
 
     /// nil: it cannot be read.
@@ -213,8 +218,10 @@ struct GridPick {
     struct Element {
         let name: XMLName
         var attributes: [String] = []
-        /// Its text counts too.
+        /// Its text counts too; an element with an empty text is as good as none.
         var isText = false
+        /// Excel writes out this value of the first attribute where a file has no such element.
+        var usual: String?
     }
 
     let elements: [Element]
@@ -254,7 +261,7 @@ struct GridPick {
         return GridPick(
             kinds + [
                 Element(name: XMLName(.chart, "barDir"), attributes: ["val"]),
-                Element(name: XMLName(.chart, "grouping"), attributes: ["val"]),
+                Element(name: XMLName(.chart, "grouping"), attributes: ["val"], usual: "clustered"),
                 Element(name: XMLName(.chart, "f"), isText: true),
                 Element(name: XMLName(.chartEx, "series"), attributes: ["layoutId"]),
                 Element(name: XMLName(.chartEx, "f"), isText: true),
@@ -297,7 +304,7 @@ struct GridPick {
 private final class GridPickHandler: XMLEventHandler {
     private static let maxBytes = 64 << 20
 
-    private let picked: [XMLNameID: (number: Int, attributes: [XMLNameID], isText: Bool)]
+    private let picked: [XMLNameID: (number: Int, attributes: [XMLNameID], isText: Bool, usual: String?)]
     private let skipped: Set<XMLNameID>
     private let counted: XMLNameID?
     private let links: GridLinks
@@ -305,11 +312,11 @@ private final class GridPickHandler: XMLEventHandler {
     private(set) var count = 0
 
     init(_ pick: GridPick, links: GridLinks) {
-        var picked: [XMLNameID: (Int, [XMLNameID], Bool)] = [:]
+        var picked: [XMLNameID: (Int, [XMLNameID], Bool, String?)] = [:]
         for (number, element) in pick.elements.enumerated() {
             guard let id = pick.vocabulary.id(of: element.name) else { continue }
             let attributes = element.attributes.compactMap { pick.vocabulary.id(of: XMLName(nil, $0)) }
-            picked[id] = (number, attributes, element.isText)
+            picked[id] = (number, attributes, element.isText, element.usual)
         }
         self.picked = picked
         skipped = Set(pick.skipped.compactMap(pick.vocabulary.id(of:)))
@@ -323,17 +330,22 @@ private final class GridPickHandler: XMLEventHandler {
         if name == counted { count += 1 }
         guard let wanted = picked[name] else { return .proceed }
         guard bytes.count <= Self.maxBytes else { return .stop }
+        if wanted.isText { return .collectText }
+        if let usual = wanted.usual, let first = wanted.attributes.first, element.attribute(first) == usual {
+            return .proceed
+        }
         bytes.append(contentsOf: "\u{1}\(wanted.number)".utf8)
         for attribute in wanted.attributes {
             bytes.append(2)
             guard let value = element.attribute(attribute) else { continue }
             bytes.append(contentsOf: links.named(value).utf8)
         }
-        return wanted.isText ? .collectText : .proceed
+        return .proceed
     }
 
     func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {
-        bytes.append(3)
+        guard !value.isEmpty, let name, let wanted = picked[name] else { return .proceed }
+        bytes.append(contentsOf: "\u{1}\(wanted.number)\u{3}".utf8)
         bytes.append(contentsOf: links.named(value).utf8)
         return .proceed
     }

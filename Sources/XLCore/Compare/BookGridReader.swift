@@ -8,7 +8,7 @@ enum BookGridReader {
     static func read(
         _ book: PreflightResult, side: CompareSide, pool: ComparePool, readsLooks: Bool,
         progress: (Double) -> Void
-    ) async throws(BookCompareError) -> BookGrid {
+    ) throws(BookCompareError) -> BookGrid {
         try grid(
             book, side: side, texts: GridTexts(pool), readsLooks: readsLooks, maxCells: maxCells, progress: progress)
     }
@@ -85,12 +85,21 @@ private final class GridRun {
         var grid = BookGrid()
         grid.usesDate1904 = workbook.uses1904
         for sheet in sheets { grid.sheets.append(try read(sheet, basis)) }
+        var places: [[String]: Int] = [:]
         for name in workbook.names where !name.isMadeByExcel {
             var owner: String?
             if let index = name.sheet {
                 owner = grid.sheets.indices.contains(index) ? grid.sheets[index].name : "#\(index)"
             }
-            grid.names.append(GridName(name: name.name, sheet: owner, body: basis.links.named(name.body)))
+            let body = basis.links.named(name.body)
+            // some books hold a name twice, which Excel does not mind: it is one name
+            let key = [name.name.lowercased(), owner ?? ""]
+            if let twin = places[key] {
+                if grid.names[twin].body != body { grid.names[twin].body += "\n" + body }
+                continue
+            }
+            places[key] = grid.names.count
+            grid.names.append(GridName(name: name.name, sheet: owner, body: body))
         }
         try objects.read(parts, links: basis.links)
         grid.objects = objects.found
@@ -163,11 +172,13 @@ private final class GridRun {
         }
         room -= handler.cells.count
         grid.cells = handler.cells
+        grid.lineLooks = handler.lineLooks
         grid.merges = handler.mergedAreas.filter { $0.firstRow != $0.lastRow || $0.firstColumn != $0.lastColumn }
             .sorted { ($0.firstRow, $0.firstColumn) < ($1.firstRow, $1.firstColumn) }
         for object in [CompareObject.conditionalFormats, .dataValidation] {
             for item in handler.rules.items(object) { objects.add(object, item: item) }
         }
+        if let id = handler.background { try objects.addBackground(id, of: part, parts) }
         try readNotes(of: part, into: &grid)
         return grid
     }

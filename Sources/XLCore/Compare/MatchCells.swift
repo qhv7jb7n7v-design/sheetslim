@@ -120,7 +120,7 @@ struct SheetComparer {
         let isBlankOld = a.map(old.isBlank) ?? true
         let isBlankNew = b.map(new.isBlank) ?? true
         if isBlankOld || isBlankNew {
-            if isBlankOld, isBlankNew { return look(a, b) }
+            if isBlankOld, isBlankNew { return lookOfEmpty(a, b, places) }
             return isBlankOld ? .filled : .cleared
         }
         guard let a, let b else { return nil }
@@ -134,8 +134,18 @@ struct SheetComparer {
         }
     }
 
-    private func look(_ a: GridCell?, _ b: GridCell?) -> CellDiff.Kind? {
-        options.comparesFormats && (a?.look ?? -1) != (b?.look ?? -1) ? .format : nil
+    private func look(_ a: GridCell, _ b: GridCell) -> CellDiff.Kind? {
+        options.comparesFormats && a.look != b.look ? .format : nil
+    }
+
+    /// Where a book has no cell, its row or its column is seen.
+    private func lookOfEmpty(_ a: GridCell?, _ b: GridCell?, _ places: FormulaComparer.Places) -> CellDiff.Kind? {
+        guard options.comparesFormats else { return nil }
+        let before =
+            a?.look ?? old.lineLooks.look(row: Int32(places.oldRow), column: Int32(places.oldColumn))
+        let after =
+            b?.look ?? new.lineLooks.look(row: Int32(places.newRow), column: Int32(places.newColumn))
+        return before != after ? .format : nil
     }
 
     private static func isSame(_ a: GridValue, _ b: GridValue, isResult: Bool) -> Bool {
