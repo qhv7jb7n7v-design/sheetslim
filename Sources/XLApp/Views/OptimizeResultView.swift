@@ -200,8 +200,7 @@ struct OptimizeResultView: View {
 
     private func exportMenu(_ export: OptimizationExport, _ action: ReportExportAction) -> some View {
         Menu(export.localizer.t(.optimizeExportButton)) {
-            Button(export.localizer.t(.optimizeExportMarkdown)) { action.run(.markdown) }
-            Button(export.localizer.t(.optimizeExportJson)) { action.run(.json) }
+            ExportButtons(localizer: export.localizer, action: action)
         }
         .fixedSize()
     }

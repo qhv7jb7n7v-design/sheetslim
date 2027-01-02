@@ -1158,13 +1158,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What you ticked and typed for this workbook will be lost. The original file is not changed."
+            "value": "What you ticked and typed for this workbook will be lost, and so will the repaired copy if it is not saved yet. The original file is not changed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отметки и новые имена листов для этой книги пропадут. Исходный файл не изменяется."
+            "value": "Отметки, новые имена листов и исправленная копия, если она ещё не сохранена, пропадут. Исходный файл не изменяется."
           }
         }
       }

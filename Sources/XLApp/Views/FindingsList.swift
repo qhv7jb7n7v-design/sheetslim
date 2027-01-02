@@ -36,7 +36,7 @@ struct FindingRow: View {
                 DisclosureGroup(text(.details)) {
                     FindingDetails(finding: finding, text: text)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
             }
         }
     }

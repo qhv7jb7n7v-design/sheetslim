@@ -147,7 +147,7 @@ struct WeightPartTable: View {
                 HStack(spacing: 6) {
                     Text(row.part).truncationMode(.middle).help(row.part)
                     if let note = row.orphanNote {
-                        Text(note).foregroundStyle(.secondary).layoutPriority(1)
+                        Text(note).foregroundStyle(Color.quietText).layoutPriority(1)
                     }
                 }
             }

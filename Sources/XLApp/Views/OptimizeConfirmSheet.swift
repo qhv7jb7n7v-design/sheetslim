@@ -75,7 +75,7 @@ struct OptimizeConfirmSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.headline)
                     Text(item.text)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -119,7 +119,7 @@ struct OptimizeConfirmSheet: View {
                     Text(TextSafety.line(opening.reasons[index])).fixedSize(horizontal: false, vertical: true)
                 }
                 Text(TextSafety.line(opening.note))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

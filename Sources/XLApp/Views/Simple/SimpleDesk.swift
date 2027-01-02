@@ -210,7 +210,9 @@ final class SimpleDesk {
     /// Every button of the frame, ⌘S and Esc.
     func perform(_ action: SimpleAction, session: AnalysisSession) {
         let model = session.optimization
-        if action == .anotherBook, let repair = session.repair, repair.hasAnswersToLose {
+        if action == .anotherBook, let repair = session.repair,
+            repair.hasAnswersToLose || session.hasUnsavedRepair
+        {
             leavingRepair = repair.id
             return
         }

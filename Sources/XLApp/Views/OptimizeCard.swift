@@ -125,7 +125,7 @@ struct OptimizeCard: View {
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .padding(.leading, 20)
             // one card, one stop: the code it hides is in the hint of the card
             .accessibilityHidden(true)
@@ -139,7 +139,7 @@ struct OptimizeCard: View {
     private func explanation(_ planned: [String]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let summary = card.summary {
-                Text(summary).foregroundStyle(.secondary)
+                Text(summary).foregroundStyle(Color.quietText)
             }
             if let sheets = card.sheets {
                 Text(sheets).font(.callout)
@@ -170,7 +170,7 @@ struct OptimizeCard: View {
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(card.figure.isIfSelected ? .secondary : .primary)
             if let detail = card.detail {
-                Text(detail).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                Text(detail).font(.callout.monospacedDigit()).foregroundStyle(Color.quietText)
             }
         }
         .multilineTextAlignment(.trailing)

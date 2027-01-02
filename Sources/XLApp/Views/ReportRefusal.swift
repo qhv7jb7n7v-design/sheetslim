@@ -19,7 +19,7 @@ struct ReportRefusalContent: View {
                 DisclosureGroup(text(.sectionFindings)) {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(screen.findingsSummary)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                         FindingsGroups(groups: screen.findingGroups, text: text)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

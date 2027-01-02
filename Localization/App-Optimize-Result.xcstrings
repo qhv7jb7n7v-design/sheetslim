@@ -81,38 +81,6 @@
         }
       }
     },
-    "ui.optimize.export.json": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON"
-          }
-        }
-      }
-    },
-    "ui.optimize.export.markdown": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markdown"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markdown"
-          }
-        }
-      }
-    },
     "ui.optimize.failure.action.chooseTarget": {
       "localizations": {
         "en": {

@@ -119,7 +119,7 @@ struct ReportFactGrid: View {
             ForEach(facts) { fact in
                 GridRow {
                     Text(fact.label)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     Text(fact.value)
                         .monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)

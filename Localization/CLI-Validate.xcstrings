@@ -262,13 +262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "calculation chain, Excel rebuilds it"
+            "value": "service records of the calculation order, Excel rebuilds them"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "цепочка вычислений, Excel построит её заново"
+            "value": "служебные записи о порядке вычислений, Excel составит их заново"
           }
         }
       }

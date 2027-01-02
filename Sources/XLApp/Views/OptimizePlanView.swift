@@ -43,7 +43,7 @@ struct OptimizePlanView: View {
             ReportHeading(text(.optimizeSection))
                 .accessibilityFocused($headingFocused)
             Text(screen.sourceLine)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             ForEach(screen.banners.indices, id: \.self) { OptimizeBanner(banner: screen.banners[$0], text: text) }
@@ -114,7 +114,7 @@ struct OptimizePlanView: View {
                 .accessibilityFocused($saveFocused)
                 .accessibilityHint(screen.saveHint ?? "")
             if let hint = screen.saveHint {
-                Text(hint).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(hint).font(.callout).foregroundStyle(Color.quietText).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -170,7 +170,7 @@ struct OptimizeBanner: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                 }
             }
         }
@@ -214,7 +214,7 @@ struct OptimizeNotes: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     }
                 }
             }
@@ -246,7 +246,7 @@ struct OptimizeTotal: View {
                 ProgressView().controlSize(.small)
                     .opacity(total.status == .refining ? 1 : 0)
                     .accessibilityHidden(true)
-                Text(total.statusText).foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(total.statusText).foregroundStyle(Color.quietText).accessibilityHidden(true)
             }
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 SteadyFigure(words: total.sizesText).font(.title3)
@@ -267,7 +267,7 @@ struct OptimizeTotal: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
         }
         .accessibilityElement(children: .contain)
     }

@@ -14,7 +14,7 @@ struct OptimizeFailureView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
             Text(presentation.body).fixedSize(horizontal: false, vertical: true)
-            Text(presentation.assurance).foregroundStyle(.secondary)
+            Text(presentation.assurance).foregroundStyle(Color.quietText)
             if !presentation.details.isEmpty {
                 DisclosureGroup(presentation.detailsTitle) {
                     VStack(alignment: .leading, spacing: 4) {

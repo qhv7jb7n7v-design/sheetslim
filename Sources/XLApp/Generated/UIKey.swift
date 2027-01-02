@@ -531,8 +531,6 @@ public enum UIKey: String, CaseIterable, Sendable {
     case optimizeExportButton = "ui.optimize.export.button"
     case optimizeExportFailed = "ui.optimize.export.failed"
     case optimizeExportFileSuffix = "ui.optimize.export.fileSuffix"
-    case optimizeExportJson = "ui.optimize.export.json"
-    case optimizeExportMarkdown = "ui.optimize.export.markdown"
     case optimizeExportRepairSuffix = "ui.optimize.export.repairSuffix"
     case optimizeExportRepairWarning = "ui.optimize.export.repairWarning"
     case optimizeExportWarning = "ui.optimize.export.warning"

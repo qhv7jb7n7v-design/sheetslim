@@ -139,7 +139,7 @@ struct OptimizeSection: View {
                 ReportHeading(text(.optimizeSection))
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(text(.optimizeLoading)).foregroundStyle(.secondary)
+                    Text(text(.optimizeLoading)).foregroundStyle(Color.quietText)
                 }
                 .accessibilityElement(children: .combine)
             }

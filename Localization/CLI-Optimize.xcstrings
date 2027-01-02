@@ -1766,13 +1766,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removal of the calculation chain (calcChain)"
+            "value": "Removal of the service records of the calculation order (calcChain)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удаление цепочки вычислений (calcChain)"
+            "value": "Удаление служебных записей о порядке вычислений (calcChain)"
           }
         }
       }

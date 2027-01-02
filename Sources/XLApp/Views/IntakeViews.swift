@@ -33,7 +33,7 @@ struct IntakeEmptyView: View {
             }
             Image(systemName: "tablecells")
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .accessibilityHidden(true)
             Text(localizer.t(.intakeDropPrompt))
                 .font(.title2)

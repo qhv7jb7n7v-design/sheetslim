@@ -30,7 +30,7 @@ struct ImagesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ReportSubheading(text(.imagesExternal))
                     Text(text(.imagesNotLoaded))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     ExternalImageList(rows: images.external, text: text)
                 }
             }

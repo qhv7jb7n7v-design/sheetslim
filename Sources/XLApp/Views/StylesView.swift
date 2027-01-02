@@ -74,7 +74,7 @@ struct StyleListGrid: View {
                 Text(text.shared("md.column.unused"))
                 Text(text.shared("md.column.duplicates"))
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .accessibilityHidden(true)
             ForEach(rows) { row in
                 GridRow {
