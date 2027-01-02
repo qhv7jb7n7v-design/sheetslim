@@ -72,7 +72,7 @@ struct MatchGapTests {
     }
 
     @Test func numbersTypedInAreExact() throws {
-        check(try TestBook([["а", 304500116000157]], [["а", 304500116000158]]).words(), ["value B1>B1"])
+        check(try TestBook([["а", 304_500_116_000_157]], [["а", 304_500_116_000_158]]).words(), ["value B1>B1"])
     }
 
     @Test func ofEqualRowsTheOneAtItsPlaceStays() throws {

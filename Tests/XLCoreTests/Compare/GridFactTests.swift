@@ -133,7 +133,8 @@ struct GridFactTests {
         check(try await changes(old, sheet(other)), [])
         check(try await changes(old, sheet("sheet=\"1\"")), ["protection 1>1"])
         check(try await changes(old, sheet("sheet=\"1\" password=\"CC1A\" sort=\"0\"")), ["protection 1>1"])
-        let locked = book("<sheetData/>", properties: "<workbookProtection lockStructure=\"1\" workbookPassword=\"1\"/>")
+        let locked = book(
+            "<sheetData/>", properties: "<workbookProtection lockStructure=\"1\" workbookPassword=\"1\"/>")
         check(try await changes(book("<sheetData/>"), locked), ["protection 0>1"])
     }
 

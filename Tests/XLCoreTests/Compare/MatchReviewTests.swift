@@ -45,7 +45,8 @@ struct MatchReviewTests {
         new.insert(["новая", 1], at: 9)
         let report = before.map { ["=Data!B\($0 < 10 ? $0 : $0 + 1)|\($0 * 3)"] as [Any?] }
         let book = TestBook(
-            old: [("Data", Self.data(before)), ("Report", Self.report(before))], new: [("Data", new), ("Report", report)])
+            old: [("Data", Self.data(before)), ("Report", Self.report(before))],
+            new: [("Data", new), ("Report", report)])
         check(try book.words(1), [])
     }
 
@@ -84,7 +85,8 @@ struct MatchReviewTests {
         check(try Self.painted(rows: [Self.lines(8, 8, 7)]).words(), ["format A8>A8"])
         // beside the cells: the first place where the column itself is seen
         check(try Self.painted(columns: [Self.lines(2, 2, 7)]).words(), ["format B6>B6"])
-        check(try Self.painted(columns: [Self.lines(3, 5, 7)]).words(), ["format C1>C1", "format D1>D1", "format E1>E1"])
+        check(
+            try Self.painted(columns: [Self.lines(3, 5, 7)]).words(), ["format C1>C1", "format D1>D1", "format E1>E1"])
         // to the edge of the sheet, and far from the data
         check(try Self.painted(columns: [Self.lines(3, 16_384, 7)]).words(), ["format C1>C1"])
         check(try Self.painted(columns: [Self.lines(900, 950, 7)]).words(), ["format AHP1>AHP1"])

@@ -240,9 +240,12 @@ private final class GridWorkbookHandler: XMLEventHandler {
 
     private static func main(_ local: String) -> XMLName { XMLName(.spreadsheetML, local) }
     private static let relationship = XMLName(.officeRelationships, "id")
-    private static let attributes = ["name", "localSheetId", "hidden", "date1904", "lockStructure"].map { XMLName(nil, $0) }
+    private static let attributes = ["name", "localSheetId", "hidden", "date1904", "lockStructure"].map {
+        XMLName(nil, $0)
+    }
     static let vocabulary = XMLVocabulary(
-        ["workbook", "definedName", "externalReference", "workbookPr", "calcPr", "workbookProtection"].map(main) + attributes + [relationship])
+        ["workbook", "definedName", "externalReference", "workbookPr", "calcPr", "workbookProtection"].map(main)
+            + attributes + [relationship])
 
     private let root = vocabulary.id(of: main("workbook"))
     private let definedName = vocabulary.id(of: main("definedName"))

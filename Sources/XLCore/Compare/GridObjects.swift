@@ -208,7 +208,9 @@ private final class GridDrawingHandler: XMLEventHandler {
     private static let fallback = XMLName(.markupCompatibility, "Fallback")
     private static let embedded = XMLName(.officeRelationships, "embed")
     private static let linked = XMLName(.officeRelationships, "link")
-    static let vocabulary = XMLVocabulary([picture, blip, fallback, embedded, linked, shape, text, paragraph, legacy, link])
+    static let vocabulary = XMLVocabulary([
+        picture, blip, fallback, embedded, linked, shape, text, paragraph, legacy, link,
+    ])
     private static let shape = XMLName(.spreadsheetDrawing, "sp")
     private static let text = XMLName(.drawingML, "t")
     private static let paragraph = XMLName(.drawingML, "p")

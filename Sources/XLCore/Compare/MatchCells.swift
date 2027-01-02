@@ -47,7 +47,9 @@ struct SheetComparer {
             var isRowTold = [Bool](repeating: false, count: (grid.lastRow + 1) * bandCount)
             var isColumnTold = [Bool](repeating: false, count: grid.lastColumn + 1)
             for told in rows where told.kind == kind {
-                for band in told.bands where line(told) <= grid.lastRow { isRowTold[line(told) * bandCount + band] = true }
+                for band in told.bands where line(told) <= grid.lastRow {
+                    isRowTold[line(told) * bandCount + band] = true
+                }
             }
             for told in columns where told.kind == kind && line(told) <= grid.lastColumn {
                 isColumnTold[line(told)] = true

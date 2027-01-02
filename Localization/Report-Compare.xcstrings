@@ -1218,13 +1218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not compared: cell formatting, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation."
+            "value": "Not compared: cell formatting, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the cells that links inside the workbook lead to, the size of array formula areas, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сравнивали: оформление ячеек, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, область автофильтра листа и условия фильтров внутри умных таблиц, подписи кнопок и других элементов управления, области условного форматирования и проверки данных."
+            "value": "Не сравнивали: оформление ячеек, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, на какую ячейку ведут ссылки внутри книги, размер областей с формулами массива, область автофильтра листа и условия фильтров внутри умных таблиц, подписи кнопок и других элементов управления, области условного форматирования и проверки данных."
           }
         }
       }
@@ -1234,13 +1234,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation."
+            "value": "Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the cells that links inside the workbook lead to, the size of array formula areas, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, область автофильтра листа и условия фильтров внутри умных таблиц, подписи кнопок и других элементов управления, области условного форматирования и проверки данных."
+            "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, на какую ячейку ведут ссылки внутри книги, размер областей с формулами массива, область автофильтра листа и условия фильтров внутри умных таблиц, подписи кнопок и других элементов управления, области условного форматирования и проверки данных."
           }
         }
       }

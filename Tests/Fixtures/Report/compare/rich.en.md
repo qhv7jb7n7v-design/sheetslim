@@ -13,7 +13,7 @@
 
 Many rows are almost the same. Some edits may be shown as one row removed and another added.
 
-Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation.
+Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the cells that links inside the workbook lead to, the size of array formula areas, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation.
 
 ## The whole workbook
 

@@ -16,7 +16,8 @@ extension LinePairs {
     /// less, the more likely; nil: they are two.
     /// `isNamed`: a key names the lines, so that one without a partner is never the same as another.
     mutating func pairGaps(
-        _ filledOld: [Int32], _ filledNew: [Int32], isNamed: Bool = false, shortCost: (Int, Int) -> Int32? = { _, _ in nil }
+        _ filledOld: [Int32], _ filledNew: [Int32], isNamed: Bool = false,
+        shortCost: (Int, Int) -> Int32? = { _, _ in nil }
     ) {
         let paired = pairOld.indices.filter { pairOld[$0] != 0 }
         let keeps = MatchOrder.rising(paired.map { pairOld[$0] })

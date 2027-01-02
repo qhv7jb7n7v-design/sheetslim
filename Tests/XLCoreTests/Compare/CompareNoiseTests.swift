@@ -97,9 +97,11 @@ struct CompareNoiseTests {
                     + "</fonts><cellXfs><xf/><xf fontId=\"1\"/></cellXfs>")
         }
         let bare = styled("<font/>")
-        check(try await words(bare, styled("<font><sz val=\"12\"/><name val=\"Arial\"/><family val=\"2\"/></font>")), [])
         check(
-            try await words(bare, styled("<font><sz val=\"12\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/></font>")), [])
+            try await words(bare, styled("<font><sz val=\"12\"/><name val=\"Arial\"/><family val=\"2\"/></font>")), [])
+        check(
+            try await words(
+                bare, styled("<font><sz val=\"12\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/></font>")), [])
         check(try await words(bare, styled("<font><sz val=\"10\"/></font>")), ["format A1>A1"])
         check(try await words(bare, styled("<font><color rgb=\"FFFF0000\"/></font>")), ["format A1>A1"])
     }

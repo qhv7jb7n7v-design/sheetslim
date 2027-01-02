@@ -22,9 +22,10 @@ final class GridSheetHandler: XMLEventHandler {
     private static let textName = main("t")
     private static let phoneticName = main("rPh")
     private static let attributes = [
-        "r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2", "customFormat", "min", "max", "style", "hidden", "width", "ht", "zeroHeight", "location",
-        ]
-        .map { XMLName(nil, $0) }
+        "r", "s", "t", "si", "ref", "r1", "r2", "dt2D", "dtr", "del1", "del2", "customFormat", "min", "max", "style",
+        "hidden", "width", "ht", "zeroHeight", "location",
+    ]
+    .map { XMLName(nil, $0) }
     private static let places = [
         "sheetData", "mergeCells", "mergeCell", "dataValidations", "extLst", "cols", "col", "picture",
         "hyperlink", "sheetFormatPr", "hyperlinks",
