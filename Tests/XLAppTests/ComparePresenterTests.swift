@@ -155,7 +155,7 @@ import XLReport
     @Test func everyStepHasOneMainButton() async throws {
         let model = CompareStandIn(.success(CompareSamples.compared())).model()
         model.start()
-        var frame = try #require(frame(model))
+        var frame = try #require(self.frame(model))
         #expect(frame.primary?.action == .compare && frame.primary?.isEnabled == false && frame.back?.action == .back)
         #expect(frame.notice == "Choose both workbooks: the old version and the new one.")
         #expect(frame.steps.spokenStep == "Step 1 of 3: Two Versions")
@@ -179,7 +179,7 @@ import XLReport
     @Test func withoutAWayToMarkTheReportIsLeft() async throws {
         let model = CompareStandIn(.success(CompareSamples.compared(blocker: .blocked([.extensionMismatch])))).model()
         await model.ready()
-        let frame = try #require(frame(model))
+        let frame = try #require(self.frame(model))
         #expect(frame.primary?.isEnabled == false && frame.extra.first?.action == .saveReport)
         #expect(frame.notice?.contains("extension") == true)
     }
@@ -188,7 +188,7 @@ import XLReport
         let same = CompareSamples.compared([CompareSection(id: 1, title: "A", summary: "", hasEdits: false, lines: [])])
         let model = CompareStandIn(.success(same)).model()
         await model.ready()
-        let frame = try #require(frame(model))
+        let frame = try #require(self.frame(model))
         #expect(frame.primary?.action == .another && frame.extra.map(\.action) == [.saveReport] && !model.canSave)
         guard case .result(let screen) = words.screen(model) else { throw Missing() }
         #expect(!screen.hasChanges && screen.unchanged == "Sheets with no changes: A" && screen.groups.isEmpty)
