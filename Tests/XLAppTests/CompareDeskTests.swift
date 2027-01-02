@@ -115,10 +115,51 @@ import XLReport
             bench.desk.refuse(bench.new)
         }
         together.openRest([bench.old])
-        await together.end?.value
+        await together.windowEnd?.value
         #expect(bench.model.notice == .fileWaits(bench.new.lastPathComponent))
         together.take(to: bench.batch)
         #expect(!bench.batch.batch.isActive)
+    }
+
+    /// Second review 1.6, N-6: no window came, and meanwhile another file was opened in another window.
+    @Test func aFileThatWaitsIsNotForgottenForAnotherOne() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        let other = try Bench()
+        defer { other.folder.remove() }
+        await bench.compare()
+        let together = OpenedTogether(patience: .milliseconds(50))
+        together.openElsewhere(bench.new) {
+        } refused: {
+            bench.desk.refuse(bench.new)
+        }
+        together.open(other.old, at: other.batch)
+        #expect(try await until { bench.model.notice == .fileWaits(bench.new.lastPathComponent) })
+        together.take(to: other.batch)
+        #expect(!other.batch.batch.isActive, "the file that was refused comes no more")
+        await other.session.task?.value
+    }
+
+    /// The same: the rest belongs to the file that came last, not to the one that waits.
+    @Test func filesComeTogetherWhileAnotherOneWaits() async throws {
+        let bench = try Bench()
+        defer { bench.folder.remove() }
+        let other = try Bench()
+        defer { other.folder.remove() }
+        let together = OpenedTogether(patience: .seconds(60))
+        together.openElsewhere(bench.new) {
+        } refused: {
+        }
+        together.open(other.old, at: other.batch)
+        together.openRest([other.new])
+        await other.batch.batch.task?.value
+        #expect(other.batch.batch.snapshot.books.count == 2)
+
+        // and the one that waits still gets its window, alone
+        together.take(to: bench.batch)
+        await bench.session.task?.value
+        #expect(!bench.batch.batch.isActive)
+        if case .empty = bench.session.state { Issue.record("the file is lost") }
     }
 
     @Test func theFirstFileIsForgottenSoon() async throws {

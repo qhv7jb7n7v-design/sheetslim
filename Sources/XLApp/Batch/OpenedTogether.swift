@@ -7,11 +7,18 @@ import Foundation
     static let shared = OpenedTogether()
 
     private weak var desk: BatchDesk?
-    private var first: URL?
+    /// What `desk` got last, for the rest to join.
+    private var given: [URL] = []
     /// For the window that was asked for.
     private var waiting: [URL] = []
-    /// Ends the time in which the rest may come, or a window; tests wait for it.
+    /// Where the files that wait came from: told if no window comes.
+    private var refusals: [@MainActor () -> Void] = []
+    /// The file that came last waits, and so does the rest of them.
+    private var lastOneWaits = false
+
+    /// Two clocks: a file opened in one window says nothing of a file that waits for another. Tests wait for them.
     private(set) var end: Task<Void, Never>?
+    private(set) var windowEnd: Task<Void, Never>?
 
     /// The rest comes in the same turn of the system, and a window soon after it; with time to spare for a busy Mac.
     private let patience: Duration
@@ -19,47 +26,62 @@ import Foundation
     init(patience: Duration = .seconds(2)) { self.patience = patience }
 
     /// At once: whether there are more is not known, and one file is the usual case.
-    func open(_ url: URL, at desk: BatchDesk) {
-        self.desk = desk
-        first = url
-        // the next files that are opened have nothing to do with this one
-        later { $0.first = nil }
-        desk.open([url])
-    }
+    func open(_ url: URL, at desk: BatchDesk) { give([url], to: desk) }
 
     /// The window keeps what it has: the file, and the rest of them, goes to the window that `makeWindow` brings.
     /// `refused`: none came.
     func openElsewhere(_ url: URL, makeWindow: () -> Void, refused: @escaping @MainActor () -> Void) {
-        first = nil
+        given = []
+        lastOneWaits = true
         waiting.append(url)
-        later {
-            guard !$0.waiting.isEmpty else { return }
-            $0.waiting = []
-            refused()
-        }
+        refusals.append(refused)
+        windowEnd?.cancel()
+        windowEnd = later { $0.noWindowCame() }
         makeWindow()
     }
 
     /// A new window is there.
     func take(to desk: BatchDesk) {
+        guard !waiting.isEmpty else { return }
         let files = waiting
-        waiting = []
-        if files.count == 1 { open(files[0], at: desk) } else if !files.isEmpty { desk.open(files) }
+        stopWaiting()
+        give(files, to: desk)
     }
 
     func openRest(_ urls: [URL]) {
-        guard waiting.isEmpty else {
+        guard !urls.isEmpty else { return }
+        if lastOneWaits {
             waiting += urls
-            return
+        } else if let desk, !given.isEmpty {
+            let all = given + urls
+            given = []
+            desk.open(all)
         }
-        guard let desk, let first, !urls.isEmpty else { return }
-        self.first = nil
-        desk.open([first] + urls)
     }
 
-    private func later(_ action: @escaping @MainActor (OpenedTogether) -> Void) {
+    private func give(_ files: [URL], to desk: BatchDesk) {
+        self.desk = desk
+        given = files
+        lastOneWaits = false
         end?.cancel()
-        end = Task { [weak self, patience] in
+        // the next files that are opened have nothing to do with these
+        end = later { $0.given = [] }
+        desk.open(files)
+    }
+
+    private func noWindowCame() {
+        let told = refusals
+        stopWaiting()
+        for refusal in told { refusal() }
+    }
+
+    private func stopWaiting() {
+        windowEnd?.cancel()
+        (waiting, refusals, lastOneWaits) = ([], [], false)
+    }
+
+    private func later(_ action: @escaping @MainActor (OpenedTogether) -> Void) -> Task<Void, Never> {
+        Task { [weak self, patience] in
             try? await Task.sleep(for: patience)
             if !Task.isCancelled, let self { action(self) }
         }
