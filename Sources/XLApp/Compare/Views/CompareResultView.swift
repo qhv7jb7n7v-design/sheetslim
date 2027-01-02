@@ -16,15 +16,19 @@ struct CompareResultView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                header.padding(.bottom, 14)
-                ForEach(listing.rows(folds: model.folds, opensRecalculated: model.opensRecalculated)) { row($0) }
-                if let nothing = screen.nothing {
-                    Text(nothing).foregroundStyle(.secondary).padding(.vertical, 12)
+            // the search stays over the list, however far that is scrolled
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                header.padding(.bottom, 4)
+                Section {
+                    list
+                } header: {
+                    if screen.hasSearch || !screen.groups.isEmpty {
+                        tools
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(.windowBackgroundColor))
+                    }
                 }
-                ForEach(screen.notLookedInto, id: \.self) { quiet($0) }
-                if let unchanged = screen.unchanged { quiet(unchanged) }
-                if let rest = screen.notCompared { quiet(rest) }
             }
             .frame(maxWidth: Self.columnWidth, alignment: .leading)
             .padding(24)
@@ -33,9 +37,19 @@ struct CompareResultView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    @ViewBuilder private var list: some View {
+        ForEach(listing.rows(folds: model.folds, opensRecalculated: model.opensRecalculated)) { row($0) }
+        if let nothing = screen.nothing {
+            Text(nothing).foregroundStyle(.compareQuiet).padding(.vertical, 12)
+        }
+        ForEach(screen.notLookedInto, id: \.self) { quiet($0) }
+        if let unchanged = screen.unchanged { quiet(unchanged) }
+        if let rest = screen.notCompared { quiet(rest) }
+    }
+
     private func quiet(_ text: String) -> some View {
         Text(text)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.compareQuiet)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 16)
     }
@@ -50,12 +64,11 @@ struct CompareResultView: View {
                     Text(summary).font(.title3).fixedSize(horizontal: false, vertical: true)
                 }
                 Text(screen.pair)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.compareQuiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(screen.cautions, id: \.self) { SimpleLineView(line: SimpleLine(kind: .warning, text: $0)) }
             if let key = screen.key { CompareKeyView(screen: key) { model.compareAgain(keys: $0) } }
-            if screen.hasSearch || !screen.groups.isEmpty { tools }
         }
     }
 
@@ -94,7 +107,7 @@ struct CompareResultView: View {
     @ViewBuilder private var search: some View {
         if screen.hasSearch {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "magnifyingglass").foregroundStyle(.compareQuiet).accessibilityHidden(true)
                 TextField(
                     localizer.t(.compareSearch),
                     text: Binding(
@@ -106,7 +119,7 @@ struct CompareResultView: View {
                     Button {
                         model.setFilter(CompareFilter(group: model.filter.group))
                     } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.compareQuiet)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(localizer.t(.compareSearchClear))
@@ -151,7 +164,7 @@ struct CompareResultView: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.compareQuiet)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 18)
             .padding(.vertical, 6)
@@ -160,7 +173,7 @@ struct CompareResultView: View {
     @ViewBuilder private func section(_ section: CompareListing.Section) -> some View {
         let title = VStack(alignment: .leading, spacing: 2) {
             Text(section.title).font(.headline)
-            Text(presenter.summary(section, filter: listing.filter)).font(.callout).foregroundStyle(.secondary)
+            Text(presenter.summary(section, filter: listing.filter)).font(.callout).foregroundStyle(.compareQuiet)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
@@ -199,10 +212,10 @@ struct CompareLineView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(line.place).fontWeight(.semibold).monospacedDigit()
                     if let context = line.context {
-                        Text(context).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).help(context)
+                        Text(context).foregroundStyle(.compareQuiet).lineLimit(1).truncationMode(.tail).help(context)
                     }
                     Spacer(minLength: 8)
-                    Text(line.what).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    Text(line.what).font(.callout).foregroundStyle(.compareQuiet).multilineTextAlignment(.trailing)
                 }
                 if line.before != nil || line.after != nil {
                     ViewThatFits(in: .horizontal) {
@@ -223,12 +236,12 @@ struct CompareLineView: View {
         if let before = line.before {
             Text(before)
                 .strikethrough(line.after == nil)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.compareQuiet)
                 .lineLimit(limit)
         }
         if let after = line.after {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if line.before != nil { Text(verbatim: "→").foregroundStyle(.secondary) }
+                if line.before != nil { Text(verbatim: "→").foregroundStyle(.compareQuiet) }
                 Text(after).fontWeight(.medium).lineLimit(limit)
             }
         }
@@ -265,7 +278,7 @@ private struct CompareKeyView: View {
             if let used = screen.used { Text(used).fixedSize(horizontal: false, vertical: true) }
             DisclosureGroup(isExpanded: Binding(get: { isExpanded ?? opened }, set: { isExpanded = $0 })) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(screen.text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(screen.text).foregroundStyle(.compareQuiet).fixedSize(horizontal: false, vertical: true)
                     if let shown {
                         if screen.sheets.count > 1 {
                             Picker(screen.sheetLabel, selection: Binding(get: { shown.id }, set: { sheet = $0 })) {

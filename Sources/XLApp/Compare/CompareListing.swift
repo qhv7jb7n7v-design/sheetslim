@@ -19,6 +19,8 @@ final class CompareListing: Sendable, Equatable {
         let title: String
         let summary: String
         let lines: [CompareLine]
+        /// The changes the filter lets through: a line about several cells counts as those that the words are in.
+        let found: Int
         /// Differences of this part of the page that the comparison did not list.
         let missing: Int
         /// Open until the person closes it.
@@ -40,11 +42,13 @@ final class CompareListing: Sendable, Equatable {
     init(_ all: [CompareSection], filter: CompareFilter) {
         self.filter = filter
         let words = filter.words
-        func passes(_ line: CompareLine) -> Bool {
-            if words.isEmpty { return true }
-            return [line.place, line.context, line.what, line.before, line.after].contains {
+        /// How many changes of the line the words are in.
+        func found(_ line: CompareLine) -> Int {
+            if words.isEmpty { return line.changes }
+            let isFound = [line.place, line.context, line.what, line.before, line.after].contains {
                 $0?.localizedStandardContains(words) == true
             }
+            return isFound ? line.changes : line.parts.reduce(0) { $0 + found($1) }
         }
         var counts: [CompareLine.Group: Int] = [:]
         var sections: [Section] = []
@@ -54,13 +58,17 @@ final class CompareListing: Sendable, Equatable {
             if Task.isCancelled { break }
             var edits: [CompareLine] = []
             var consequences: [CompareLine] = []
+            var changes = 0
             let isFound = !words.isEmpty && section.title.localizedStandardContains(words)
             for line in section.lines {
-                counts[line.group, default: 0] += 1
+                counts[line.group, default: 0] += line.changes
+                let number = isFound ? line.changes : found(line)
+                guard number > 0 else { continue }
                 if line.group == .recalculated {
-                    if filter.group == nil, isFound || passes(line) { consequences.append(line) }
-                } else if filter.group == nil || filter.group == line.group, isFound || passes(line) {
+                    if filter.group == nil { consequences.append(line) }
+                } else if filter.group == nil || filter.group == line.group {
                     edits.append(line)
+                    changes += number
                 }
             }
             let missing = filter.isOn ? .init() : section.missing
@@ -68,6 +76,7 @@ final class CompareListing: Sendable, Equatable {
                 recalculated.append(
                     Section(
                         id: section.id, title: section.title, summary: "", lines: consequences,
+                        found: consequences.count,
                         missing: missing.recalculated, startsOpen: true))
             }
             // a sheet that only came or went may have no line of its own
@@ -76,7 +85,7 @@ final class CompareListing: Sendable, Equatable {
             if startsOpen { opened += max(1, edits.count) }
             sections.append(
                 Section(
-                    id: section.id, title: section.title, summary: section.summary, lines: edits,
+                    id: section.id, title: section.title, summary: section.summary, lines: edits, found: changes,
                     missing: missing.edits, startsOpen: startsOpen))
         }
         self.sections = sections

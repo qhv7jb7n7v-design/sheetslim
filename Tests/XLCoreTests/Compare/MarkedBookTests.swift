@@ -9,6 +9,45 @@ import Testing
 
 private typealias Book = MarkTest
 
+/// Each cell once, by the colour that is seen; held against a count cell by cell.
+@Suite struct MarkedCellsTests {
+    @Test func thePartsComeToTheWhole() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<300 {
+            func some(_ limit: Int) -> [Int] { (1...limit).filter { _ in Int.random(in: 0...4, using: &random) == 0 } }
+            func lines(_ kind: LineDiff.Kind, _ limit: Int) -> [LineDiff] {
+                some(limit).map { LineDiff(kind: kind, old: kind == .added ? nil : 1, new: $0) }
+            }
+            let diff = Book.diff(
+                cells: some(12).flatMap { row in some(9).map { (row, $0) } },
+                rows: lines(.added, 12) + lines(.moved, 12), columns: lines(.added, 9) + lines(.moved, 9))
+            let used = GridArea(firstRow: 3, firstColumn: 2, lastRow: 10, lastColumn: 7)
+            let found = MarkAreas(diff, used: used).cells
+            var wanted = MarkedCells()
+            func has(_ lines: [LineDiff], _ kind: LineDiff.Kind, _ number: Int) -> Bool {
+                lines.contains { $0.kind == kind && $0.new == number }
+            }
+            for row in 1...12 {
+                for column in 1...9 {
+                    let (inRows, inColumns) = (3...10 ~= row, 2...7 ~= column)
+                    if diff.cells.contains(where: { $0.new == CompareAddress(row: row, column: column) }) {
+                        wanted.edited += 1
+                    } else if inColumns, has(diff.rows, .added, row) {
+                        wanted.inAddedRows += 1
+                    } else if inRows, has(diff.columns, .added, column) {
+                        wanted.inAddedColumns += 1
+                    } else if inColumns, has(diff.rows, .moved, row) {
+                        wanted.inMovedRows += 1
+                    } else if inRows, has(diff.columns, .moved, column) {
+                        wanted.inMovedColumns += 1
+                    }
+                }
+            }
+            #expect(found == wanted && found.total == wanted.total)
+        }
+    }
+}
+
 @Suite struct MarkedBookTests {
     private let space: MarkWorkspace
 
@@ -50,6 +89,7 @@ private typealias Book = MarkTest
         #expect(report.sheetName == "Изменения (2)")
         // 5 edited, a row of 4, a column of 10, one cell in both
         #expect(report.markedCells == 5 + 4 + 10 - 1)
+        #expect(report.marks == MarkedCells(edited: 5, inAddedRows: 4, inMovedColumns: 9))
         #expect(report.size == Int64(try Data(contentsOf: space.url("out.xlsx")).count))
         let workbook = try Book.text("/xl/workbook.xml", copy)
         #expect(workbook.contains("activeTab=\"0\" firstSheet=\"0\""))

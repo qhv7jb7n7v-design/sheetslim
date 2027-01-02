@@ -43,6 +43,29 @@ import XLReport
         #expect(none.groups.count == 2, "the numbers of the kinds do not depend on the filter")
     }
 
+    /// A line about several cells is found by any of them.
+    @Test func aSearchFindsACellOfMany() {
+        var sheet = SheetDiff(kind: .matched, oldName: "S", newName: "S")
+        sheet.cells = (2...60).map { row in
+            let place = CompareAddress(row: row, column: 1)
+            return CellDiff(
+                kind: .formula, old: place, new: place, before: CompareCell(value: .number(1), formula: "B\(row)"),
+                after: CompareCell(value: .number(Double(row * 1_001)), formula: "B\(row)+1"), rowLabel: "Cable \(row)x"
+            )
+        }
+        sheet.counts.cells[CellDiff.Kind.formula.rawValue] = 59
+        let sections = CompareWords.make(BookDiff(sheets: [sheet]), language: .en).sections
+        #expect(sections[0].lines.map(\.place) == ["A2:A60"])
+        for words in ["A37", "a2:a60", "cable 37x", "37,037", "B37+1"] {
+            let found = listing(CompareFilter(search: words), sections).sections
+            #expect(found.map(\.lines.count) == [1], "\(words)")
+            #expect(found.map(\.found) == [words == "a2:a60" ? 59 : 1], "\(words)")
+        }
+        #expect(listing(CompareFilter(search: "A61"), sections).sections.isEmpty)
+        // the filter counts changes, as the title does
+        #expect(listing(CompareFilter(), sections).groups.map(\.count) == [59])
+    }
+
     @Test func aLongListOpensOnlyItsBeginning() {
         var sections = (1...4).map { number in
             CompareSection(
@@ -152,6 +175,32 @@ import XLReport
         #expect(russian[4].contains("«Рецензирование»") && russian[4].contains("только в этой копии"))
         let english = try await screen(saved, .en).lines.map(\.text)
         #expect(english[2].hasPrefix("7 notes at the changed cells") && english[3].hasPrefix("2 changes have no notes"))
+    }
+
+    /// The number of coloured cells is not that of the changes, and the line says why.
+    @Test func theColouredCellsAreTakenApart() async throws {
+        func line(_ marks: MarkedCells, _ language: ReportLanguage, cells: Int? = nil) async throws -> String {
+            try await screen(
+                CompareSaved(
+                    url: CompareSamples.file("x.xlsx"), markedCells: cells ?? marks.total, sheetName: "C", marks: marks),
+                language
+            ).lines[1].text
+        }
+        #expect(
+            try await line(MarkedCells(edited: 3, inAddedRows: 32), .ru)
+                == "Выделено цветом 35 ячеек: 3 изменённые и 32 в добавленных строках.")
+        #expect(
+            try await line(
+                MarkedCells(edited: 1, inAddedRows: 4, inAddedColumns: 5, inMovedRows: 6, inMovedColumns: 7), .en)
+                == "23 cells are highlighted in colour: 1 changed, 4 in added rows, 5 in added columns, "
+                + "6 in moved rows and 7 in moved columns.")
+        #expect(
+            try await line(MarkedCells(inAddedRows: 32), .ru) == "Выделены цветом 32 ячейки: в добавленных строках.")
+        #expect(try await line(MarkedCells(edited: 2), .ru) == "На листах выделены цветом 2 изменённые ячейки.")
+        // numbers that do not come to the whole are not told
+        #expect(
+            try await line(MarkedCells(edited: 2, inAddedRows: 1), .ru, cells: 9)
+                == "На листах выделены цветом 9 изменённых ячеек.")
     }
 
     private func screen(_ saved: CompareSaved, _ language: ReportLanguage) async throws -> CompareSavedScreen {

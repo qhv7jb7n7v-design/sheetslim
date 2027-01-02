@@ -163,6 +163,8 @@ struct CompareSaved: Sendable, Equatable {
     /// Notes at the changed cells, and the changes that have none.
     var notes = 0
     var notesSkipped = 0
+    /// `markedCells` by the reason.
+    var marks = MarkedCells()
 }
 
 /// What the comparison needs from the core; tests hand in answers of their own.

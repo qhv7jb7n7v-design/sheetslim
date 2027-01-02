@@ -327,6 +327,52 @@ private struct Estimate {
         try draw(failed, "11-not-saved", large: 620)
     }
 
+    /// However far the list is scrolled, the search stands over it (design 10.2, З-10).
+    @Test(arguments: [false, true])
+    func theSearchStaysOverTheList(dark: Bool) async throws {
+        let desk = desk(.ru, .success(compared(.ru)))
+        await put(desk)
+        desk.perform(.compare)
+        await desk.model.task?.value
+        let host = NSHostingView(rootView: CompareRootView(desk: desk).background(Color(.windowBackgroundColor)))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 620), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = host
+        func settle() {
+            for _ in 0..<4 {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+            }
+        }
+        settle()
+        let scroll = try #require(scroller(in: host))
+        let page = try #require(scroll.documentView)
+        /// From the upper edge of the list as it is seen now.
+        func depth() throws -> CGFloat {
+            let field = try #require(fields(in: page).first)
+            let frame = field.convert(field.bounds, to: scroll)
+            return scroll.isFlipped ? frame.minY : scroll.bounds.height - frame.maxY
+        }
+        let before = try depth()
+        page.scroll(CGPoint(x: 0, y: 600))
+        settle()
+        #expect(scroll.contentView.bounds.minY > 400, "the page is long enough to be scrolled")
+        let after = try depth()
+        #expect(after >= 0 && after < 60 && after < before, "\(before) → \(after)")
+        let picture = try png(of: host, "scrolled")
+        if let folder = ProcessInfo.processInfo.environment["XLOPT_COMPARE_SHOTS"] {
+            try picture.write(to: URL(filePath: folder).appending(path: "12-scrolled-\(dark ? "dark" : "light").png"))
+        }
+    }
+
+    private func fields(in view: NSView) -> [NSTextField] {
+        ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap { fields(in: $0) }
+    }
+
     /// Twenty thousand open lines: a lazy column makes only those on the screen. No limit of time here, it would
     /// depend on the machine; the figure is printed.
     @Test func aLongListIsDrawn() async throws {

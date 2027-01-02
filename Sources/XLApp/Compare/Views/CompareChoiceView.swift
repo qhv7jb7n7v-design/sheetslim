@@ -14,13 +14,13 @@ struct CompareChoiceView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SimpleHeadline(title: screen.title)
                 Text(screen.text)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.compareQuiet)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .top, spacing: 12) {
                     place(screen.old)
                     Image(systemName: "arrow.right")
                         .font(.title2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.compareQuiet)
                         .frame(maxHeight: .infinity)
                         .accessibilityHidden(true)
                     place(screen.new)
@@ -32,7 +32,7 @@ struct CompareChoiceView: View {
                 Toggle(isOn: Binding(get: { screen.comparesFormats }, set: { compareFormats($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(screen.looks)
-                        Text(screen.looksNote).font(.callout).foregroundStyle(.secondary)
+                        Text(screen.looksNote).font(.callout).foregroundStyle(.compareQuiet)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 4)
@@ -68,11 +68,11 @@ private struct ComparePlaceView: View {
             VStack(spacing: 10) {
                 VStack(spacing: 1) {
                     Text(slot.title).font(.title3.weight(.semibold))
-                    Text(slot.note).font(.callout).foregroundStyle(.secondary)
+                    Text(slot.note).font(.callout).foregroundStyle(.compareQuiet)
                 }
                 if let name = slot.name { file(name) } else { empty }
                 Spacer(minLength: 0)
-                Text(slot.button).foregroundStyle(Color.accentColor)
+                Text(slot.button).foregroundStyle(.compareLink)
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
@@ -109,7 +109,7 @@ private struct ComparePlaceView: View {
 
     private var empty: some View {
         VStack(spacing: 8) {
-            Image(systemName: "tablecells").font(.system(size: 30)).foregroundStyle(.secondary)
+            Image(systemName: "tablecells").font(.system(size: 30)).foregroundStyle(.compareQuiet)
             Text(slot.drop).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 6)
@@ -120,7 +120,7 @@ private struct ComparePlaceView: View {
             Text(name).fontWeight(.medium).lineLimit(3).truncationMode(.middle).help(name)
             if slot.isWaiting { ProgressView().controlSize(.small) }
             ForEach(slot.details, id: \.self) { detail in
-                Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                Text(detail).font(.callout).foregroundStyle(.compareQuiet).lineLimit(2).truncationMode(.middle)
             }
             if let refusal = slot.refusal {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {

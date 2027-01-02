@@ -223,7 +223,7 @@ struct ComparePresenter {
 
     /// The heading of a sheet in the list: how many were found while something is looked for.
     func summary(_ section: CompareListing.Section, filter: CompareFilter) -> String {
-        filter.isOn ? string(.compareSectionFound, .integer(Int64(section.lines.count))) : section.summary
+        filter.isOn ? string(.compareSectionFound, .integer(Int64(section.found))) : section.summary
     }
 
     /// The words of the report for what the list leaves out.
@@ -249,7 +249,7 @@ struct ComparePresenter {
     private func saved(_ saved: CompareSaved) -> CompareSavedScreen {
         var lines = [SimpleLine(text: string(.compareSavedSheet, literal(saved.sheetName)))]
         if saved.markedCells > 0 {
-            lines.append(SimpleLine(text: string(.compareSavedMarks, .integer(Int64(saved.markedCells)))))
+            lines.append(SimpleLine(text: marked(saved)))
         }
         if saved.notes > 0 {
             lines.append(SimpleLine(text: string(.compareSavedNotes, .integer(Int64(saved.notes)))))
@@ -273,6 +273,28 @@ struct ComparePresenter {
         }
         return CompareSavedScreen(
             title: string(.compareSavedTitle), fileName: TextSafety.line(saved.url.lastPathComponent), lines: lines)
+    }
+
+    /// "35 cells are highlighted: 3 changed and 32 in added rows": the number is not that of the changes, so it is taken
+    /// apart. The parts are those of the count itself.
+    private func marked(_ saved: CompareSaved) -> String {
+        let (marks, total) = (saved.marks, TextArgument.integer(Int64(saved.markedCells)))
+        guard marks.total == saved.markedCells, marks.edited != marks.total else {
+            return string(.compareSavedMarks, total)
+        }
+        let lines: [(Int, UIKey)] = [
+            (marks.inAddedRows, .compareSavedMarksAddedRows), (marks.inAddedColumns, .compareSavedMarksAddedColumns),
+            (marks.inMovedRows, .compareSavedMarksMovedRows), (marks.inMovedColumns, .compareSavedMarksMovedColumns),
+        ].filter { $0.0 > 0 }
+        var parts = lines.map { localizer.integer(Int64($0.0)) + " " + string($0.1) }
+        if marks.edited > 0 { parts.insert(string(.compareSavedMarksEdited, .integer(Int64(marks.edited))), at: 0) }
+        // the only number has been said
+        if parts.count == 1 { parts = lines.map { string($0.1) } }
+        guard let last = parts.popLast() else { return string(.compareSavedMarks, total) }
+        let text =
+            parts.isEmpty
+            ? last : string(.compareSavedMarksAnd, .literal(parts.joined(separator: ", ")), .literal(last))
+        return string(.compareSavedMarksParts, total, .literal(text))
     }
 
     private func stopped(_ error: ExecutionError) -> SimpleStopped {

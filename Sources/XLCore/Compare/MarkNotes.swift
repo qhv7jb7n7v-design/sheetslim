@@ -347,22 +347,38 @@ struct MarkNoteChoice {
         guard !hosts.isEmpty else { return }
         let heads = Self.heads(wanted, sheets: sheets, hosts: hosts)
         var taken = hosts.mapValues(\.taken)
+        // a note of several cells does not take the place of another one
+        var reserved: [PartName: Set<MarkAreas.Cell>] = [:]
+        if wanted.contains(where: { $0.stretch != nil }) {
+            for note in wanted {
+                guard let part = sheets[note.link.sheet], let cell = Self.cell(note.link.address) else { continue }
+                reserved[part, default: []].insert(heads[part]?[cell] ?? cell)
+            }
+        }
         var length = 0
         for (index, note) in wanted.enumerated() where count < MarkedBook.noteLimit {
             if index % 4_096 == 0 { try Executor.checkCancellation() }
             guard let part = sheets[note.link.sheet], let cell = Self.cell(note.link.address), taken[part] != nil else {
                 continue
             }
-            let place = heads[part]?[cell] ?? cell
-            let text = MarkText.noteText(note.text)
+            var (address, place, asked) = (note.link.address, heads[part]?[cell] ?? cell, note.text)
+            if taken[part]?.contains(place) == true, let stretch = note.stretch {
+                for other in stretch.others(after: note.link.address) {
+                    guard let cell = Self.cell(other) else { break }
+                    let head = heads[part]?[cell] ?? cell
+                    if taken[part]?.contains(head) == true || reserved[part]?.contains(head) == true { continue }
+                    (address, place, asked) = (other, head, stretch.text)
+                    break
+                }
+            }
+            let text = MarkText.noteText(asked)
             guard !text.isEmpty, taken[part]?.contains(place) == false else { continue }
             length += text.utf8.count
             guard length <= Self.textLimit else { return }
             taken[part]?.insert(place)
             count += 1
             placed[part, default: []].append(
-                MarkSheetNotes.Note(
-                    row: Int(place.row), column: Int(place.column), wanted: note.link.address, text: text))
+                MarkSheetNotes.Note(row: Int(place.row), column: Int(place.column), wanted: address, text: text))
         }
     }
 
@@ -379,8 +395,9 @@ struct MarkNoteChoice {
     ) -> [PartName: [MarkAreas.Cell: MarkAreas.Cell]] {
         var cells: [PartName: Set<MarkAreas.Cell>] = [:]
         for note in wanted {
-            if let part = sheets[note.link.sheet], let cell = cell(note.link.address) {
-                cells[part, default: []].insert(cell)
+            guard let part = sheets[note.link.sheet] else { continue }
+            for address in [note.link.address] + (note.stretch?.others(after: note.link.address) ?? []) {
+                if let cell = cell(address) { cells[part, default: []].insert(cell) }
             }
         }
         var result: [PartName: [MarkAreas.Cell: MarkAreas.Cell]] = [:]

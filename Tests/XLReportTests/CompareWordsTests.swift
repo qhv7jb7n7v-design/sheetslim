@@ -228,9 +228,46 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         let words = CompareWords.make(diff, language: .ru)
         #expect(words.title == "Найдено 2 изменения")
         #expect(words.summary == "система дат (1900 или 1904), скрытые строки и столбцы")
-        let lines = words.sections[0].lines
+        // the book itself comes last
+        #expect(words.sections.map(\.id) == [1, 0])
+        let lines = words.sections[1].lines
         #expect(lines.map(\.what) == ["Даты считаются от другого года", "Скрытые строки или столбцы теперь другие"])
         #expect(lines.map(\.before) == [nil, "3"] && lines.map(\.after) == [nil, "5"])
+    }
+
+    /// What can be read comes before what can only be said to have changed (design 10.2, З-9).
+    @Test func theOrderOfTheSheets() {
+        func sheet(_ name: String, _ change: (inout SheetDiff) -> Void) -> SheetDiff {
+            var sheet = Sample.matched(name)
+            change(&sheet)
+            return Sample.counted(sheet)
+        }
+        let edit = Sample.cell(.value, 1, 1, Sample.number(1), Sample.number(2))
+        let diff = BookDiff(
+            sheets: [
+                sheet("same") { _ in }, sheet("note") { $0.notes = [TextChange(place: "A1", before: nil, after: "x")] },
+                sheet("rows") { $0.rows = [Sample.line(.removed, 1, nil)] }, SheetDiff(kind: .added, newName: "new"),
+                sheet("looks") { $0.cells = [Sample.cell(.format, 1, 1, .empty, .empty)] },
+                sheet("cells") { $0.cells = [edit] },
+            ], objects: [ObjectChange(object: .charts, kind: .changed, before: 2, after: 2)])
+        let titles = ["rows", "looks", "cells", "same", "note", "new (новый лист)", "Вся книга"]
+        let words = CompareWords.make(diff, language: .ru)
+        #expect(words.sections.map(\.title) == titles)
+        let marked = MarkedSheet.make(diff, files: CompareFileNames(old: "a", new: "b"), language: .ru)
+        #expect(marked.rows.filter(\.isHeading).map { $0.cells[0] } == titles.filter { $0 != "same" })
+        #expect(
+            words.sections.last?.lines.first?.what
+                == "Диаграммы изменились. Что именно, не показываем – сравните на глаз")
+        #expect(words.sections.last?.lines.first?.context == nil)
+    }
+
+    /// With one sheet in the book it is known where a chart is, and macros are on no sheet.
+    @Test func theOnlySheetIsNamed() {
+        let diff = BookDiff(
+            sheets: [Sample.matched("Продажи")],
+            objects: [ObjectChange(object: .charts, kind: .changed), ObjectChange(object: .macros, kind: .changed)])
+        let lines = CompareWords.make(diff, language: .ru).sections.last?.lines ?? []
+        #expect(lines.map(\.context) == ["Лист «Продажи»", nil] && lines[1].what == "Макросы изменились")
     }
 
     @Test func whatIsNotComparedIsAlwaysSaid() {
@@ -350,7 +387,8 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
             var sheet = Sample.matched(name)
             sheet.cells = (1...3).flatMap { (row: Int) in
                 [
-                    Sample.cell(.value, row, 1, Sample.number(1), Sample.number(2)),
+                    // not one edit for all
+                    Sample.cell(.value, row, 1, Sample.number(Double(row)), Sample.number(9)),
                     Sample.cell(.recalculated, row, 2, Sample.number(1), Sample.number(2)),
                 ]
             }

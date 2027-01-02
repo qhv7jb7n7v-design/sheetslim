@@ -29,6 +29,10 @@ public struct CompareLine: Sendable, Hashable, Identifiable {
     public var after: String?
     /// The cell of the new book; nil: it is gone.
     public var link: MarkedSheet.Link?
+    /// How many changes the line tells of.
+    public var changes = 1
+    /// The lines of the single cells, if it is about several: for a search, not for the eyes.
+    public var parts: [CompareLine] = []
 
     public init(
         id: Int, group: Group, tone: CompareTone, place: String, context: String? = nil, what: String,
@@ -48,7 +52,7 @@ public struct CompareLine: Sendable, Hashable, Identifiable {
 
 /// One sheet, or the book itself.
 public struct CompareSection: Sendable, Hashable, Identifiable {
-    /// 0: the book (names, objects); then the sheets in their order.
+    /// 0: the book (names, objects), which comes last; the others: the place in `BookDiff.sheets`, from 1.
     public var id: Int
     /// "Смета", "Лист переименован: «Смета» → «Смета 2»"
     public var title: String
@@ -88,6 +92,7 @@ public struct CompareWords: Sendable, Hashable {
     public var cautions: [String]
     /// "Не сравнивали: …": what may differ without a word about it. Always there.
     public var notCompared: String
+    /// Sheets with edited cells, rows or columns first, then the other sheets, then the book itself.
     public var sections: [CompareSection]
 
     public init(

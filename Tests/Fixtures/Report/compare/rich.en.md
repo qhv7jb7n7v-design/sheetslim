@@ -15,16 +15,6 @@ Many rows are almost the same. Some edits may be shown as one row removed and an
 
 Not compared: formatting of parts of a text within a cell, column widths and row heights, page margins and orientation, the look and position of charts and images, which rows and columns are hidden, the places of hyperlinks and shapes, the cells that links inside the workbook lead to, the size of array formula areas, the filtered area of a sheet and filters inside tables, the captions of buttons and other controls, the areas covered by conditional formatting and data validation.
 
-## The whole workbook
-
-3 changes: 1 name, charts, macros
-
-| Place | What changed | Before | After | Where it is |
-| --- | --- | --- | --- | --- |
-| Курс | Name changed | =Справочник!$B$2 | =Справочник!$B$3 |  |
-| Charts | Charts changed |  |  |  |
-| Macros | Macros added |  |  |  |
-
 ## Смета 2027 (was “Смета”)
 
 20 changes: 10 cells, 5 rows, 1 column, sheet name, 1 note, 1 merged area, formatting of 1 cell
@@ -93,6 +83,16 @@ The new version does not have this sheet
 | Place | What changed | Before | After | Where it is |
 | --- | --- | --- | --- | --- |
 | Sheet | Sheet removed | Черновик |  |  |
+
+## The whole workbook
+
+3 changes: 1 name, charts, macros
+
+| Place | What changed | Before | After | Where it is |
+| --- | --- | --- | --- | --- |
+| Курс | Name changed | =Справочник!$B$2 | =Справочник!$B$3 |  |
+| Charts | Charts changed. We do not show what exactly: compare by eye |  |  |  |
+| Macros | Macros added |  |  |  |
 
 Sheets without changes: Реквизиты
 
