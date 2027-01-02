@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import PDFKit
 import SwiftUI
 import Synchronization
 import Testing
@@ -188,16 +189,16 @@ import XLReport
         let bench = try Bench(CompareSamples.compared(blocker: .sourceNotWritable))
         defer { bench.folder.remove() }
         await bench.compare()
-        let place = bench.folder.url.appending(path: "report.md")
+        let place = bench.folder.url.appending(path: "report.pdf")
         bench.panel.places = [place]
         bench.desk.perform(.saveReport)
         await bench.desk.panelTask?.value
         await bench.desk.errand?.value
-        #expect(bench.panel.requests.last?.name == "Смета v2 (сравнение).md")
-        #expect(try String(contentsOf: place, encoding: .utf8) == "the report")
-        #expect(bench.model.notice == .reportSaved("report.md"))
+        #expect(bench.panel.requests.last?.name == "Смета v2 (сравнение).pdf")
+        #expect(try PDFDocument(data: Data(contentsOf: place))?.string?.contains("the report") == true)
+        #expect(bench.model.notice == .reportSaved("report.pdf"))
 
-        let link = bench.folder.url.appending(path: "trap.md")
+        let link = bench.folder.url.appending(path: "trap.pdf")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: bench.old)
         let before = try Data(contentsOf: bench.old)
         bench.panel.places = [link]

@@ -194,7 +194,7 @@ final class CompareDesk {
             // the program may be told to quit right after the panel
             errand = quitGuard.guarded(cleans: true) {
                 let outcome = await OffMain.run {
-                    Result { try ReportWriter.write(target.reportFile(result.report()), to: url) }
+                    Result { try ReportWriter.write(try target.reportFile(result.report()), to: url) }
                 }
                 switch outcome {
                 case .success: model.tell(.reportSaved(url.lastPathComponent))

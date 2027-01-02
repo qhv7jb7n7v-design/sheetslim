@@ -17,7 +17,7 @@ struct CompareTarget: Sendable {
 
     /// "Budget (comparison).xlsx" / "Бюджет (сравнение).xlsx"
     var bookName: String { name(fileExtension) }
-    var reportName: String { name(ExportKind.markdown.fileExtension) }
+    var reportName: String { name(ExportKind.pdf.fileExtension) }
 
     private func name(_ fileExtension: String) -> String {
         let localizer = Localizer(language: language)
@@ -42,7 +42,7 @@ struct CompareTarget: Sendable {
         let localizer = Localizer(language: language)
         return SavePanelRequest(
             name: reportName, directory: new.url.deletingLastPathComponent(),
-            fileExtension: ExportKind.markdown.fileExtension, prompt: localizer.t(.comparePanelPrompt),
+            fileExtension: ExportKind.pdf.fileExtension, prompt: localizer.t(.comparePanelPrompt),
             message: localizer.t(.comparePanelReport))
     }
 
@@ -63,9 +63,9 @@ struct CompareTarget: Sendable {
     }
 
     /// The report, ready for `ReportWriter`, which writes into neither of the two workbooks.
-    func reportFile(_ text: String) -> ReportFile {
+    func reportFile(_ text: String) throws -> ReportFile {
         ReportFile(
-            kind: .markdown, data: Data(text.utf8), defaultName: reportName, source: new.facts.mark,
-            copy: old.facts.mark)
+            kind: .pdf, data: try ReportPDF.data(markdown: text, title: new.name, language: language),
+            defaultName: reportName, source: new.facts.mark, copy: old.facts.mark)
     }
 }

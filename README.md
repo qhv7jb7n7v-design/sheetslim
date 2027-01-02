@@ -67,7 +67,7 @@
   Google Таблиц, несколько десятков причин, из-за которых Excel может не открыть книгу. Многие из этих причин и часть
   формул Google программа исправляет в копии, остальное из этого списка только показывает.
 
-Отчёт анализа и отчёт об оптимизации можно сохранить в Markdown (на языке интерфейса) или JSON. То же самое делает
+Отчёт анализа и отчёт об оптимизации можно сохранить в PDF, Markdown (на языке интерфейса) или JSON. То же самое делает
 командная строка `xlopt`; ещё она чинит книги (`xlopt repair`), адаптирует
 книги из Google Таблиц (`xlopt adapt`), сравнивает две версии книги (`xlopt compare`) и сверяет
 копию с исходным файлом (`xlopt validate`).
@@ -189,7 +189,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 показывает свой файл, новое окно — ⌘N.
 
 Расширенный вид — ⌘2, обратно в простой — ⌘1. В расширенном к операциям ведёт кнопка «Оптимизировать книгу…» на «Обзоре»
-(⇧⌘O), копию сохраняет ⌘S. Сохранить отчёт анализа: «Файл → Экспорт отчёта → Markdown…» (⇧⌘E) или «JSON…». Отчёт об
+(⇧⌘O), копию сохраняет ⌘S. Сохранить отчёт анализа: «Файл → Экспорт отчёта → PDF…» (⇧⌘E), «Markdown…» или «JSON…». Отчёт об
 оптимизации — там же, в подменю «Отчёт оптимизации», или с экрана результата.
 
 **Командная строка.**
@@ -411,7 +411,7 @@ Excel перенумеровывает стили и общие строки. К
 
 - Файлы не покидают Mac: у приложения нет доступа к сети, телеметрии и журналов нет.
 - Исходный файл открывается только для чтения. Приложение не может сохранить отчёт поверх анализируемой книги.
-- **Сохранённый отчёт (Markdown или JSON) содержит имя файла, имена листов, таблиц и сводных таблиц, кодовые имена VBA,
+- **Сохранённый отчёт (PDF, Markdown или JSON) содержит имя файла, имена листов, таблиц и сводных таблиц, кодовые имена VBA,
   до 200 неиспользуемых имён, до пяти имён стилей, адреса ячеек с проблемами и SHA-256 книги.** Путь к файлу и значения
   ячеек в отчёт не попадают. Адреса внешних связей и внешних картинок заменены хешами, ключ для них новый при каждом
   сохранении.
@@ -679,7 +679,7 @@ Before anything is written, the app shows:
   from Google Sheets, several dozen reasons why Excel may not open the workbook. The app fixes many of these
   reasons and some of the Google formulas in a copy; everything else on this list it only shows.
 
-The analysis report and the optimization report can be saved as Markdown (in the interface language) or JSON. The `xlopt`
+The analysis report and the optimization report can be saved as PDF, Markdown (in the interface language) or JSON. The `xlopt`
 command line does the same; it also repairs workbooks (`xlopt repair`), adapts workbooks from Google
 Sheets (`xlopt adapt`), compares two versions of a workbook (`xlopt compare`) and checks
 a copy against the original (`xlopt validate`).
@@ -800,7 +800,7 @@ Finder. Then click
 
 ⌘2 opens the advanced view, ⌘1 returns to the simple one. In the advanced view, “Optimize the Workbook…” on the
 “Overview” (⇧⌘O) leads to the operations, and ⌘S saves the copy. To save the analysis report: File → Export Report →
-Markdown… (⇧⌘E) or JSON…. The optimization report is there too, in the Optimization Report submenu, and on the result
+PDF… (⇧⌘E), Markdown… or JSON…. The optimization report is there too, in the Optimization Report submenu, and on the result
 screen.
 
 **The command line.**
@@ -1025,7 +1025,7 @@ repair` or `xlopt adapt` says what was changed, and the full list is in the `--l
 
 - Files never leave your Mac: the app has no network access, no telemetry and no logs.
 - The source file is opened read-only. The app cannot save a report over the workbook it analyzes.
-- **A saved report (Markdown or JSON) contains the file name, the names of sheets, tables and PivotTables, VBA code
+- **A saved report (PDF, Markdown or JSON) contains the file name, the names of sheets, tables and PivotTables, VBA code
   names, up to 200 unused defined names, up to five style names, the addresses of cells with problems and the SHA-256 of
   the workbook.** The file path and cell values are not included. Addresses of external links and external images are
   replaced with hashes under a new key on each save.

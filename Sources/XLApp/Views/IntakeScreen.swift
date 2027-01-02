@@ -183,7 +183,9 @@ struct IntakeScreen: View {
             CompareRootView(desk: compare)
                 .navigationTitle(localizer.t(.compareWindow))
         } else if isBatch {
-            BatchRootView(snapshot: many.batch.snapshot, language: session.language) { many.perform($0) }
+            BatchRootView(
+                snapshot: many.batch.snapshot, language: session.language,
+                openElsewhere: { many.openElsewhere($0) }, perform: { many.perform($0) })
         } else {
             single
         }

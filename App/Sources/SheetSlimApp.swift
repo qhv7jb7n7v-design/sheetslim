@@ -16,6 +16,8 @@ struct SheetSlimApp: App {
             ExportCommands()
             OptimizeCommands()
             ViewCommands()
+            HelpCommands()
         }
+        HelpScene()
     }
 }
