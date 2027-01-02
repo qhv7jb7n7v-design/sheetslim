@@ -18,6 +18,8 @@ public struct ReportScreen: Sendable {
     public let errorCount, warningCount, noteCount: Int
     /// "Errors: 1, warnings: 0, notes: 2"
     public let findingsSummary: String
+    /// "Problems found: 9": the same words and number as on the step "Findings" of the simple view.
+    public var problemsSummary = ""
     /// Of Preflight and of all modules, the worst first; only the groups that have something.
     public let findingGroups: [ReportFindingGroup]
     /// The section "Problems": what of `findingGroups` is a problem, by topic, and the rest.
@@ -35,6 +37,10 @@ public struct ReportScreen: Sendable {
         guard withOptimization, let first = sections.first else { return sections }
         return [first, .optimize] + sections.dropFirst()
     }
+
+    /// How many problems there are for both views: the rows of "Problems", one for a problem of many places. The notes
+    /// are not problems.
+    var problemCount: Int { problems.reduce(0) { $0 + $1.rows.count } }
 
     /// The problems say the workbook may not open in Excel.
     var mayNotOpen: Bool {

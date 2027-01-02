@@ -25,7 +25,8 @@ An optimized copy cannot be saved because:
 
 ### File
 
-- Warning: `F-02.unaccountedBytes` — The archive holds 1.0 KB outside its parts (1 fragment). Analysis only.
+- Warning: `F-02.unaccountedBytes` — Foreign data in the file: 1
+  - The archive holds 1.0 KB outside its parts (1 fragment). Analysis only.
 
 ## Modules
 

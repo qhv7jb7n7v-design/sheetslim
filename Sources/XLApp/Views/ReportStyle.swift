@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import XLCore
 import XLReport
@@ -105,5 +106,16 @@ extension View {
         frame(maxWidth: maxWidth, alignment: .leading)
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension Color {
+    /// Text that matters less than the rest. `.secondary` of the system has a contrast of about 3.9 : 1 on the window;
+    /// this one keeps at least 4.5 : 1, on the coloured cards too.
+    static let quietText = Color(nsColor: quietTextColor)
+
+    static let quietTextColor = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        return NSColor(srgbRed: isDark ? 0.74 : 0.34, green: isDark ? 0.74 : 0.34, blue: isDark ? 0.75 : 0.36, alpha: 1)
     }
 }

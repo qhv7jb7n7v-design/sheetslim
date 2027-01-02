@@ -34,12 +34,13 @@ struct OptimizeResultView: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             if screen.outcome == .saved {
-                bars
+                if let repair { RepairDoneView(words: repair.done) } else { bars }
                 verification
                 if let repair {
                     RepairListView(list: repair.list, titlesSingle: true, save: saveList)
                     RepairNotesDisclosure(notes: repair.notes)
                     SimpleDisclosureView(disclosure: repair.advice)
+                    bars
                 }
                 rows
             }
@@ -94,7 +95,7 @@ struct OptimizeResultView: View {
                     }
                 }
                 if let hint = openInExcel?.hint {
-                    Text(hint).font(.caption).foregroundStyle(.secondary)
+                    Text(hint).font(.caption).foregroundStyle(Color.quietText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let excelFailure {
@@ -136,18 +137,18 @@ struct OptimizeResultView: View {
     private var rows: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
             GridRow {
-                Text(screen.operationHeader).font(.caption).foregroundStyle(.secondary)
-                Text(screen.savedHeader).font(.caption).foregroundStyle(.secondary)
+                Text(screen.operationHeader).font(.caption).foregroundStyle(Color.quietText)
+                Text(screen.savedHeader).font(.caption).foregroundStyle(Color.quietText)
                     .gridColumnAlignment(.trailing)
             }
             ForEach(screen.rows) { row in
                 GridRow {
                     // one stop for a row: "Recompression of parts, −2.9 MB"
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(row.name).foregroundStyle(row.isService ? .secondary : .primary)
+                        Text(row.name).foregroundStyle(row.isService ? Color.quietText : .primary)
                             .fixedSize(horizontal: false, vertical: true)
                         if let detail = row.detail {
-                            Text(detail).font(.caption).foregroundStyle(.secondary)
+                            Text(detail).font(.caption).foregroundStyle(Color.quietText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -193,7 +194,7 @@ struct OptimizeResultView: View {
     /// The file holds names of the workbook: said before it is saved, not after.
     private func exportWarning(_ export: OptimizationExport) -> some View {
         Text(export.localizer.t(export.warning))
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(Color.quietText)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -213,7 +214,7 @@ struct OptimizeResultView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(note.text).fixedSize(horizontal: false, vertical: true)
                             ForEach(note.details, id: \.self) {
-                                Text($0).font(.caption).foregroundStyle(.secondary)
+                                Text($0).font(.caption).foregroundStyle(Color.quietText)
                             }
                         }
                     }
@@ -245,7 +246,7 @@ struct OptimizeResultView: View {
                             Text(screen.details.beforeHeader).gridColumnAlignment(.trailing)
                             Text(screen.details.afterHeader).gridColumnAlignment(.trailing)
                         }
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.quietText)
                         ForEach(screen.details.parts) { part in
                             GridRow {
                                 Text(part.part).lineLimit(1).truncationMode(.middle)

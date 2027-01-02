@@ -161,7 +161,7 @@ struct SimplePresenter: Sendable {
     private func ofSize(
         _ finding: SimpleFinding, plan: SimplePlan?, screen: PlanScreen?, report: ReportScreen, hasMacros: Bool
     ) -> SimpleFoundScreen {
-        let problems = problems(report)
+        let problems = problems(report, finding == .optimizable ? plan : nil, screen)
         switch finding {
         case .loading:
             return SimpleFoundScreen(title: string(.optimizeLoading), lines: [])
@@ -262,8 +262,10 @@ struct SimplePresenter: Sendable {
             .sorted { $0.bytes > $1.bytes }.map { string($0.key) }
         // the preview alone is not named: Excel does not always create it again
         if bytes("PKG-003") != nil { parts.append(string(.simplePartService)) }
-        if !parts.isEmpty { return string(.simpleFoundWillLead, .literal(parts.joined(separator: ", "))) }
-        return bytes("PKG-001") == nil ? nil : string(.simpleFoundWillPackOnly)
+        let packs = bytes("PKG-001") != nil
+        guard !parts.isEmpty else { return packs ? string(.simpleFoundWillPackOnly) : nil }
+        return string(
+            packs ? .simpleFoundWillPackLead : .simpleFoundWillLead, .literal(parts.joined(separator: ", ")))
     }
 
     private func whatExactly(_ cards: [PlanCard]) -> [SimpleDisclosure] {
@@ -279,18 +281,57 @@ struct SimplePresenter: Sendable {
         ]
     }
 
-    private func problems(_ report: ReportScreen) -> [SimpleDisclosure] {
+    /// What the user has to look at, open, and what the copy of this very workbook will be without, closed. Without a
+    /// plan everything is for the user.
+    private func problems(_ report: ReportScreen, _ plan: SimplePlan?, _ screen: PlanScreen?) -> [SimpleDisclosure] {
         // why it may not open stands above, open
         let rows = report.problems.filter { $0.topic != .opening }.flatMap(\.rows)
         guard !rows.isEmpty else { return [] }
-        return [
-            SimpleDisclosure(
-                title: string(.simpleFoundWhatWrong, .integer(Int64(rows.count))),
-                items: rows.enumerated().map { index, row in
-                    SimpleItem(id: index, title: row.finding.message, text: row.advice?.value)
-                })
-        ]
+        var (yours, ours): ([SimpleItem], [SimpleItem]) = ([], [])
+        for (index, row) in rows.enumerated() {
+            if let words = plan.flatMap({ ourWords(row, plan: $0, screen: screen) }) {
+                ours.append(SimpleItem(id: index, title: row.finding.message, text: string(words)))
+            } else {
+                yours.append(SimpleItem(id: index, title: row.finding.message, text: Self.yourWords(row)))
+            }
+        }
+        func number(_ items: [SimpleItem]) -> TextArgument { .integer(Int64(items.count)) }
+        var found: [SimpleDisclosure] = []
+        if !yours.isEmpty {
+            found.append(
+                SimpleDisclosure(title: string(.simpleFoundYours, number(yours)), items: yours, isOpen: true))
+        }
+        if !ours.isEmpty {
+            found.append(SimpleDisclosure(title: string(.simpleFoundOurs, number(ours)), items: ours))
+        }
+        found[0].heading = report.problemsSummary
+        return found
     }
+
+    /// nil: nothing that is offered for this workbook takes the problem away.
+    private func ourWords(_ row: ReportProblemRow, plan: SimplePlan, screen: PlanScreen?) -> UIKey? {
+        guard let operation = ProblemCatalog.kind(of: FindingCode(rawValue: row.finding.code))?.operation else {
+            return nil
+        }
+        func isIts(_ id: OpportunityID) -> Bool {
+            id.rawValue == operation.rawValue || id.rawValue.hasPrefix(operation.rawValue + ".")
+        }
+        let taken = screen?.cards.filter { $0.isSelected && plan.automatic.contains($0.id) } ?? []
+        if taken.contains(where: { isIts($0.id) }) { return .simpleFoundOursAuto }
+        let useless = useless(screen)
+        let isAsked = plan.questions.contains { !$0.isUseless(useless) && $0.opportunities.contains(where: isIts) }
+        return isAsked ? .simpleFoundOursAsked : nil
+    }
+
+    /// The sheets and the cells, when the heading does not have them, and what can be done.
+    private static func yourWords(_ row: ReportProblemRow) -> String? {
+        var lines = Array(row.wordings.prefix(wordingLimit))
+        if row.wordings.count > wordingLimit { lines.append("\u{2026}") }
+        if let advice = row.advice?.value { lines.append(advice) }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    private static let wordingLimit = 3
 
     private static func firstSentence(_ text: String) -> String {
         guard let end = text.range(of: ". ") else { return text }
@@ -360,7 +401,25 @@ struct SimplePresenter: Sendable {
         if let saved { spoken += " " + string(.optimizeFigureSpokenSaves, .literal(saved)) }
         return SimpleQuestionRow(
             id: question.id, title: title, text: text, figure: saved.map { "\u{2212}" + $0 }, isOn: isOn,
-            isRequired: question.isRequired, spoken: spoken)
+            isRequired: question.isRequired, spoken: spoken, list: list(question))
+    }
+
+    /// The names and links this very question takes away, as it is ticked now.
+    private func list(_ question: SimpleQuestion) -> SimpleNamesList? {
+        let (names, links) = (question.nameIndexes, question.linkNumbers)
+        guard !(names.isEmpty && links.isEmpty) else { return nil }
+        let (nameCount, linkCount) = (
+            TextArgument.integer(Int64(names.count)), TextArgument.integer(Int64(links.count))
+        )
+        let title =
+            if links.isEmpty {
+                string(.simpleNamesShow, nameCount)
+            } else if names.isEmpty {
+                string(.simpleNamesShowLinks, linkCount)
+            } else {
+                string(.simpleNamesShowBoth, nameCount, linkCount)
+            }
+        return SimpleNamesList(title: title, names: names, links: links)
     }
 
     func title(_ question: SimpleQuestion) -> String {
@@ -569,6 +628,9 @@ struct SimplePresenter: Sendable {
             }
         if result.verificationPassed {
             lines.append(SimpleLine(kind: .passed, text: string(.simpleCopyDoneSource)))
+        }
+        if hasMacros, result.macrosIntact {
+            lines.append(SimpleLine(kind: .passed, text: string(.simpleCopyDoneMacrosSame)))
         }
         if let words = result.notExcel { lines.append(SimpleLine(text: words)) }
         if hasMacros { lines.append(SimpleLine(text: string(.simpleCopyDoneMacros))) }

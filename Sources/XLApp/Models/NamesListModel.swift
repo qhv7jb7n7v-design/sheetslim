@@ -53,6 +53,8 @@ public final class NamesListModel {
     @ObservationIgnored private let names: [(index: UInt32, group: NameGroup)]
     @ObservationIgnored private let links: [UInt32]
     @ObservationIgnored private var wanted: Set<RowID> = []
+    /// The lists of a part of these names and links: they read the same workbook, so they end with this one.
+    @ObservationIgnored private var parts: [Part] = []
     /// The rows on the screen; their words are kept when the others are dropped.
     @ObservationIgnored private var visible: Set<RowID> = []
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -84,7 +86,36 @@ public final class NamesListModel {
         rows = shown()
     }
 
+    private init(
+        source: NamesListSource, readers: FileReaders, names: [(index: UInt32, group: NameGroup)], links: [UInt32]
+    ) {
+        self.source = source
+        self.readers = readers
+        self.names = names
+        self.links = links
+        kind = names.isEmpty ? .links : .names
+        rows = shown()
+    }
+
+    private struct Part {
+        weak var model: NamesListModel?
+    }
+
+    /// The same list with only these names, by their places in the workbook, and these links, by their numbers: what one
+    /// question of the simple view is about.
+    func part(names wantedNames: [UInt32], links wantedLinks: [UInt32]) -> NamesListModel {
+        let (named, linked) = (Set(wantedNames), Set(wantedLinks))
+        let part = NamesListModel(
+            source: source, readers: readers, names: names.filter { named.contains($0.index) },
+            links: links.filter(linked.contains))
+        if isClosed { part.close() }
+        parts = parts.filter { $0.model != nil } + [Part(model: part)]
+        return part
+    }
+
     func close() {
+        for part in parts { part.model?.close() }
+        parts = []
         isClosed = true
         loadTask?.cancel()
         searchTask?.cancel()

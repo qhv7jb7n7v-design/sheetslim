@@ -21,7 +21,8 @@
 
 ### File
 
-- `A-03.exactDuplicates` — Copies of one image: 2; the extra ones take 196 B.
+- `A-03.exactDuplicates` — Identical images: 2
+  - Copies of one image: 2; the extra ones take 196 B.
   - **Why it matters**
     - The same picture takes space several times.
   - **What to do**

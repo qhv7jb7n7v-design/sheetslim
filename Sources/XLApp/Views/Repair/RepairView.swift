@@ -55,12 +55,12 @@ struct RepairView: View {
             .padding(10)
             .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
         }
-        if let more = choice.moreCauses { words(more).foregroundStyle(.secondary) }
+        if let more = choice.moreCauses { words(more).foregroundStyle(Color.quietText) }
         Divider()
         words(choice.section)
             .font(.title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
-        words(choice.hint).foregroundStyle(.secondary)
+        words(choice.hint).foregroundStyle(Color.quietText)
         if let also = choice.also { RepairAlsoView(also: also) }
         VStack(alignment: .leading, spacing: 9) {
             if let signature = choice.signature {
@@ -78,7 +78,7 @@ struct RepairView: View {
         .accessibilityLabel(choice.section)
         if let formulas = choice.formulas { SimpleDisclosureView(disclosure: formulas) }
         if let about = choice.about { SimpleDisclosureView(disclosure: about) }
-        words(choice.footer).foregroundStyle(.secondary)
+        words(choice.footer).foregroundStyle(Color.quietText)
         if let notes = choice.notes {
             Divider()
             words(notes.title)
@@ -96,7 +96,19 @@ struct RepairView: View {
                 .padding(10)
                 .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
         }
-        words(cannot.next)
+        if let title = cannot.stepsTitle {
+            words(title)
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+        }
+        ForEach(Array(cannot.steps.enumerated()), id: \.offset) { index, step in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: "\(index + 1).").monospacedDigit()
+                words(step)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        if let next = cannot.next { words(next) }
         if let ours = cannot.ours { SimpleDisclosureView(disclosure: ours) }
     }
 
@@ -115,10 +127,10 @@ private struct RepairItemView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.title).fontWeight(.medium)
             if let figure = item.figure {
-                Text(figure).monospacedDigit().foregroundStyle(.secondary)
+                Text(figure).monospacedDigit().foregroundStyle(Color.quietText)
             }
             if let text = item.text {
-                Text(text).foregroundStyle(.secondary)
+                Text(text).foregroundStyle(Color.quietText)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -170,7 +182,7 @@ private struct RepairWorkingView: View {
         .accessibilityHidden(true)
         if let note = working.note {
             Text(note)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

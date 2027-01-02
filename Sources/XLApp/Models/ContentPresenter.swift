@@ -591,12 +591,22 @@ public struct ContentPresenter: Sendable {
         if isTooMany { obstacles.append((string(.repairCantTooMany), string(.repairCantTooManyAdvice))) }
         // too many places: what we could fix alone is no news
         let ours = isTooMany ? [] : input.questions
+        // of Google Sheets the way back is one and the same; too many places are not for a hand
+        let isGoogle = mode == .adapt
+        let steps = isGoogle || isTooMany ? [] : steps(leftovers)
+        let next: String? =
+            if isGoogle {
+                string(.googleCantNext)
+            } else {
+                ours.isEmpty ? nil : string(.repairCantAfterwards, number(ours.count))
+            }
         return RepairCannotScreen(
             title: string(.repairCantTitle), lead: string(.repairCantLead),
             obstacles: obstacles.enumerated().map {
                 SimpleItem(id: $0.offset, title: $0.element.title, text: $0.element.text)
             },
-            next: string(ours.isEmpty ? .repairCantNext : .repairCantNextOurs),
+            stepsTitle: steps.isEmpty ? nil : string(.repairCantSteps), steps: steps,
+            next: next,
             ours: ours.isEmpty
                 ? nil
                 : SimpleDisclosure(
@@ -604,6 +614,41 @@ public struct ContentPresenter: Sendable {
                     items: ours.enumerated().map { index, question in
                         SimpleItem(id: index, title: title(question))
                     }))
+    }
+
+    /// What may help with any such workbook, then what to correct by hand and where. "Try": whether another program
+    /// opens this very file is not known.
+    private func steps(_ leftovers: [ContentLeftover]) -> [String] {
+        let forHand = leftovers.filter(\.isForHand)
+        var steps = [string(.repairCantStepExcel), string(.repairCantStepOther)]
+        let merged = forHand.filter { $0.cause.rawValue == "A-09.mergeOverlap" }
+        if !merged.isEmpty { steps.append(string(.repairCantStepMerge, .literal(places(merged)))) }
+        let others = forHand.filter { $0.cause.rawValue != "A-09.mergeOverlap" }
+        if !others.isEmpty {
+            let named = places(others)
+            steps.append(
+                named.isEmpty ? string(.repairCantStepFixAbove) : string(.repairCantStepFix, .literal(named)))
+        }
+        if forHand.isEmpty { steps.append(string(.repairCantStepSave)) }
+        steps.append(string(.repairCantStepReturn))
+        return steps
+    }
+
+    /// Empty when one of them has no place that a person could find.
+    private func places(_ leftovers: [ContentLeftover]) -> String {
+        var known: Set<ContentPlace> = []
+        let all = leftovers.map(\.place).filter { known.insert($0).inserted }
+        guard all.allSatisfy(Self.isNamed) else { return "" }
+        let list = all.prefix(Self.placeLimit).map(content.place).joined(separator: "; ")
+        guard all.count > Self.placeLimit else { return list }
+        return list + "; " + string(.repairCantMore, number(all.count - Self.placeLimit))
+    }
+
+    private static func isNamed(_ place: ContentPlace) -> Bool {
+        switch place {
+        case .part, .workbook: false
+        default: true
+        }
     }
 
     private func obstacle(
@@ -620,12 +665,7 @@ public struct ContentPresenter: Sendable {
             )
         }
         let title = string(own.title ?? .repairTitle)
-        let named = places.filter {
-            switch $0 {
-            case .part, .workbook: false
-            default: true
-            }
-        }
+        let named = places.filter(Self.isNamed)
         guard !named.isEmpty else { return (title, string(own.advice)) }
         var list = named.prefix(Self.placeLimit).map(content.place).joined(separator: "; ")
         if named.count > Self.placeLimit {
@@ -712,12 +752,12 @@ public struct ContentPresenter: Sendable {
     func saved(_ saved: SimpleSaved, input: RepairInput) -> SimpleSaved {
         // also "the cells were not changed", which is true of the corrected workbook only
         let intact = string(.simpleCopyDoneSource)
+        let macros = keepsMacros(input) ? string(.simpleCopyDoneMacrosSame) : nil
         let rest = saved.lines.filter {
-            $0.kind == .passed ? $0.text == intact : $0.text != string(.optimizeResultNotExcel)
+            $0.kind == .passed
+                ? $0.text == intact || $0.text == macros : $0.text != string(.optimizeResultNotExcel)
         }
-        var lines = [
-            SimpleLine(kind: .passed, text: string(.repairDoneFixed, number(max(input.causes.count, 1))))
-        ]
+        var lines = [SimpleLine(kind: .passed, text: string(.repairDoneNoOther))]
         if !rest.contains(where: { $0.kind == .warning }) {
             lines.append(SimpleLine(kind: .passed, text: string(.repairDoneSame)))
         }
@@ -735,11 +775,33 @@ public struct ContentPresenter: Sendable {
             details: saved.details, repair: savedPart(input))
     }
 
+    /// The check of the repair has found no difference that is not on its list, and the list has no macros.
+    private func keepsMacros(_ input: RepairInput) -> Bool {
+        guard case .repaired(_, let report) = input.state, report.l1.passed, report.l2.passed else { return false }
+        return !report.fixes.contains { fix in
+            fix.edits.contains { edit in
+                let name = edit.part.rawValue.lowercased()
+                return name.contains("vbaproject") || name.contains("/macrosheets/")
+            }
+        }
+    }
+
+    /// The first words of the result. Of Google Sheets the cells are counted: one change may be thousands of them.
+    private func done(_ input: RepairInput) -> String {
+        guard mode == .adapt else { return string(.repairDoneFixed, number(max(input.causes.count, 1))) }
+        let places = input.questions.lazy.flatMap(\.changes).flatMap { [$0.place] + $0.alsoAt }
+        let isOfCells = places.allSatisfy { if case .cells = $0 { true } else { false } }
+        return isOfCells
+            ? string(.googleDoneFixed, number(Self.cells(places)))
+            : string(.googleDoneChanged, number(input.questions.reduce(0) { $0 + $1.changes.count }))
+    }
+
     /// The same on the result of both views.
     func savedPart(_ input: RepairInput) -> RepairSavedPart {
         let count = input.questions.reduce(0) { $0 + $1.changes.count }
         let changes = Array(input.questions.lazy.flatMap(\.changes).prefix(RepairList.rowLimit))
         return RepairSavedPart(
+            done: done(input),
             list: list(
                 changes, count: count, title: string(.repairDoneChanges, number(count)), canSave: true,
                 consequences: input.questions.lazy.flatMap(\.changes).dropFirst(RepairList.rowLimit)
@@ -774,8 +836,9 @@ public struct ContentPresenter: Sendable {
         .repairKeep: .googleKeep, .repairStart: .googleStart, .repairLeft: .googleLeft,
         .repairListing: .googleListing, .repairWorking: .googleWorking, .repairCancelled: .googleCancelled,
         .repairNotSaved: .googleNotSaved, .repairCantTitle: .googleCantTitle, .repairCantLead: .googleCantLead,
-        .repairCantNext: .googleCantNext, .repairCantNextOurs: .googleCantNext, .repairCantOurs: .googleCantOurs,
-        .repairCantTooMany: .googleCantTooMany, .repairDoneFixed: .googleDoneFixed, .repairDoneSame: .googleDoneSame,
+        .repairCantOurs: .googleCantOurs,
+        .repairCantTooMany: .googleCantTooMany, .repairDoneNoOther: .googleDoneNoOther,
+        .repairDoneSame: .googleDoneSame,
         .repairDoneTry: .googleDoneTry, .repairDoneStillClosedText: .googleDoneStillClosedText,
         .repairFailedAfter: .googleFailedAfter, .repairFailedDiskFull: .googleFailedDiskFull,
         .repairFailedList: .googleFailedList, .repairFailedRemains: .googleFailedRemains,

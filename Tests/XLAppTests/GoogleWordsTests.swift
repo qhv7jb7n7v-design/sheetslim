@@ -28,7 +28,7 @@ import Testing
     }
 
     /// НФТ-5
-    @Test func everyCheckboxSaysWhenNotToTickIt() {
+    @Test func everyCheckboxSaysWhatToCheck() {
         let keys: [UIKey] = [
             .googleQRecordText, .googleQDifferenceText, .googleQRewrittenText, .googleQValueText, .googleQErrorText,
         ]
@@ -36,8 +36,12 @@ import Testing
             let isRecord = key == .googleQRecordText
             let russian = Localizer(language: .ru).string(key.rawValue)
             let english = Localizer(language: .en).string(key.rawValue)
-            #expect(russian.contains(isRecord ? "Причин не отмечать нет" : "Не отмечайте, если"), "\(key)")
-            #expect(english.contains(isRecord ? "no reason to leave this off" : "Leave this off if"), "\(key)")
+            #expect(
+                russian.contains(isRecord ? "Значения и смысл формул не меняются" : "Проверьте в копии: "), "\(key)")
+            #expect(
+                english.contains(
+                    isRecord ? "The values and the meaning of the formulas do not change" : "Check in the copy: "),
+                "\(key)")
         }
     }
 

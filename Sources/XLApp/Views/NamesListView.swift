@@ -29,15 +29,14 @@ struct NamesListView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(text(.optimizeListNote))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .fixedSize(horizontal: false, vertical: true)
-            controls
-            list
+            NamesListTable(model: model, text: text)
             if let failure {
                 Label(failure, systemImage: "xmark.octagon").fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Text(count).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                NamesListCount(model: model, localizer: localizer)
                 Spacer()
                 Button(text(.optimizeListSave)) { saving = Task { await save() } }
                     .disabled(model.nameCount + model.linkCount == 0)
@@ -52,86 +51,6 @@ struct NamesListView: View {
             // a panel still open over this sheet goes with it
             saving?.cancel()
             model.close()
-        }
-    }
-
-    @ViewBuilder private var controls: some View {
-        HStack(spacing: 12) {
-            if model.nameCount > 0, model.linkCount > 0 {
-                Picker(text(.optimizeListKind), selection: kindBinding) {
-                    Text(text(.optimizeListNames)).tag(NamesListModel.Kind.names)
-                    Text(text(.optimizeListLinks)).tag(NamesListModel.Kind.links)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-            }
-            if model.kind == .names {
-                Picker(text(.optimizeListGroup), selection: groupBinding) {
-                    Text(text(.optimizeListAllGroups)).tag(NameGroup?.none)
-                    ForEach(NameGroup.allCases, id: \.self) { group in
-                        Text(localizer.string("ui.optimize.names.filter.\(Self.key(group))")).tag(
-                            NameGroup?.some(group))
-                    }
-                }
-                .fixedSize()
-            }
-            TextField(text(.optimizeListSearch), text: queryBinding)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(text(.optimizeListSearch))
-        }
-    }
-
-    private var list: some View {
-        List(model.rows) { id in
-            let row = model.loaded[id]
-            VStack(alignment: .leading, spacing: 1) {
-                Text(row?.title ?? "…").textSelection(.enabled)
-                Text(row?.detail ?? " ").font(.callout).foregroundStyle(.secondary)
-                if id.kind == .names {
-                    Text(row?.reference ?? " ").font(.callout.monospaced()).textSelection(.enabled)
-                }
-            }
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .accessibilityElement(children: .combine)
-            .onAppear { model.need(id, language: localizer.language) }
-            .onDisappear { model.gone(id) }
-        }
-        .overlay {
-            if model.isSearching {
-                ProgressView(text(.optimizeListSearching))
-            } else if model.searchFailed {
-                Label(text(.optimizeListSearchFailed), systemImage: "xmark.octagon")
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if model.rows.isEmpty {
-                Text(text(.optimizeListEmpty)).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var count: String {
-        localizer.string(UIKey.optimizeListCount.rawValue, [.literal(localizer.integer(Int64(model.rows.count)))])
-    }
-
-    private var kindBinding: Binding<NamesListModel.Kind> {
-        Binding(get: { model.kind }, set: { model.show($0) })
-    }
-
-    private var groupBinding: Binding<NameGroup?> {
-        Binding(get: { model.group }, set: { model.show(.names, group: $0) })
-    }
-
-    private var queryBinding: Binding<String> {
-        Binding(get: { model.query }, set: { model.search($0) })
-    }
-
-    private static func key(_ group: NameGroup) -> String {
-        switch group {
-        case .broken: "broken"
-        case .external: "external"
-        case .ordinary: "ordinary"
-        case .hidden: "hidden"
         }
     }
 
@@ -200,4 +119,107 @@ private struct SheetMark: NSViewRepresentable {
     }
 
     func updateNSView(_ view: Mark, context: Context) {}
+}
+
+/// The search, the group and the rows: on the sheet, and under a question of the simple view.
+struct NamesListTable: View {
+    let model: NamesListModel
+    let text: ReportText
+
+    private var localizer: Localizer { text.localizer }
+
+    var body: some View {
+        controls
+        list
+    }
+
+    @ViewBuilder private var controls: some View {
+        HStack(spacing: 12) {
+            if model.nameCount > 0, model.linkCount > 0 {
+                Picker(text(.optimizeListKind), selection: kindBinding) {
+                    Text(text(.optimizeListNames)).tag(NamesListModel.Kind.names)
+                    Text(text(.optimizeListLinks)).tag(NamesListModel.Kind.links)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            if model.kind == .names {
+                Picker(text(.optimizeListGroup), selection: groupBinding) {
+                    Text(text(.optimizeListAllGroups)).tag(NameGroup?.none)
+                    ForEach(NameGroup.allCases, id: \.self) { group in
+                        Text(localizer.string("ui.optimize.names.filter.\(Self.key(group))")).tag(
+                            NameGroup?.some(group))
+                    }
+                }
+                .fixedSize()
+            }
+            TextField(text(.optimizeListSearch), text: queryBinding)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(text(.optimizeListSearch))
+        }
+    }
+
+    private var list: some View {
+        List(model.rows) { id in
+            let row = model.loaded[id]
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row?.title ?? "…").textSelection(.enabled)
+                Text(row?.detail ?? " ").font(.callout).foregroundStyle(Color.quietText)
+                if id.kind == .names {
+                    Text(row?.reference ?? " ").font(.callout.monospaced()).textSelection(.enabled)
+                }
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .accessibilityElement(children: .combine)
+            .onAppear { model.need(id, language: localizer.language) }
+            .onDisappear { model.gone(id) }
+        }
+        .overlay {
+            if model.isSearching {
+                ProgressView(text(.optimizeListSearching))
+            } else if model.searchFailed {
+                Label(text(.optimizeListSearchFailed), systemImage: "xmark.octagon")
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if model.rows.isEmpty {
+                Text(text(.optimizeListEmpty)).foregroundStyle(Color.quietText)
+            }
+        }
+    }
+
+    private var kindBinding: Binding<NamesListModel.Kind> {
+        Binding(get: { model.kind }, set: { model.show($0) })
+    }
+
+    private var groupBinding: Binding<NameGroup?> {
+        Binding(get: { model.group }, set: { model.show(.names, group: $0) })
+    }
+
+    private var queryBinding: Binding<String> {
+        Binding(get: { model.query }, set: { model.search($0) })
+    }
+
+    private static func key(_ group: NameGroup) -> String {
+        switch group {
+        case .broken: "broken"
+        case .external: "external"
+        case .ordinary: "ordinary"
+        case .hidden: "hidden"
+        }
+    }
+}
+
+struct NamesListCount: View {
+    let model: NamesListModel
+    let localizer: Localizer
+
+    var body: some View {
+        Text(
+            localizer.string(
+                UIKey.optimizeListCount.rawValue, [.literal(localizer.integer(Int64(model.rows.count)))])
+        )
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(Color.quietText)
+    }
 }

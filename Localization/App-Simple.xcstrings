@@ -417,6 +417,22 @@
         }
       }
     },
+    "ui.simple.copy.done.macrosSame": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The macros are copied unchanged."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макросы скопированы без изменений."
+          }
+        }
+      }
+    },
     "ui.simple.copy.done.more": {
       "localizations": {
         "en": {
@@ -710,13 +726,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This workbook has macros. We copy them unchanged and never run them."
+            "value": "The macros stay as they are. We do not run them."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В книге есть макросы. Мы копируем их без изменений и не запускаем."
+            "value": "Макросы останутся как есть. Мы их не запускаем."
           }
         }
       }
@@ -849,6 +865,54 @@
         }
       }
     },
+    "ui.simple.found.ours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We take care of these: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это уберём мы: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.simple.found.ours.asked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We will ask you about this at the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросим вас об этом на следующем шаге."
+          }
+        }
+      }
+    },
+    "ui.simple.found.ours.auto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We remove this without asking: values, formulas and the look of the sheets stay the same."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберём без вопросов: значения, формулы и вид листов останутся прежними."
+          }
+        }
+      }
+    },
     "ui.simple.found.title": {
       "localizations": {
         "en": {
@@ -886,13 +950,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What is wrong with the workbook (%1$lld)"
+            "value": "Problems found: %1$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Что не так с книгой (%1$lld)"
+            "value": "Нашли проблем: %1$lld"
           }
         }
       }
@@ -913,6 +977,22 @@
         }
       }
     },
+    "ui.simple.found.will.packLead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We pack the file more tightly and remove what is not needed: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сожмём файл плотнее и уберём лишнее: %1$@."
+          }
+        }
+      }
+    },
     "ui.simple.found.will.packOnly": {
       "localizations": {
         "en": {
@@ -929,6 +1009,22 @@
         }
       }
     },
+    "ui.simple.found.yours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check yourself: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте сами: %1$lld"
+          }
+        }
+      }
+    },
     "ui.simple.more": {
       "localizations": {
         "en": {
@@ -941,6 +1037,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подробнее"
+          }
+        }
+      }
+    },
+    "ui.simple.names.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list could not be made."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список составить не удалось."
+          }
+        }
+      }
+    },
+    "ui.simple.names.loading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making the list…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Составляем список…"
+          }
+        }
+      }
+    },
+    "ui.simple.names.show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the names: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать имена: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.simple.names.showBoth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the names: %1$lld, links: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать имена: %1$lld, связи: %2$lld"
+          }
+        }
+      }
+    },
+    "ui.simple.names.showLinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the links: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать связи: %1$lld"
           }
         }
       }
@@ -998,13 +1174,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "data that Excel will create again by itself"
+            "value": "service records of the calculation order"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "данные, которые Excel создаст сам"
+            "value": "служебные записи о порядке вычислений"
           }
         }
       }

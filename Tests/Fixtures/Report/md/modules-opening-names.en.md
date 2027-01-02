@@ -21,7 +21,8 @@
 
 ### The workbook may not open
 
-- Warning: `A-09.emptyName` — Names that point to nothing: 1. For example: Value.
+- Warning: `A-09.emptyName` — Names that point to nothing: 1
+  - Names that point to nothing: 1. For example: Value.
   - **What it can lead to**
     - Excel may say that the workbook is damaged and offer to repair it. Some content can be lost in the repair.
   - **What to do**
@@ -31,7 +32,8 @@
 
 ### Formulas
 
-- `A-08.errorConstants` — Sheet Data: cells with an error and no formula: 1. First addresses: D3.
+- `A-08.errorConstants` — Errors in cells without a formula: 1 – sheet “Data”
+  - Sheet Data: cells with an error and no formula: 1. First addresses: D3.
   - **Why it matters**
     - The cell holds the error itself: a formula was replaced with its result, or the cell is part of an array formula.
   - **What to do**
@@ -40,11 +42,12 @@
 
 ### Names
 
-- `A-06.unusedNames` — Defined names that nothing uses: 1 of 1.
+- `A-06.unusedNames` — Names the workbook does not use: 1
+  - Defined names that nothing uses: 1 of 1.
   - **Why it matters**
     - Unused names clutter the name manager and may hold links to other workbooks.
   - **What to do**
-    - Look through the list and remove what is not needed.
+    - Look through the list: the names you do not need can be removed.
   - Can be fixed by: Removal of unused names
 
 ## Modules

@@ -43,7 +43,7 @@ public struct ResultPresenter: Sendable {
         } else {
             spoken = localizer.string(UIKey.optimizeResultSpokenSame.rawValue)
         }
-        return ResultScreen(
+        var screen = ResultScreen(
             outcome: .saved,
             headline: localizer.string(UIKey.optimizeResultTitleSaved.rawValue),
             explanation: nil,
@@ -73,6 +73,19 @@ public struct ResultPresenter: Sendable {
             detailsTitle: localizer.string(UIKey.optimizeResultSectionDetails.rawValue),
             details: details(report),
             spoken: spoken)
+        screen.macrosIntact = Self.macrosIntact(report)
+        return screen
+    }
+
+    /// The check of the copy has compared the bytes of every part that no operation was to change, and the macros are
+    /// among those.
+    private static func macrosIntact(_ report: ExecutionReport) -> Bool {
+        report.l1.passed
+            && !report.parts.contains { outcome in
+                let name = outcome.part.rawValue.lowercased()
+                return (outcome.kind == .edited || outcome.kind == .deleted)
+                    && (name.contains("vbaproject") || name.contains("/macrosheets/"))
+            }
     }
 
     private func bars(_ report: ExecutionReport) -> [ResultBar] {

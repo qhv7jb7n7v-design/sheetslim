@@ -31,7 +31,7 @@ struct ReportOverview: View {
 
         VStack(alignment: .leading, spacing: 6) {
             ReportSubheading(text(.sectionFindings))
-            Text(screen.findingsSummary)
+            Text(screen.problemsSummary)
         }
 
         if !screen.heaviest.isEmpty {
@@ -46,7 +46,7 @@ struct ReportOverview: View {
                                 .gridColumnAlignment(.trailing)
                             Text(category.shareText)
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.quietText)
                                 .gridColumnAlignment(.trailing)
                         }
                         .accessibilityElement(children: .combine)

@@ -402,8 +402,11 @@ public struct RepairCannotScreen: Sendable, Equatable {
     public let lead: String
     /// One for each cause that stays: what it is with its places, and the advice.
     public let obstacles: [SimpleItem]
-    /// "When you have corrected this, open the workbook here again…"
-    public let next: String
+    /// "What you can try", and one step after another; empty when the next line says it all.
+    public var stepsTitle: String?
+    public var steps: [String] = []
+    /// "After that we will fix the rest: 1", or of Google Sheets what to do; nil when the steps are all.
+    public let next: String?
     /// "We can fix these ourselves: 5"
     public let ours: SimpleDisclosure?
 }
@@ -418,6 +421,8 @@ public struct RepairReadyScreen: Sendable, Equatable {
 
 /// What the result of a repaired workbook has besides that of 1.1.
 public struct RepairSavedPart: Sendable, Equatable {
+    /// "Causes fixed: 1", "Cells changed: 47": what the person came for, so it stands first and large.
+    public var done = ""
     /// "What was changed: 7", all the checkboxes in one list.
     public let list: RepairList
     public let notes: RepairNotes?
@@ -553,6 +558,19 @@ extension ContentPlace {
 }
 
 extension ContentLeftover {
+    /// Whether a person can find the place in another program and correct it there. The records of the file itself are
+    /// out of reach: they may only come out right when that program saves the workbook.
+    var isForHand: Bool {
+        switch (cause.rawValue, reason) {
+        case (_, .unreadable), (_, .notLinked), ("A-01.brokenRelationship", _): false
+        case ("A-09.calcChain", _), ("A-09.cellAddress", _), ("A-09.damagedPart", _), ("A-09.noSheets", _),
+            ("A-09.cellOrder", _), ("A-09.elementOrder", _), ("A-09.sectionOrder", _), ("A-09.emptyList", _),
+            ("A-09.lostFormatPart", _):
+            false
+        default: !cause.rawValue.hasPrefix("A-01.")
+        }
+    }
+
     /// The module that has left it is known by the code of the cause.
     var mode: ContentMode { cause.rawValue.hasPrefix("GSHEET-") ? .adapt : .repair }
 

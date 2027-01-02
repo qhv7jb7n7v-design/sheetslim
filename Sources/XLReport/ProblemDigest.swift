@@ -18,8 +18,9 @@ public struct ProblemDigest: Sendable {
     public struct Problem: Sendable {
         public let code: FindingCode
         public let severity: Severity
+        /// What is wrong, how many and on which sheets, also when the findings are worded differently.
         public let head: String
-        /// Empty when every finding says the same as `head`; ends with "and more" past the limit.
+        /// What the findings say, each once; ends with "and more" past the limit. Empty when it is all in `head`.
         public let wordings: [String]
         /// How many more there are past the limit: the number in that last line.
         public let unlisted: Int
@@ -31,6 +32,8 @@ public struct ProblemDigest: Sendable {
         public let places: [String]
         /// The name of the operation that can fix it.
         public let fix: String?
+        /// Its id; that it can fix some workbooks does not mean that it is offered for this one.
+        public let operation: ModuleID?
         /// "Repair the Workbook" can take it away.
         public let isRepairable: Bool
     }
@@ -77,14 +80,10 @@ public struct ProblemDigest: Sendable {
             let message = localizer.text(finding.message, redaction: redaction)
             if said.insert(message).inserted { wordings.append(message) }
         }
-        var head = wordings.first ?? code.rawValue
-        if findings.count > 1 {
-            head =
-                wordings.count == 1
-                ? head + " " + localizer.string("md.problems.times", [.integer(Int64(findings.count))])
-                : localizer.string("md.problems.cases", [.integer(Int64(findings.count))])
-        }
-        var listed = wordings.count > 1 ? Array(wordings.prefix(wordingLimit)) : []
+        let head = ProblemHeading(findings).words(localizer, redaction)
+        // "Hidden sheets: 3." says it all in the heading
+        let isSaid = wordings.count == 1 && (wordings[0] == head || wordings[0] == head + ".")
+        var listed = isSaid ? [] : Array(wordings.prefix(wordingLimit))
         if wordings.count > wordingLimit { listed.append(more(wordings.count - wordingLimit)) }
 
         var subjects: [ObjectRef] = []
@@ -105,6 +104,6 @@ public struct ProblemDigest: Sendable {
             why: kind.map { _ in localizer.string("problem.\(code.rawValue).why\(form)") },
             advice: kind.map { _ in localizer.string("problem.\(code.rawValue).\(advice)") }, places: places,
             fix: kind?.operation.map { localizer.string("md.optimize.opname.\($0.rawValue)") },
-            isRepairable: isRepairable)
+            operation: kind?.operation, isRepairable: isRepairable)
     }
 }

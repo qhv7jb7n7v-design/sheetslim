@@ -21,7 +21,8 @@
 
 ### The workbook may not open
 
-- Warning: `A-09.argumentCount` — Sheet “Data”: formulas where FLOOR or CEILING has a wrong number of arguments: 1. First cells: F1.
+- Warning: `A-09.argumentCount` — Formulas where FLOOR or CEILING has a wrong number of arguments: 1 – sheet “Data”
+  - Sheet “Data”: formulas where FLOOR or CEILING has a wrong number of arguments: 1. First cells: F1.
   - **What it can lead to**
     - Excel may say that the workbook is damaged and offer to repair it. Some content can be lost in the repair.
   - **What to do**
@@ -31,7 +32,8 @@
 
 ### Formulas
 
-- `A-08.errorConstants` — Sheet Data: cells with an error and no formula: 1. First addresses: D3.
+- `A-08.errorConstants` — Errors in cells without a formula: 1 – sheet “Data”
+  - Sheet Data: cells with an error and no formula: 1. First addresses: D3.
   - **Why it matters**
     - The cell holds the error itself: a formula was replaced with its result, or the cell is part of an array formula.
   - **What to do**

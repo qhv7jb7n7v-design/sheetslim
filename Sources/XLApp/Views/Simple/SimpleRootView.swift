@@ -35,7 +35,8 @@ struct SimpleRootView: View {
             case .found(let screen):
                 SimpleFoundView(screen: screen, perform: perform)
             case .permissions(let screen):
-                SimplePermissionsView(screen: screen, hintPresses: desk.flow.signatureHints(model: model)) {
+                SimplePermissionsView(screen: screen, hintPresses: desk.flow.signatureHints(model: model), names: names)
+                {
                     desk.toggle($0, $1, model: model)
                 }
                 .onAppear { desk.flow.permissionsAppeared(model: model) }
@@ -80,6 +81,12 @@ struct SimpleRootView: View {
             saveList(input)
         } else {
             context.session.repair?.perform(action)
+        }
+    }
+
+    private var names: SimpleNamesAccess? {
+        model.map { model in
+            SimpleNamesAccess(text: ReportText(language: language)) { [desk] in await desk.names($0, model: model) }
         }
     }
 

@@ -127,6 +127,10 @@ public struct SimpleDisclosure: Sendable, Equatable, Identifiable {
     public var id: String { title }
     public let title: String
     public let items: [SimpleItem]
+    /// Open until the user closes it.
+    public var isOpen = false
+    /// Over it: the heading of this disclosure and of those after it.
+    public var heading: String?
 }
 
 /// Why Excel may not open the workbook and what the copy changes about it: the first thing on the step "Findings".
@@ -175,6 +179,16 @@ public struct SimpleQuestionRow: Sendable, Equatable, Identifiable {
     public var isEnabled = true
     /// "title, consequence, saving"; the state is the value of the checkbox.
     public let spoken: String
+    /// What goes with the tick, to be looked at before it; nil when it is not names or links, or was not counted.
+    public var list: SimpleNamesList?
+}
+
+/// The names and links that one question is about, by their places in the workbook.
+public struct SimpleNamesList: Sendable, Equatable {
+    /// "Show the names: 7"
+    public let title: String
+    public let names: [UInt32]
+    public let links: [UInt32]
 }
 
 /// Step 3.

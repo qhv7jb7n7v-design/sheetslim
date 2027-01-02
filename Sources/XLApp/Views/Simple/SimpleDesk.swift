@@ -187,6 +187,7 @@ final class SimpleDesk {
         if model?.phase.stage != .result { excelFailure = nil }
         guard let model, let proposal = model.proposal else {
             made = nil
+            allNames = nil
             return
         }
         if mode == .simple, madeFor !== model || made == nil || isEntering || mayFollow(model) {
@@ -225,6 +226,29 @@ final class SimpleDesk {
             flow.isOn(question, model: model) != isOn
         else { return }
         flow.toggle(question, model: model)
+    }
+
+    // MARK: The names of a question
+
+    /// The list of the whole workbook: the lists of the questions are its parts. Making it is one pass over the file, so
+    /// two questions opened at once share it.
+    @ObservationIgnored private var allNames: (model: ObjectIdentifier, list: Task<NamesListModel?, Never>)?
+
+    func names(_ list: SimpleNamesList, model: OptimizationModel) async -> NamesListModel? {
+        // the sheet of the advanced view closes the list made before it
+        for _ in 1...2 {
+            if let known = allNames, known.model == ObjectIdentifier(model) {
+                if let whole = await known.list.value, !whole.isClosed {
+                    return whole.part(names: list.names, links: list.links)
+                }
+                if allNames?.list == known.list { allNames = nil }
+            }
+            if allNames == nil {
+                allNames = (ObjectIdentifier(model), Task { [weak model] in await model?.namesList() })
+            }
+        }
+        guard let whole = await allNames?.list.value, !whole.isClosed else { return nil }
+        return whole.part(names: list.names, links: list.links)
     }
 
     private static func copy(of model: OptimizationModel?) -> URL? {

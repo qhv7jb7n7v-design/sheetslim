@@ -449,7 +449,39 @@
         }
       }
     },
+    "ui.google.done.changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes made: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделано замен: %1$lld"
+          }
+        }
+      }
+    },
     "ui.google.done.fixed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells changed: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменено ячеек: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.google.done.noOther": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -950,13 +982,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lines left to tick: %1$lld. Without them there will be no copy."
+            "value": "Changes left to agree to: %1$lld. Without them there will be no copy."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Осталось отметить строк: %1$lld. Без них копии не будет."
+            "value": "Осталось согласиться с изменениями: %1$lld. Без них копии не будет."
           }
         }
       }
@@ -1574,13 +1606,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The formulas will calculate again, but not always exactly as in Google. Leave this off if the answers have to be the same and you cannot compare them with the Google spreadsheet."
+            "value": "The formulas will calculate again, but not always exactly as in Google. Check in the copy: do these cells match the Google spreadsheet?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Формулы снова будут считать, но не всегда в точности как в Google. Не отмечайте, если ответ должен совпадать полностью, а сверить его с таблицей Google вы не сможете."
+            "value": "Формулы снова будут считать, но не всегда в точности как в Google. Проверьте в копии: совпадают ли эти ячейки с таблицей Google."
           }
         }
       }
@@ -1606,13 +1638,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now the cell holds a mere text such as #N/A. It will become a real error without a formula, and sums with such a cell will show an error too. Leave this off if you need those sums without errors: correct the cells in Google first."
+            "value": "Now the cell holds a mere text such as #N/A. It will become a real error without a formula, and sums with such a cell will show an error too. Check in the copy: the sums that take these cells."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сейчас в ячейке просто надпись, например #Н/Д. Она станет настоящей ошибкой, без формулы, и суммы с такой ячейкой тоже покажут ошибку. Не отмечайте, если суммы нужны без ошибок: сначала исправьте ячейки в Google."
+            "value": "Сейчас в ячейке просто надпись, например #Н/Д. Она станет настоящей ошибкой, без формулы, и суммы с такой ячейкой тоже покажут ошибку. Проверьте в копии: суммы, в которые входят эти ячейки."
           }
         }
       }
@@ -1654,13 +1686,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The values and the meaning of the formulas stay the same. There is no reason to leave this off."
+            "value": "The values and the meaning of the formulas do not change."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Значения и смысл формул останутся прежними. Причин не отмечать нет."
+            "value": "Значения и смысл формул не меняются."
           }
         }
       }
@@ -1686,13 +1718,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel writes the same thing in another way, and we cannot compare the results. Leave this off if you cannot compare these cells with the Google spreadsheet."
+            "value": "Excel writes the same thing in another way, and we cannot compare the results. Check in the copy: do these cells match the Google spreadsheet?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "То же самое Excel записывает иначе, а сверить результат мы не можем. Не отмечайте, если не сможете сверить эти ячейки с таблицей Google."
+            "value": "То же самое Excel записывает иначе, а сверить результат мы не можем. Проверьте в копии: совпадают ли эти ячейки с таблицей Google."
           }
         }
       }
@@ -1718,13 +1750,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We have no formula for Excel that fits. The numbers and texts stay the same but will not follow the data. Leave this off if you need the formulas in the copy: they stay only in the original workbook."
+            "value": "We have no formula for Excel that fits. The numbers and texts stay the same but will not follow the data; the formulas stay only in the original workbook. Check in the copy: are the values in these cells right?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подходящей формулы для Excel у нас нет. Числа и текст останутся те же, но меняться вслед за данными не будут. Не отмечайте, если формулы нужны в копии: они останутся только в исходной книге."
+            "value": "Подходящей формулы для Excel у нас нет. Числа и текст останутся те же, но меняться вслед за данными не будут; сами формулы останутся только в исходной книге. Проверьте в копии: верны ли значения в этих ячейках."
           }
         }
       }

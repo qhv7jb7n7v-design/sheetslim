@@ -92,7 +92,7 @@ struct RepairCheckbox: View {
         Toggle(isOn: Binding(get: { isOn }, set: toggle)) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).fontWeight(.semibold)
-                Text(text).foregroundStyle(.secondary)
+                Text(text).foregroundStyle(Color.quietText)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

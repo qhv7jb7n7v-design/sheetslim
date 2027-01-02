@@ -26,7 +26,15 @@ struct SimpleFoundView: View {
                 SimpleLineView(line: line)
             }
             if screen.opening == nil { action }
-            ForEach(screen.details) { SimpleDisclosureView(disclosure: $0) }
+            ForEach(screen.details) { details in
+                if let heading = details.heading {
+                    Text(heading)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                SimpleDisclosureView(disclosure: details)
+            }
         }
     }
 
@@ -128,20 +136,22 @@ struct SimpleSizesView: View {
     let sizes: SimpleSizes
     /// Smaller: something else on the screen matters more.
     var isSecond = false
+    /// One line of ordinary letters: the size is the last thing the screen is about.
+    var isSmall = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(sizes.sizes)
-                .font((isSecond ? Font.title2 : .largeTitle).weight(.semibold))
+                .font(isSmall ? .body : (isSecond ? Font.title2 : .largeTitle).weight(.semibold))
                 .monospacedDigit()
             if let less = sizes.less {
                 Text(less)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .font(isSmall ? .body : .title3)
+                    .foregroundStyle(Color.quietText)
                     .monospacedDigit()
             }
             if let status = sizes.status {
-                Text(status).foregroundStyle(.secondary)
+                Text(status).foregroundStyle(Color.quietText)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -190,7 +200,9 @@ struct SimpleDisclosureView: View {
     @State private var isExpanded: Bool?
 
     var body: some View {
-        DisclosureGroup(isExpanded: Binding(get: { isExpanded ?? opened }, set: { isExpanded = $0 })) {
+        DisclosureGroup(
+            isExpanded: Binding(get: { isExpanded ?? (opened || disclosure.isOpen) }, set: { isExpanded = $0 })
+        ) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(disclosure.items) { SimpleItemView(item: $0) }
             }
@@ -209,10 +221,10 @@ private struct SimpleItemView: View {
         VStack(alignment: .leading, spacing: 2) {
             if !item.title.isEmpty { Text(item.title).fontWeight(.medium) }
             if let figure = item.figure {
-                Text(figure).monospacedDigit().foregroundStyle(.secondary)
+                Text(figure).monospacedDigit().foregroundStyle(Color.quietText)
             }
             if let text = item.text {
-                Text(text).foregroundStyle(item.title.isEmpty ? .primary : .secondary)
+                Text(text).foregroundStyle(item.title.isEmpty ? Color.primary : .quietText)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

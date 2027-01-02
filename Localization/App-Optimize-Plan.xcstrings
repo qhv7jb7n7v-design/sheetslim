@@ -1610,13 +1610,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel rebuilds the calculation chain at the next recalculation."
+            "value": "Excel makes these records again at the next recalculation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel восстановит цепочку вычислений при следующем пересчёте."
+            "value": "Excel создаст эти записи заново при следующем пересчёте."
           }
         }
       }
@@ -2410,13 +2410,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the calculation chain"
+            "value": "Remove the service records of the calculation order"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать цепочку вычислений"
+            "value": "Убрать служебные записи о порядке вычислений"
           }
         }
       }

@@ -39,6 +39,8 @@ public struct ResultScreen: Sendable, Equatable {
     public internal(set) var semanticsPassed: Bool?
     /// Under the checks: the copy was not opened in Excel, the user is to look at it. nil without a copy.
     public let notExcel: String?
+    /// The check has shown that the macros, if there are any, are those of the original byte for byte.
+    public var macrosIntact = false
     public let checksTitle: String
     public let checks: [ResultCheck]
     public let notDoneTitle: String

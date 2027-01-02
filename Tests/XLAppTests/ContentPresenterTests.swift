@@ -318,7 +318,32 @@ import XLCore
         #expect(screen.obstacles.count == 2 && screen.ours?.items.count == 1)
         #expect(screen.obstacles[0].title == "Имя таблицы похоже на адрес ячейки: Таблица «T1»")
         #expect(screen.obstacles[1].title.hasSuffix("Лист «Prices», D2:D40, ячеек: 39; Лист «Prices», E2"))
-        #expect(screen.next == words(.repairCantNextOurs, .ru))
+        #expect(screen.next == words(.repairCantAfterwards, .ru, .integer(1)))
+        // first what may help with any workbook, then the places to correct by hand
+        #expect(screen.steps.count == 4 && screen.stepsTitle == words(.repairCantSteps, .ru))
+        #expect(screen.steps[0] == words(.repairCantStepExcel, .ru))
+        #expect(screen.steps[2].contains("Таблица «T1»; Лист «Prices», D2:D40"))
+        #expect(screen.steps[3] == words(.repairCantStepReturn, .ru))
+    }
+
+    @Test func aStepForTheHandOnlyWhenThereIsSomethingForIt() throws {
+        func steps(_ cause: String, _ reason: ContentLeftover.Reason, _ place: ContentPlace) throws -> [String] {
+            let list = ContentProposal(
+                fixes: [],
+                leftovers: [ContentLeftover(cause: FindingCode(rawValue: cause), reason: reason, place: place)])
+            return try cannot(RepairSamples.input(.blocked(list)), .ru).steps
+        }
+        let merged = try steps("A-09.mergeOverlap", .notSupported, RepairSamples.cell(7, 5))
+        #expect(merged.count == 4 && merged[2].contains("объединение ячеек: Лист «Prices», E7"))
+        #expect(merged.contains { $0.contains(".xlsx") })
+        for (cause, reason) in [
+            ("A-09.damagedPart", ContentLeftover.Reason.unreadable), ("A-09.calcChain", .ambiguous),
+        ] {
+            let records = try steps(cause, reason, .workbook)
+            #expect(records.count == 4 && records[2] == words(.repairCantStepSave, .ru))
+        }
+        #expect(
+            try steps("A-09.fontSize", .notSupported, .workbook)[2] == words(.repairCantStepFixAbove, .ru))
     }
 
     @Test func manyPlacesOfOneCause() throws {
@@ -327,7 +352,8 @@ import XLCore
             leftovers: (1...8).map { RepairSamples.leftover("A-09.tableName", at: RepairSamples.cell($0, 1)) })
         let screen = try cannot(RepairSamples.input(.blocked(list)), .en)
         #expect(screen.obstacles.count == 1 && screen.obstacles[0].title.hasSuffix(". More places: 3"))
-        #expect(screen.ours == nil && screen.next == words(.repairCantNext, .en))
+        #expect(screen.ours == nil && screen.next == nil)
+        #expect(screen.steps.count == 4 && screen.steps[2].contains("More places: 3"))
     }
 
     /// A sheet that is not read to the end, and cells of a sheet that is: two troubles with one code.
@@ -462,11 +488,14 @@ import XLCore
         let excel = SimpleLine(text: words(.optimizeResultNotExcel, .ru))
         let macros = SimpleLine(text: words(.simpleCopyDoneMacros, .ru))
 
-        let whole = try saved([values, source, excel, macros], RepairSamples.many)
+        let same = SimpleLine(kind: .passed, text: words(.simpleCopyDoneMacrosSame, .ru))
+
+        let whole = try saved([values, source, same, excel, macros], RepairSamples.many)
+        #expect(whole.repair?.done == words(.repairDoneFixed, .ru, .integer(7)))
         #expect(
             whole.lines.map(\.text) == [
-                words(.repairDoneFixed, .ru, .integer(7)), words(.repairDoneSame, .ru),
-                words(.repairDoneLongText, .ru), source.text, words(.repairDoneTry, .ru), macros.text,
+                words(.repairDoneNoOther, .ru), words(.repairDoneSame, .ru),
+                words(.repairDoneLongText, .ru), source.text, same.text, words(.repairDoneTry, .ru), macros.text,
             ])
         #expect(whole.repair?.list.rows.count == 9 && whole.repair?.list.save != nil)
         let warned = try saved([SimpleLine(kind: .warning, text: "differs"), source], RepairSamples.one)

@@ -8,17 +8,17 @@ struct RepairNotesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            words(notes.lead).foregroundStyle(.secondary)
+            words(notes.lead).foregroundStyle(Color.quietText)
             ForEach(notes.groups) { group in
                 VStack(alignment: .leading, spacing: 4) {
                     words(group.title).fontWeight(.medium)
-                    words(group.text).foregroundStyle(.secondary)
+                    words(group.text).foregroundStyle(Color.quietText)
                     ForEach(group.places.indices, id: \.self) { index in
                         words(group.places[index])
                             .textSelection(.enabled)
                             .padding(.leading, 12)
                     }
-                    if let more = group.more { words(more).foregroundStyle(.secondary) }
+                    if let more = group.more { words(more).foregroundStyle(Color.quietText) }
                 }
                 .accessibilityElement(children: .contain)
             }

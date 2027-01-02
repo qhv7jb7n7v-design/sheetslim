@@ -75,7 +75,7 @@ public struct ReportPresenter: Sendable {
         let warnings = all.count { $0.severity == .warning }
         let notes = all.count { $0.severity == .info }
 
-        return ReportScreen(
+        var screen = ReportScreen(
             verdict: verdict, file: summary(result), sections: sections,
             errorCount: errors, warningCount: warnings, noteCount: notes,
             findingsSummary: localizer.string(
@@ -89,6 +89,9 @@ public struct ReportPresenter: Sendable {
             noteGroups: groups(all.filter { $0.severity == .info && noted.contains($0.code) }),
             heaviest: heaviest, weightMap: weight, structure: structure, images: images,
             styles: styles)
+        screen.problemsSummary = localizer.string(
+            UIKey.simpleFoundWhatWrong.rawValue, [.integer(Int64(screen.problemCount))])
+        return screen
     }
 
     private func groups(_ rows: [ReportFindingRow]) -> [ReportFindingGroup] {

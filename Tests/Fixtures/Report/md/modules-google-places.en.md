@@ -21,7 +21,7 @@
 
 ### The workbook may not open
 
-- Warning: `GSHEET-001.mayNotOpen` — Cases: 2
+- Warning: `GSHEET-001.mayNotOpen` — Formulas from Google Sheets that Excel does not accept: 2 – sheet “Sheet1”
   - “Sheet1”, conditional formatting: formulas from Google Sheets that Excel does not accept: 1 (SORT or FILTER spelled the way Excel does not).
   - “Sheet1”, data validation: formulas from Google Sheets that Excel does not accept: 1 (SORT or FILTER spelled the way Excel does not).
   - **What it can lead to**
@@ -32,7 +32,7 @@
 
 ### Compatibility
 
-- Warning: `GSHEET-001.unknownFunctions` — Cases: 2
+- Warning: `GSHEET-001.unknownFunctions` — Formulas with a function Excel may not recognize: 2 – sheet “Sheet1”
   - “Sheet1”, conditional formatting: formulas with a function Excel does not recognize: 1 (UNIQUE).
   - “Sheet1”, chart: formulas with a function Excel does not recognize: 1 (SORT).
   - **What it can lead to**
@@ -40,7 +40,8 @@
   - **What to do**
     - Enter a newer function in the cell again, and Excel will spell it correctly. Replace a function only Google Sheets has with another formula.
   - Objects: /xl/worksheets/sheet1.xml
-- `GSHEET-001.origin` — The workbook was downloaded from Google Sheets.
+- `GSHEET-001.origin` — A workbook from Google Sheets
+  - The workbook was downloaded from Google Sheets.
   - **Why it matters**
     - Not every formula of Google Sheets works in Excel.
   - **What to do**
