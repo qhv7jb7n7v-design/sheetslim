@@ -146,7 +146,8 @@ import XLReport
         defer { bench.folder.remove() }
         let other = try Bench()
         defer { other.folder.remove() }
-        let together = OpenedTogether(patience: .seconds(60))
+        // longer than the slowest Mac takes to come here: 60 s were not enough on GitHub (02.01.2027)
+        let together = OpenedTogether(patience: .seconds(3600))
         together.openElsewhere(bench.new) {
         } refused: {
         }

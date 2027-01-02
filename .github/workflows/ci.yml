@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 90  # the tests alone took 55 min on a slow runner (26.12.2026); the app and release builds follow
     env:
       HEAVY_TESTS: "HeavyNamesTests|CombinationTests"
-      CLOCK_TESTS: "AnalyzerLoadTests|LinearTime|RepairClockTests|BatchModelTests|BatchModelEndTests|BatchDeskTests"
+      CLOCK_TESTS: "AnalyzerLoadTests|LinearTime|RepairClockTests|BatchModelTests|BatchModelEndTests|BatchDeskTests|CompareDeskTests|CompareLiveTests"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Toolchain
@@ -298,11 +298,19 @@ jobs:
       - name: Test
         # the reports of the step before may differ and the tests still tell why; not after a failed build
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        # The tests start all at once and hold thousands of files open. With some 1 360 of them Process() of Foundation
+        # crashed the whole run on Linux (02.01.2027). So: a limit, and one pass for each suite, should the toolchain
+        # not know the limit.
         run: |
-          swift test $BUILD_FLAGS --skip-build --filter "XLPackageTests|XLCoreTests|XLModulesTests|XLReportTests|XLoptTests" \
-            --skip "$MACOS_ONLY_TESTS${WITHOUT_ICONV:+|$WITHOUT_ICONV}"
+          failed=0
+          for suite in XLPackageTests XLCoreTests XLModulesTests XLReportTests XLoptTests; do
+            swift test $BUILD_FLAGS --skip-build --filter "$suite" \
+              --skip "$MACOS_ONLY_TESTS${WITHOUT_ICONV:+|$WITHOUT_ICONV}" || failed=1
+          done
+          exit $failed
         env:
           XLOPT_TIME_SCALE: "4"
+          SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: "32"
           WITHOUT_ICONV: ${{ matrix.without_iconv }}
 
   wasm:
