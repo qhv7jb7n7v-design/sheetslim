@@ -41,6 +41,18 @@ public struct MarkedSheet: Sendable, Hashable {
         }
     }
 
+    /// What a note at a cell of the copy says (design 10.1, section 6.1).
+    public struct Note: Sendable, Hashable {
+        public var link: Link
+        /// Lines are parted by "\n".
+        public var text: String
+
+        public init(link: Link, text: String) {
+            self.link = link
+            self.text = text
+        }
+    }
+
     /// The wished name; another one is made from it if the book has it.
     public var name: String
     /// Lines above the table: what is compared with what, the meaning of the colours.
@@ -49,13 +61,22 @@ public struct MarkedSheet: Sendable, Hashable {
     public var legend: [CompareTone: String]
     public var headers: [String]
     public var rows: [Row]
+    /// In the order of importance: past `MarkedBook.noteLimit` the last ones are left out. At most one for a cell.
+    public var notes: [Note]
+    /// Who the notes are from.
+    public var noteAuthor: String
 
-    public init(name: String, intro: [String], legend: [CompareTone: String], headers: [String], rows: [Row]) {
+    public init(
+        name: String, intro: [String], legend: [CompareTone: String], headers: [String], rows: [Row],
+        notes: [Note] = [], noteAuthor: String = "SheetSlim"
+    ) {
         self.name = name
         self.intro = intro
         self.legend = legend
         self.headers = headers
         self.rows = rows
+        self.notes = notes
+        self.noteAuthor = noteAuthor
     }
 }
 
@@ -69,11 +90,19 @@ public struct MarkedBookReport: Sendable, Equatable {
     public var protectionLosses: [ProtectionLoss] = []
     /// Rows of the list past the last row of a sheet; the marks are there all the same.
     public var droppedRows = 0
+    /// Notes the copy got.
+    public var notes = 0
+    /// Changes that stay with the colour and the line of the list alone: the cell had a note of its own, there were
+    /// too many, or the sheet cannot take one safely.
+    public var notesSkipped = 0
 }
 
 /// The new book with the differences marked: a copy, its cells untouched, with one rule of conditional formatting per
 /// colour and a sheet of changes in front (design 10.1, section 6).
 public enum MarkedBook {
+    /// Notes in one book: each is a drawing that Excel keeps in memory.
+    public static let noteLimit = 10_000
+
     /// Why no such copy can be made of this book; nil: it can. Asked before the button is offered.
     /// `sourcePartUnreadable`, here and from `write`: the book has something that cannot be changed safely.
     ///
