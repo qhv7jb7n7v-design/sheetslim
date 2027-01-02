@@ -57,7 +57,7 @@ import Foundation
     /// Portions of one action are 5 to 50 ms apart.
     private let gathering: Duration
     /// "New Window" of the program, for files that come while there is no window at all.
-    var bringWindow: @MainActor () -> Void = {}
+    private var bringWindow: @MainActor () -> Void = {}
     private let access: AnalysisSession.Access
 
     init(patience: Duration = .seconds(2), access: @escaping AnalysisSession.Access = AnalysisSession.securityScope) {
@@ -65,6 +65,8 @@ import Foundation
         gathering = min(patience, .milliseconds(300))
         self.access = access
     }
+
+    func windowsComeBy(_ maker: @escaping @MainActor () -> Void) { bringWindow = maker }
 
     // MARK: The windows
 

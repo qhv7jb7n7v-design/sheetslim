@@ -42,7 +42,7 @@ public struct IntakeCommands: Commands {
 
     public var body: some Commands {
         // the menu is there also when every window is closed
-        let _ = OpenedTogether.shared.bringWindow = { openWindow(id: RootView.windowID) }
+        let _ = OpenedTogether.shared.windowsComeBy { openWindow(id: RootView.windowID) }
         CommandGroup(after: .newItem) {
             Button(Localizer.app.t(.menuOpen)) { open?.run() }
                 .keyboardShortcut("o")

@@ -114,7 +114,7 @@ private func file(_ name: String) -> URL { URL(filePath: "/books/\(name)") }
 
     @Test func aWindowIsMadeWhenThereIsNone() async throws {
         let quick = OpenedTogether(patience: .milliseconds(1))
-        quick.bringWindow = { quick.register(place) }
+        quick.windowsComeBy { quick.register(place) }
         quick.openRest([file("a")])
         quick.openRest([file("b")])
         #expect(try await until { !place.opened.isEmpty })
