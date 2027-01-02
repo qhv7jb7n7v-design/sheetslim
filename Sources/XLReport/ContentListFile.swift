@@ -48,11 +48,14 @@ public struct ContentListFile: Sendable, Equatable {
         self.records = records
     }
 
-    public init(_ rows: some Sequence<ContentListRow>, of book: String, language: ReportLanguage) {
+    /// `isSaved`: the copy is there, so the column says what is, not what will be.
+    public init(
+        _ rows: some Sequence<ContentListRow>, of book: String, isSaved: Bool = false, language: ReportLanguage
+    ) {
         let words = ContentWording(language: language)
         self.init(
             name: Self.name(of: book, words.localizer),
-            header: ["column.place", "was", "will", "column.loss"].map {
+            header: ["column.place", "was", isSaved ? "now" : "will", "column.loss"].map {
                 words.localizer.string("ui.repair.list.\($0)")
             },
             records: rows.map { row in

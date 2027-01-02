@@ -113,6 +113,22 @@
         }
       }
     },
+    "ui.repair.cant.address.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know which address should be here, and there is no last value to use instead."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какой адрес здесь должен быть, мы не знаем, и подставить последнее значение нельзя."
+          }
+        }
+      }
+    },
     "ui.repair.cant.address.title": {
       "localizations": {
         "en": {
@@ -177,6 +193,22 @@
         }
       }
     },
+    "ui.repair.cant.calcChain.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sheets themselves may be fine."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С самими листами всё может быть в порядке."
+          }
+        }
+      }
+    },
     "ui.repair.cant.calcChain.title": {
       "localizations": {
         "en": {
@@ -205,6 +237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "У ячейки записано место, которого в этой строке листа нет. Откройте книгу в программе, где она создана, и сохраните заново."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.cellAddress.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cell says that it stands in a place that the sheet does not have there."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У ячейки записано место, которого в этой строке листа нет."
           }
         }
       }
@@ -241,6 +289,22 @@
         }
       }
     },
+    "ui.repair.cant.cellFormat.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no way to know what it was."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каким оно было, узнать нельзя."
+          }
+        }
+      }
+    },
     "ui.repair.cant.cellFormat.title": {
       "localizations": {
         "en": {
@@ -273,6 +337,22 @@
         }
       }
     },
+    "ui.repair.cant.chainUnknown.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The repair has to remove this list, but we are not sure that it is the list."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При починке этот список надо убрать, а мы не уверены, что это он."
+          }
+        }
+      }
+    },
     "ui.repair.cant.chainUnknown.title": {
       "localizations": {
         "en": {
@@ -301,6 +381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Восстановить её не из чего. Возьмите более раннюю копию или создайте книгу заново. Если это невозможно, откройте файл в Excel и согласитесь на восстановление: часть данных он может вернуть."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.damaged.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to restore it from."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить её не из чего."
           }
         }
       }
@@ -353,6 +449,22 @@
         }
       }
     },
+    "ui.repair.cant.links.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know for sure where they should lead."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Куда они должны вести, точно неизвестно."
+          }
+        }
+      }
+    },
     "ui.repair.cant.links.title": {
       "localizations": {
         "en": {
@@ -381,6 +493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Например, ОКРУГЛ(A1) вместо ОКРУГЛ(A1;0): Excel требует указать, до скольких знаков округлять. Допишите его в программе, где создана книга."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.missingArgument.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, ROUND(A1) instead of ROUND(A1,0): Excel has to be told how many digits to keep. We do not know what should be there."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Например, ОКРУГЛ(A1) вместо ОКРУГЛ(A1;0): Excel требует указать, до скольких знаков округлять. Что там должно быть, мы не знаем."
           }
         }
       }
@@ -429,6 +557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Мы её не удаляем и копию не сохраняем, чтобы ничего не потерять. Откройте книгу в программе, где она создана, и сохраните заново."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.notLinked.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not remove it, and we do not save a copy, so that nothing is lost."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы её не удаляем и копию не сохраняем, чтобы ничего не потерять."
           }
         }
       }
@@ -513,6 +657,22 @@
         }
       }
     },
+    "ui.repair.cant.sameSheets.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not know which of them the formulas need."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы не знаем, какой из них нужен формулам."
+          }
+        }
+      }
+    },
     "ui.repair.cant.sameSheets.title": {
       "localizations": {
         "en": {
@@ -541,6 +701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "По отдельности такие формулы Excel читает, а одной общей записью – нет. В программе, где создана книга, введите формулу в каждую ячейку отдельно."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.sharedFormula.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel reads such formulas one by one, but not as one shared record."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По отдельности такие формулы Excel читает, а одной общей записью – нет."
           }
         }
       }
@@ -589,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Имя листа длиннее 31 знака, а исправить все ссылки на него мы не можем"
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepEarlier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If nothing helps, take an earlier copy of the workbook or make it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если ничего не помогло, возьмите более раннюю копию книги или создайте её заново."
           }
         }
       }
@@ -733,6 +925,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Excel путает такое имя, например T1, с ячейкой. Переименуйте таблицу в программе, где создана книга, например в Table_1."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.tableName.reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel takes such a name, T1 for one, for a cell."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel путает такое имя, например T1, с ячейкой."
           }
         }
       }
@@ -1158,13 +1366,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What you ticked and typed for this workbook will be lost, and so will the repaired copy if it is not saved yet. The original file is not changed."
+            "value": "Your ticks will be lost. The original file is not changed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отметки, новые имена листов и исправленная копия, если она ещё не сохранена, пропадут. Исходный файл не изменяется."
+            "value": "Ваши отметки пропадут. Исходный файл не изменится."
+          }
+        }
+      }
+    },
+    "ui.repair.leave.textNames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your ticks and the new sheet names will be lost. The original file is not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши отметки и новые имена листов пропадут. Исходный файл не изменится."
           }
         }
       }
@@ -1329,6 +1553,22 @@
         }
       }
     },
+    "ui.repair.list.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стало"
+          }
+        }
+      }
+    },
     "ui.repair.list.otherSheets": {
       "localizations": {
         "en": {
@@ -1382,13 +1622,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Before: %2$@. After: %3$@."
+            "value": "%1$@. Before: %2$@. Will be: %3$@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@. Было: %2$@. Станет: %3$@."
+          }
+        }
+      }
+    },
+    "ui.repair.list.spokenNow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. Before: %2$@. Now: %3$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. Было: %2$@. Стало: %3$@."
           }
         }
       }
@@ -1430,7 +1686,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show all of “After”"
+            "value": "Show all of “Will be”"
           }
         },
         "ru": {
@@ -1457,12 +1713,28 @@
         }
       }
     },
+    "ui.repair.list.wholeNow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all of “Now”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать всё, что стало"
+          }
+        }
+      }
+    },
     "ui.repair.list.will": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After"
+            "value": "Will be"
           }
         },
         "ru": {

@@ -157,6 +157,7 @@ struct IntakeScreen: View {
         place.bringWindow = { openWindow(id: RootView.windowID) }
         book.asksToClose = { [weak place] in place?.asksToClose == true }
         book.mayClose = { [weak place] in await place?.mayClose() ?? true }
+        desk.askToLeave = { [weak place] in place?.leave($0) }
         session.onOpened = { [weak recent] in recent?.note($0) }
         many.openElsewhere = { [weak place, weak many] book in
             guard let place else { return }

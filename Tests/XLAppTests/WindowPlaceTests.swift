@@ -26,7 +26,9 @@ import XLCore
         let book = BookWindow()
         private(set) var place: WindowPlace!
         var asked: [WindowPlace.Leaving] = []
-        var answer = false
+        var answer = WindowPlace.Answer.stay
+        /// Whether "Save…" was among the buttons, for each question.
+        var offers: [Bool] = []
 
         init(repairs: Bool = false, look: (@Sendable (URL) -> AnalysisSession.FileFacts)? = nil) throws {
             let folder = try Workfolder()
@@ -46,9 +48,10 @@ import XLCore
                 panel: NoPanel(), choose: { _ in [] },
                 excel: ExcelOpener(application: { nil }, launch: { _, _ in nil }), quitGuard: QuitGuard())
             place = WindowPlace(session: session, many: many, compare: compare, simple: simple, book: book) {
-                [weak self] leaving, _ in
+                [weak self] leaving, _, canSave in
                 self?.asked.append(leaving)
-                return self?.answer ?? false
+                self?.offers.append(canSave)
+                return self?.answer ?? .stay
             }
         }
 
@@ -65,6 +68,17 @@ import XLCore
             session.repair?.perform(.accept(.record, true))
             session.repair?.repair()
             await session.repair?.task?.value
+            await session.optimization?.settle()
+        }
+
+        /// Answers the panel that "Save…" opens.
+        func panel(_ target: URL?) async throws {
+            let model = try #require(session.optimization)
+            try #require(
+                try await until {
+                    if case .choosingTarget = model.phase { true } else { false }
+                })
+            if let target { model.save(to: target) } else { model.backToPlan() }
         }
     }
 
@@ -205,7 +219,7 @@ import XLCore
         #expect(await bench.place.mayClose() == false)
         #expect(bench.asked.suffix(2) == [.quit, .close] && bench.session.repair === repair)
 
-        bench.answer = true
+        bench.answer = .leave
         bench.place.take([other])
         await bench.place.question?.value
         await bench.session.task?.value
@@ -214,6 +228,87 @@ import XLCore
         #expect(await bench.place.mayQuit())
         #expect(await bench.place.mayClose())
         #expect(bench.asked.count == count)
+    }
+
+    // MARK: "Save…" of the question
+
+    @Test func savingFromTheQuestionGoesOnWithWhatWasBegun() async throws {
+        let bench = try Bench(repairs: true)
+        defer { bench.folder.remove() }
+        try await bench.repaired()
+        bench.answer = .save
+
+        // the panel is cancelled: everything stays
+        async let cancelled = bench.place.mayClose()
+        try await bench.panel(nil)
+        #expect(await cancelled == false)
+        #expect(bench.session.hasUnsavedRepair && bench.offers == [true])
+
+        // the write fails: the window stays and says why; from there the copy may be saved elsewhere
+        async let failed = bench.place.mayClose()
+        try await bench.panel(bench.folder.url.appending(path: "copy.txt"))
+        #expect(await failed == false)
+        guard case .failed(.targetExtension) = bench.session.optimization?.phase else {
+            Issue.record("no error")
+            return
+        }
+
+        let (copy, other) = (
+            bench.folder.url.appending(path: "copy.xlsx"), try bench.folder.copy("PKG-003/pos_calcchain.xlsx")
+        )
+        bench.place.take([other])
+        try await bench.panel(copy)
+        await bench.place.question?.value
+        await bench.session.task?.value
+        #expect(FileManager.default.fileExists(atPath: copy.path))
+        #expect(bench.session.given == other && bench.offers == [true, true, true])
+    }
+
+    /// The system shows no panel while it waits for the answer: the program stays.
+    @Test func savingBeforeTheQuitKeepsTheProgram() async throws {
+        let bench = try Bench(repairs: true)
+        defer { bench.folder.remove() }
+        try await bench.repaired()
+        bench.answer = .save
+        #expect(await bench.place.mayQuit() == false)
+        let copy = bench.folder.url.appending(path: "copy.xlsx")
+        try await bench.panel(copy)
+        await bench.place.saving?.value
+        #expect(FileManager.default.fileExists(atPath: copy.path) && !bench.session.hasUnsavedRepair)
+        #expect(await bench.place.mayQuit())
+        #expect(bench.asked == [.quit])
+    }
+
+    /// Back at the checkboxes: with the same answers the file is ready, with others it is not what is on the screen.
+    @Test func theCopyIsSavedFromTheCheckboxesToo() async throws {
+        let bench = try Bench(repairs: true)
+        defer { bench.folder.remove() }
+        try await bench.repaired()
+        bench.session.repair?.back()
+        bench.session.repair?.perform(.accept(.record, false))
+        #expect(await bench.place.mayClose() == false)
+        bench.session.repair?.perform(.accept(.record, true))
+        bench.answer = .save
+        async let saved = bench.place.mayClose()
+        try await until { bench.session.optimization?.repaired != nil }
+        try await bench.panel(bench.folder.url.appending(path: "copy.xlsx"))
+        #expect(await saved)
+        #expect(bench.offers == [false, true])
+    }
+
+    /// "Another Workbook" with a ready copy asks about the copy, not about the ticks it was made with.
+    @Test func anotherWorkbookAsksAboutTheCopy() async throws {
+        let bench = try Bench(repairs: true)
+        defer { bench.folder.remove() }
+        bench.simple.askToLeave = { [weak place = bench.place] in place?.leave($0) }
+        try await bench.repaired()
+        bench.simple.perform(.anotherBook, session: bench.session)
+        await bench.place.question?.value
+        #expect(bench.asked == [.another] && !bench.session.isEmpty && !bench.simple.asksToLeave(bench.session))
+        bench.answer = .leave
+        bench.simple.perform(.anotherBook, session: bench.session)
+        await bench.place.question?.value
+        #expect(bench.session.isEmpty)
     }
 
     @Test func aSavedCopyAsksNothing() async throws {
@@ -253,7 +348,7 @@ import XLCore
         for leaving in [WindowPlace.Leaving.close, .quit, .another] {
             let words = WindowPlace.words(leaving, fileName: "Book.xlsx", localizer: localizer)
             #expect(words.message.contains("Book.xlsx") && words.stay != words.leave)
-            #expect(![words.title, words.message, words.stay, words.leave].contains { $0.contains("ui.") })
+            #expect(![words.title, words.message, words.save, words.stay, words.leave].contains { $0.contains("ui.") })
             titles.insert(words.title)
         }
         #expect(titles.count == 3)

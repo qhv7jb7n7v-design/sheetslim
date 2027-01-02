@@ -56,7 +56,7 @@ struct SimpleRootView: View {
             }
             Button(words.t(.optimizeConfirmCancel), role: .cancel) {}
         } message: {
-            Text(words.t(.repairLeaveText))
+            Text(words.t(desk.leaveText(context.session)))
         }
         .preference(key: SimpleSaveOffered.self, value: offersSave(shown.chrome))
         .focusedSceneValue(\.simpleQuestions, questionsAction(shown.screen))

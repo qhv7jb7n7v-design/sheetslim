@@ -274,7 +274,8 @@ public struct ContentPresenter: Sendable {
         let count = question.changes.count
         let list = list(
             shownChanges(question, limit: RepairList.rowLimit), count: count,
-            title: string(.repairListShow, number(count)),
+            title: listTitle(
+                [question], .repairListShow, ofCells: .googleListShowCells, ofPlaces: .googleListShowPlaces),
             canSave: Self.savesList(question),
             // of a single change, the checkbox over it has said that
             notes: count > 1, explains: false,
@@ -286,21 +287,46 @@ public struct ContentPresenter: Sendable {
         return RepairRow(
             id: question.kind, title: title(question), text: text, isOn: isOn,
             spoken: string(
-                .repairSpoken, .literal(name(question.kind, question.mode)), .literal(text),
-                number(Self.count(question))),
+                count == Self.count(question) ? .repairSpoken : .googleSpokenPlaces,
+                .literal(name(question.kind, question.mode)), .literal(text), number(Self.count(question))),
             notice: isRevised ? string(.repairRevised) : nil, names: question.names.map(field),
             list: list)
     }
 
+    /// Says "cells" when one line of the list is about several of them. `.record` of Google speaks of cells by itself.
     private func title(_ question: RepairQuestion) -> String {
-        title(question.kind, question.mode, count: Self.count(question))
+        let count = Self.count(question)
+        guard count != question.changes.count, question.kind != .record, Self.isOfCells([question]) else {
+            return title(question.kind, question.mode, count: count)
+        }
+        return string(.googleTitleCells, .literal(name(question.kind, question.mode)), number(count))
     }
 
-    /// The N of the title: the changes, and where the title is about cells, the cells. Google repeats one formula or one
-    /// mark in thousands of them, and that is one change.
+    /// The N of the title. Of Google Sheets the cells are counted, here and on the result, so that the numbers of the
+    /// checkboxes add up to that of the result: one formula or one mark may be in thousands of cells, and that is one
+    /// change of the list.
     private static func count(_ question: RepairQuestion) -> Int {
-        question.kind == .record && question.mode == .adapt
-            ? cells(question.changes.lazy.flatMap { [$0.place] + $0.alsoAt }) : question.changes.count
+        question.mode == .adapt ? cells(places([question])) : question.changes.count
+    }
+
+    private static func places(_ questions: [RepairQuestion]) -> some Sequence<ContentPlace> {
+        questions.lazy.flatMap(\.changes).flatMap { [$0.place] + $0.alsoAt }
+    }
+
+    private static func isOfCells(_ questions: [RepairQuestion]) -> Bool {
+        places(questions).allSatisfy { if case .cells = $0 { true } else { false } }
+    }
+
+    /// The number of the lines, and next to it that of the checkboxes when it is another one.
+    private func listTitle(
+        _ questions: [RepairQuestion], _ plain: UIKey, ofCells: UIKey, ofPlaces: UIKey
+    ) -> String {
+        let lines = questions.reduce(0) { $0 + $1.changes.count }
+        let count = questions.reduce(0) { $0 + Self.count($1) }
+        guard count != lines else { return string(plain, number(lines)) }
+        // a repair counts changes: together with Google they are cells only when every one is of a single cell
+        let isOfCells = Self.isOfCells(questions) && Self.cells(Self.places(questions)) == count
+        return string(isOfCells ? ofCells : ofPlaces, number(count), number(lines))
     }
 
     private func title(_ kind: ConsentKind, _ mode: ContentMode, count: Int) -> String {
@@ -340,8 +366,10 @@ public struct ContentPresenter: Sendable {
 
     /// `changes`: at least the first `rowLimit` of `count`; of the rest only the `consequences` are looked at.
     /// `explains`: nothing else on the screen says why formulas look as they do.
+    /// `isSaved`: the copy is there, and the rows say what is in it now.
     private func list(
-        _ changes: [RepairChange], count: Int, title: String, canSave: Bool, notes: Bool = true, explains: Bool = true,
+        _ changes: [RepairChange], count: Int, title: String, canSave: Bool, isSaved: Bool = false,
+        notes: Bool = true, explains: Bool = true,
         consequences rest: some Sequence<Set<ContentConsequence>>
     ) -> RepairList {
         let shown = changes.prefix(RepairList.rowLimit)
@@ -353,7 +381,7 @@ public struct ContentPresenter: Sendable {
         let unsaid = rest.reduce(into: Set<ContentConsequence>()) { $0.formUnion($1) }.subtracting(said)
         return RepairList(
             title: title, hint: words.isEmpty ? nil : words.joined(separator: " "),
-            rows: shown.map { row($0, notes: notes) },
+            rows: shown.map { row($0, notes: notes, isSaved: isSaved) },
             more: hidden > 0 ? string(.repairListMore, number(hidden)) : nil,
             moreConsequences: self.words(unsaid), save: canSave ? saveButton : nil)
     }
@@ -472,7 +500,7 @@ public struct ContentPresenter: Sendable {
         return Double(text) != nil
     }
 
-    private func row(_ change: RepairChange, notes: Bool) -> RepairListRow {
+    private func row(_ change: RepairChange, notes: Bool, isSaved: Bool) -> RepairListRow {
         let (place, before, after) = (content.place(change.place), shown(change.before), shownAfter(change))
         let note: String? =
             if !notes {
@@ -491,13 +519,17 @@ public struct ContentPresenter: Sendable {
         let consequences = words(change.consequences)
         return RepairListRow(
             id: change.id, place: place, others: others, beforeTitle: string(.repairListWas), before: before,
-            afterTitle: string(.repairListWill), after: after, note: note,
+            afterTitle: string(isSaved ? .repairListNow : .repairListWill), after: after, note: note,
             consequences: consequences,
             wholes: [
-                whole(change.before, .repairListWholeBefore), whole(change.after, .repairListWholeAfter),
+                whole(change.before, .repairListWholeBefore),
+                whole(change.after, isSaved ? .repairListWholeNow : .repairListWholeAfter),
             ].compactMap(\.self),
-            spoken: ([string(.repairListSpoken, .literal(place), .literal(before), .literal(after)), note]
-                .compactMap(\.self) + consequences).joined(separator: " "))
+            spoken: ([
+                string(
+                    isSaved ? .repairListSpokenNow : .repairListSpoken, .literal(place), .literal(before),
+                    .literal(after)), note,
+            ].compactMap(\.self) + consequences).joined(separator: " "))
     }
 
     private func shown(_ text: RepairText) -> String {
@@ -550,7 +582,7 @@ public struct ContentPresenter: Sendable {
     }
 
     /// What "Save the List…" writes: all the changes of all the checkboxes, the texts as they are in the workbook.
-    public func listFile(_ input: RepairInput) -> ContentListFile {
+    public func listFile(_ input: RepairInput, isSaved: Bool = false) -> ContentListFile {
         func whole(_ text: RepairText) -> String? {
             switch text {
             case .content(let text), .long(let text), .cut(let text): text
@@ -564,8 +596,9 @@ public struct ContentPresenter: Sendable {
         }
         let isGoogle = !input.notes.isEmpty || rows.contains { $0.kind.mode == .adapt }
         return isGoogle
-            ? ContentListFile(adapting: rows, notes: input.notes, of: input.fileName, language: localizer.language)
-            : ContentListFile(rows, of: input.fileName, language: localizer.language)
+            ? ContentListFile(
+                adapting: rows, notes: input.notes, of: input.fileName, isSaved: isSaved, language: localizer.language)
+            : ContentListFile(rows, of: input.fileName, isSaved: isSaved, language: localizer.language)
     }
 
     // MARK: No repair
@@ -573,7 +606,7 @@ public struct ContentPresenter: Sendable {
     private static let placeLimit = 5
 
     private func cannot(_ input: RepairInput, leftovers: [ContentLeftover], isTooMany: Bool) -> RepairCannotScreen {
-        var obstacles: [(title: String, text: String)] = []
+        var obstacles: [(title: String, text: String?)] = []
         var groups: [(first: ContentLeftover, places: [ContentPlace], known: Set<ContentPlace>)] = []
         for leftover in leftovers {
             // a cause may stay for two reasons, and those have different words
@@ -587,30 +620,26 @@ public struct ContentPresenter: Sendable {
                 groups.append((leftover, [leftover.place], [leftover.place]))
             }
         }
-        for group in groups { obstacles.append(obstacle(group.first, group.places, input.causes)) }
-        if isTooMany { obstacles.append((string(.repairCantTooMany), string(.repairCantTooManyAdvice))) }
-        // too many places: what we could fix alone is no news
-        let ours = isTooMany ? [] : input.questions
         // of Google Sheets the way back is one and the same; too many places are not for a hand
         let isGoogle = mode == .adapt
         let steps = isGoogle || isTooMany ? [] : steps(leftovers)
-        let next: String? =
-            if isGoogle {
-                string(.googleCantNext)
-            } else {
-                ours.isEmpty ? nil : string(.repairCantAfterwards, number(ours.count))
-            }
+        for group in groups {
+            obstacles.append(obstacle(group.first, group.places, input.causes, hasSteps: !steps.isEmpty))
+        }
+        if isTooMany { obstacles.append((string(.repairCantTooMany), string(.repairCantTooManyAdvice))) }
+        // too many places: what we could fix alone is no news
+        let ours = isTooMany ? [] : input.questions
         return RepairCannotScreen(
             title: string(.repairCantTitle), lead: string(.repairCantLead),
             obstacles: obstacles.enumerated().map {
                 SimpleItem(id: $0.offset, title: $0.element.title, text: $0.element.text)
             },
             stepsTitle: steps.isEmpty ? nil : string(.repairCantSteps), steps: steps,
-            next: next,
+            next: isGoogle ? string(.googleCantNext) : nil,
             ours: ours.isEmpty
                 ? nil
                 : SimpleDisclosure(
-                    title: string(.repairCantOurs, number(ours.count)),
+                    title: string(.repairCantAfterwards, number(ours.count)),
                     items: ours.enumerated().map { index, question in
                         SimpleItem(id: index, title: title(question))
                     }))
@@ -631,6 +660,9 @@ public struct ContentPresenter: Sendable {
         }
         if forHand.isEmpty { steps.append(string(.repairCantStepSave)) }
         steps.append(string(.repairCantStepReturn))
+        if leftovers.contains(where: { $0.words.advice == .repairCantDamagedAdvice }) {
+            steps.append(string(.repairCantStepEarlier))
+        }
         return steps
     }
 
@@ -651,27 +683,30 @@ public struct ContentPresenter: Sendable {
         }
     }
 
+    /// `hasSteps`: what to do stands below, in order, and another advice here would argue with it. Only why we cannot
+    /// correct it is said then.
     private func obstacle(
-        _ leftover: ContentLeftover, _ places: [ContentPlace], _ causes: [RepairCause]
-    ) -> (title: String, text: String) {
+        _ leftover: ContentLeftover, _ places: [ContentPlace], _ causes: [RepairCause], hasSteps: Bool
+    ) -> (title: String, text: String?) {
         let own = leftover.words
+        let text = hasSteps ? leftover.reasonWords.map { string($0) } : string(own.advice)
         let found = causes.filter { $0.code == leftover.cause }
         // the words of a finding have their places already
         if own.title == nil, !found.isEmpty {
-            let advice = found.compactMap(\.advice).first
+            let advice = hasSteps ? nil : found.compactMap(\.advice).first
             return (
                 found.map(\.text).joined(separator: " "),
-                [string(own.advice), advice].compactMap(\.self).joined(separator: " ")
+                [text, advice].compactMap(\.self).joined(separator: " ")
             )
         }
         let title = string(own.title ?? .repairTitle)
         let named = places.filter(Self.isNamed)
-        guard !named.isEmpty else { return (title, string(own.advice)) }
+        guard !named.isEmpty else { return (title, text) }
         var list = named.prefix(Self.placeLimit).map(content.place).joined(separator: "; ")
         if named.count > Self.placeLimit {
             list += ". " + string(.repairCantMore, number(named.count - Self.placeLimit))
         }
-        return (title + ": " + list, string(own.advice))
+        return (title + ": " + list, text)
     }
 
     // MARK: Errors
@@ -789,11 +824,9 @@ public struct ContentPresenter: Sendable {
     /// The first words of the result. Of Google Sheets the cells are counted: one change may be thousands of them.
     private func done(_ input: RepairInput) -> String {
         guard mode == .adapt else { return string(.repairDoneFixed, number(max(input.causes.count, 1))) }
-        let places = input.questions.lazy.flatMap(\.changes).flatMap { [$0.place] + $0.alsoAt }
-        let isOfCells = places.allSatisfy { if case .cells = $0 { true } else { false } }
-        return isOfCells
-            ? string(.googleDoneFixed, number(Self.cells(places)))
-            : string(.googleDoneChanged, number(input.questions.reduce(0) { $0 + $1.changes.count }))
+        return string(
+            Self.isOfCells(input.questions) ? .googleDoneFixed : .googleDoneChanged,
+            number(input.questions.reduce(0) { $0 + Self.count($1) }))
     }
 
     /// The same on the result of both views.
@@ -803,7 +836,11 @@ public struct ContentPresenter: Sendable {
         return RepairSavedPart(
             done: done(input),
             list: list(
-                changes, count: count, title: string(.repairDoneChanges, number(count)), canSave: true,
+                changes, count: count,
+                title: listTitle(
+                    input.questions, .repairDoneChanges, ofCells: .googleDoneChangesCells,
+                    ofPlaces: .googleDoneChangesPlaces),
+                canSave: true, isSaved: true,
                 consequences: input.questions.lazy.flatMap(\.changes).dropFirst(RepairList.rowLimit)
                     .map(\.consequences)),
             notes: notes(input, title: .googleDoneNotes, hasSave: true),
@@ -836,7 +873,7 @@ public struct ContentPresenter: Sendable {
         .repairKeep: .googleKeep, .repairStart: .googleStart, .repairLeft: .googleLeft,
         .repairListing: .googleListing, .repairWorking: .googleWorking, .repairCancelled: .googleCancelled,
         .repairNotSaved: .googleNotSaved, .repairCantTitle: .googleCantTitle, .repairCantLead: .googleCantLead,
-        .repairCantOurs: .googleCantOurs,
+        .repairCantAfterwards: .googleCantOurs,
         .repairCantTooMany: .googleCantTooMany, .repairDoneNoOther: .googleDoneNoOther,
         .repairDoneSame: .googleDoneSame,
         .repairDoneTry: .googleDoneTry, .repairDoneStillClosedText: .googleDoneStillClosedText,

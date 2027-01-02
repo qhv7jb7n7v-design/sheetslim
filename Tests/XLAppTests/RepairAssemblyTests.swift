@@ -311,6 +311,7 @@ private func compactBook(in folder: Workfolder) async throws -> URL {
         await session.repair?.task?.value
         bench.press(try #require(bench.root.shown.chrome.back).action)
         #expect(bench.desk.asksToLeave(session) && session.repair?.canRepair == true)
+        #expect(bench.desk.leaveText(session) == .repairLeaveText)
         bench.desk.answerToLeave(false, session: session)
         #expect(!bench.desk.asksToLeave(session) && session.repair?.canRepair == true)
         bench.press(.anotherBook)
@@ -330,6 +331,7 @@ private func compactBook(in folder: Workfolder) async throws -> URL {
         named.session.repair?.perform(.rename(RepairSamples.sheet, "Sales"))
         named.press(.anotherBook)
         #expect(!named.session.isEmpty && named.desk.asksToLeave(named.session))
+        #expect(named.desk.leaveText(named.session) == .repairLeaveTextNames)
         await named.finish()
 
         let saved = try await Bench()

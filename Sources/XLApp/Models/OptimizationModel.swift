@@ -219,6 +219,22 @@ public final class OptimizationModel {
         return true
     }
 
+    /// The corrected workbook may be saved from where the person is: also from an error, where the place or the disk may
+    /// have been to blame.
+    var canSaveRepaired: Bool {
+        guard repaired != nil, !isShutDown else { return false }
+        switch integrity {
+        case .checking, .damaged: return false
+        case .sound, .unknown: break
+        }
+        return switch phase {
+        case .plan: true
+        case .failed(.repairedFileGone): false
+        case .failed: true
+        case .loading, .unavailable, .confirming, .choosingTarget, .writing, .result, .nothingToOptimize: false
+        }
+    }
+
     /// The source is checked, and the figures of the selection have come or will not.
     var isFigured: Bool {
         switch integrity {

@@ -182,13 +182,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A workbook from Google Sheets"
+            "value": "What do I do with a workbook from Google Sheets?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Книга из Google Таблиц"
+            "value": "Что делать с книгой из Google Таблиц?"
           }
         }
       }

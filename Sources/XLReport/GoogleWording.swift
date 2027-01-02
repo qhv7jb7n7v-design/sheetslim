@@ -110,15 +110,21 @@ public struct ContentNoteEntry: Codable, Sendable, Hashable {
 
 extension ContentListFile {
     /// The changes with what was done, then the places a person has to look at.
-    public init(adapting proposal: ContentProposal, of book: String, language: ReportLanguage) {
+    public init(
+        adapting proposal: ContentProposal, of book: String, isSaved: Bool = false, language: ReportLanguage
+    ) {
         self.init(
-            adapting: proposal.fixes.map(ContentListRow.init), notes: proposal.notes, of: book, language: language)
+            adapting: proposal.fixes.map(ContentListRow.init), notes: proposal.notes, of: book, isSaved: isSaved,
+            language: language)
     }
 
     /// The same with the names of sheets as a person has typed them; what a repair did has no words of its own.
-    public init(adapting rows: [ContentListRow], notes: [ContentNote], of book: String, language: ReportLanguage) {
+    public init(
+        adapting rows: [ContentListRow], notes: [ContentNote], of book: String, isSaved: Bool = false,
+        language: ReportLanguage
+    ) {
         let words = ContentWording(language: language)
-        let base = ContentListFile(rows, of: book, language: language)
+        let base = ContentListFile(rows, of: book, isSaved: isSaved, language: language)
         let changes = zip(base.records, rows).map { $0 + [words.change($1.kind) ?? ""] }
         let notes = notes.map { note in
             let title = words.localizer.string(Self.title(note))

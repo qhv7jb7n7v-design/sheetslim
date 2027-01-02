@@ -658,7 +658,15 @@ public struct PlanPresenter: Sendable {
     private func note(_ finding: Finding, id: Int) -> PlanNote {
         PlanNote(
             id: id, text: safe(localizer.text(finding.message, redaction: redaction)),
-            code: safe(finding.code.rawValue), objects: finding.subjects.map(describe))
+            code: safe(finding.code.rawValue), objects: finding.subjects.map(describe), kept: kept(finding))
+    }
+
+    private func kept(_ finding: Finding) -> String? {
+        let code = finding.code.rawValue
+        guard code.hasSuffix(".keptVisible") || code.hasSuffix(".keptProtected"),
+            case .literal(let reason)? = finding.message.arguments.first, localizer.hasText(for: "md.kept." + reason)
+        else { return nil }
+        return localizer.string("md.kept." + reason)
     }
 
     private func describe(_ subject: ObjectRef) -> String {
