@@ -136,6 +136,7 @@ import XLCore
         desk.open(try books(folder))
         await desk.batch.task?.value
         if desk.batch.snapshot.needsPermissions { desk.perform(.next) }
+        #expect(try await until { !desk.batch.snapshot.isMeasuring })
         let before = desk.batch.snapshot
         desk.perform(.save)
         await desk.choosing?.value

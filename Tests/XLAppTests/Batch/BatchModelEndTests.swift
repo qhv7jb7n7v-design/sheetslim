@@ -110,6 +110,7 @@ import XLCore
         await bench.write()
         #expect(bench.log.now.opened.count == 1 && bench.log.now.closed.isEmpty)
         await bench.analyze()
+        try await bench.measure()
         #expect(bench.log.now.opened.count == 2 && bench.log.now.closed.count == 1)
         #expect(bench.isChoosing && bench.snapshot.step == .found && bench.ended == 0)
         bench.model.shutDown()
@@ -118,6 +119,36 @@ import XLCore
         bench.model.perform(.next)
         bench.model.write(into: Bench.parent)
         #expect(!bench.model.isWorking)
+    }
+
+    @Test func aClosedWindowEndsTheCountAndThenTheAccess() async throws {
+        let bench = Bench(Bench.files("a", "b"))
+        bench.worker.holdSize("a", "b")
+        bench.worker.ignoreCancelOfSize("a")
+        await bench.analyze()
+        #expect(try await until { bench.worker.counting.count == 2 })
+        #expect(!bench.quitGuard.mustWait)  // nothing of it is on the disk
+        bench.model.shutDown()
+        #expect(try await until { bench.worker.counting == ["a"] })
+        #expect(bench.log.now.closed.isEmpty && !bench.model.isActive)
+        bench.worker.releaseSize("a")
+        #expect(try await until { bench.log.now.closed.count == 1 })
+        #expect(bench.model.measuring.isEmpty && bench.snapshot.sizes.isEmpty && bench.worker.counted.count == 2)
+    }
+
+    @Test func otherWorkbooksWaitForTheCountOfTheFirst() async throws {
+        let bench = Bench(Bench.files("a"))
+        bench.worker.holdSize("a")
+        bench.worker.ignoreCancelOfSize("a")
+        await bench.analyze()
+        #expect(try await until { bench.worker.counting == ["a"] })
+        bench.start()
+        #expect(try await until { bench.log.now.opened.count == 2 })
+        #expect(bench.snapshot.state == .listing && bench.worker.examined.count == 1)
+        bench.worker.releaseSize("a")
+        await bench.model.task?.value
+        try await bench.measure()
+        #expect(bench.worker.examined.count == 2 && bench.snapshot.sizes.count == 1 && bench.worker.most == 1)
     }
 
     @Test func otherWorkbooksDoNotInterruptAWriting() async throws {

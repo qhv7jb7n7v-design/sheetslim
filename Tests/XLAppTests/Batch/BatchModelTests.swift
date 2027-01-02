@@ -206,6 +206,113 @@ import XLReport
         #expect(bench.worker.written.first?.target.lastPathComponent == "copy of a")
     }
 
+    // MARK: The exact sizes
+
+    private static let names = BatchVerdict.ready(BatchStandIn.plan(.names))
+
+    @Test func theSizesAreCountedTwoAtOnceAndRemembered() async throws {
+        let bench = Bench(Bench.files("a", "b", "c"), BatchStandIn(verdicts: ["b": Self.names]))
+        bench.worker.holdSize("a", "b", "c")
+        await bench.analyze()
+        #expect(try await until { bench.worker.counting.count == 2 })
+        #expect(bench.snapshot.isMeasuring && bench.snapshot.sizes.isEmpty && bench.snapshot.toMeasure == 3)
+        #expect(bench.model.measuring.count == 2)
+        bench.worker.releaseSize("a", "b", "c")
+        try await bench.measure()
+        #expect(bench.snapshot.sizes.count == 3 && bench.worker.counted.map(\.name).sorted() == ["a", "b", "c"])
+
+        // a tick counts again only the workbook it changes, and taken back it counts nothing
+        bench.model.perform(.tick(.names, true))
+        #expect(bench.snapshot.isMeasuring && bench.snapshot.sizes.count == 2)
+        try await bench.measure()
+        #expect(bench.worker.counted.count == 4 && bench.worker.counted.last?.name == "b")
+        #expect(bench.worker.counted.last?.order.selection.count == 2)
+        bench.model.perform(.tick(.names, false))
+        #expect(!bench.snapshot.isMeasuring && bench.model.measuring.isEmpty)
+        bench.model.perform(.tick(.names, true))
+        let a = try #require(bench.id("a"))
+        bench.model.perform(.includeBook(a, false))
+        #expect(bench.snapshot.toMeasure == 2 && bench.snapshot.sizes[a] == nil && !bench.snapshot.isMeasuring)
+        bench.model.perform(.includeBook(a, true))
+        #expect(bench.snapshot.sizes[a] == .bytes(5) && bench.worker.counted.count == 4 && bench.worker.most <= 2)
+    }
+
+    /// The cancelled ones keep their places until they have let go: a third workbook does not join them.
+    @Test func aTickEndsWhatIsNotNeededAnyMore() async throws {
+        let bench = Bench(Bench.files("a", "b"), BatchStandIn(verdicts: ["a": Self.names, "b": Self.names]))
+        bench.worker.holdSize("a", "b")
+        for name in ["a", "b"] { bench.worker.ignoreCancelOfSize(name) }
+        await bench.analyze()
+        #expect(try await until { bench.worker.counting.count == 2 })
+        bench.model.perform(.tick(.names, true))
+        #expect(bench.model.measuring.count == 2 && bench.model.measuring.values.allSatisfy(\.isCancelled))
+        #expect(bench.worker.counted.count == 2)
+        bench.worker.releaseSize("a", "b")
+        try await bench.measure()
+        #expect(bench.worker.counted.count == 4 && bench.worker.most == 2)
+        #expect(bench.worker.counted.suffix(2).allSatisfy { $0.order.selection.count == 2 })
+
+        // and one that is wanted again after its cancel is counted after all
+        bench.worker.holdSize("a")
+        bench.model.perform(.tick(.names, false))
+        bench.model.perform(.tick(.names, true))
+        bench.model.perform(.tick(.names, false))
+        bench.worker.releaseSize("a")
+        try await bench.measure()
+        #expect(bench.snapshot.sizes.count == 2)
+    }
+
+    @Test func theCopiesDoNotWaitForTheSizesButForTheirMemory() async throws {
+        let bench = Bench(Bench.files("a", "b", "c"))
+        bench.worker.holdSize("a", "b", "c")
+        bench.worker.ignoreCancelOfSize("a")
+        await bench.analyze()
+        #expect(try await until { bench.worker.counting.count == 2 })
+        bench.model.write(into: Bench.parent)
+        #expect(bench.model.isWriting)
+        #expect(try await until { bench.worker.counting == ["a"] })
+        #expect(bench.worker.written.isEmpty && bench.log.now.made == 0)
+        bench.worker.releaseSize("a")
+        await bench.model.task?.value
+        #expect(bench.result?.entries.allSatisfy(\.outcome.isWritten) == true)
+        #expect(bench.worker.most == 2 && bench.worker.counted.count == 2 && bench.model.measuring.isEmpty)
+    }
+
+    @Test func withoutAFolderTheCountGoesOn() async throws {
+        let bench = Bench(Bench.files("a"), failure: .notWritable)
+        bench.worker.holdSize("a")
+        await bench.analyze()
+        await bench.write()
+        #expect(bench.isChoosing && bench.snapshot.isMeasuring)
+        bench.worker.releaseSize("a")
+        try await bench.measure()
+        #expect(bench.snapshot.sizes.count == 1 && bench.snapshot.folderFailure == .notWritable)
+    }
+
+    @Test func aFailedCountIsNotRepeatedAndTheCopyIsTriedAllTheSame() async throws {
+        let bench = Bench(
+            Bench.files("a", "silent", "changed"),
+            BatchStandIn(sizes: ["changed": .failed(.sourceChanged)], unmeasured: ["silent"]))
+        await bench.analyze()
+        try await bench.measure()
+        #expect(bench.worker.counted.count == 3 && bench.snapshot.toWrite == 3)
+        #expect(bench.snapshot.sizes[try #require(bench.id("silent"))] == .failed(.unreadable))
+        #expect(bench.snapshot.sizes[try #require(bench.id("changed"))] == .failed(.sourceChanged))
+        await bench.write()
+        #expect(bench.worker.written.count == 3)
+    }
+
+    @Test func aWorkbookWithoutGainIsNotCountedAsACopy() async throws {
+        let bench = Bench(
+            Bench.files("a", "dense", "asked"),
+            BatchStandIn(verdicts: ["asked": Self.names], sizes: ["dense": .noGain, "asked": .noGain]))
+        await bench.analyze()
+        try await bench.measure()
+        // the other one may get smaller with another tick
+        #expect(bench.snapshot.gainless == [try #require(bench.id("dense"))])
+        #expect(bench.snapshot.toWrite == 1 && bench.snapshot.toMeasure == 3)
+    }
+
     // MARK: The writing
 
     @Test func oneFailureDoesNotStopTheOthers() async {

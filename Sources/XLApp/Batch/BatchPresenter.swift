@@ -9,8 +9,8 @@ import XLReport
 struct BatchPresenter: Sendable {
     /// Consents that only a workbook with macros needs.
     static let ofMacros: Set<WriteConfirmation> = [.usedRangeChange, .macrosMayUseStyleNames]
-    /// Longer than that, the list hides what is under it, and a line above says that there is something.
-    private static let shortList = 5
+    /// So many workbooks of a question are named in its card, or one fewer and how many more there are.
+    private static let named = 3
 
     private let localizer: Localizer
     private let simple: SimplePresenter
@@ -20,7 +20,8 @@ struct BatchPresenter: Sendable {
         simple = SimplePresenter(language: language)
     }
 
-    func screen(_ snapshot: BatchSnapshot) -> BatchScreen {
+    func screen(_ given: BatchSnapshot) -> BatchScreen {
+        let snapshot = Self.settled(given)
         switch snapshot.state {
         case .listing:
             let screen = BatchProgressScreen(
@@ -63,56 +64,121 @@ struct BatchPresenter: Sendable {
 
     private func found(_ snapshot: BatchSnapshot) -> BatchFoundScreen {
         let ready = snapshot.books.filter { $0.verdict.plan != nil }
-        let lists = leftOut(snapshot.books, isOpen: ready.isEmpty)
-        guard !ready.isEmpty else { return nothing(snapshot, lists) }
+        guard !ready.isEmpty else { return nothing(snapshot) }
 
         let included = ready.filter { snapshot.included.contains($0.id) }
-        // a workbook may be there for the speed of Excel or for a question alone
-        let title: UIKey =
-            ready.contains { $0.automaticBytes > 0 } ? .batchFoundTitle : .batchFoundTitleOptimize
-        var lines: [SimpleLine] = []
+        var lines = [received(snapshot)].compactMap(\.self)
         if !included.isEmpty {
             if let removes = removes(included) { lines.append(SimpleLine(text: removes)) }
             lines.append(SimpleLine(text: asks(snapshot, included)))
+            let waiting = included.count - snapshot.toMeasure
+            if waiting > 0 { lines.append(SimpleLine(text: string(.batchFoundWaiting, .integer(Int64(waiting))))) }
         }
-        let left = lists.reduce(0) { $0 + $1.rows.count }
-        if left > 0, ready.count > Self.shortList {
-            lines.append(SimpleLine(text: string(.batchFoundLeftOut, .integer(Int64(left)))))
+        let failed = snapshot.sizes.values.count { if case .failed = $0 { true } else { false } }
+        if failed > 0 {
+            lines.append(SimpleLine(kind: .warning, text: string(.batchSizeFailed, .integer(Int64(failed)))))
         }
+        let shrinking = ready.count { !snapshot.gainless.contains($0.id) }
         return BatchFoundScreen(
-            title: string(title, .integer(Int64(ready.count))),
-            sizes: included.isEmpty ? nil : roughSizes(included, of: ready.count), lines: lines,
-            hint: string(.batchFoundList), books: heaviestFirst(ready).map { row($0, isOn: snapshot.included) },
-            lists: lists, notes: notes(snapshot.intake))
+            title: string(
+                Self.onlyShrink(ready) ? .batchFoundTitle : .batchFoundTitleOptimize, .integer(Int64(shrinking))),
+            sizes: total(snapshot, of: ready.count), measuring: measuring(snapshot), lines: lines,
+            attention: attention(snapshot.books), hint: string(.batchFoundList),
+            books: heaviestFirst(ready).map { row($0, snapshot) }, lists: compactLists(snapshot.books),
+            notes: notes(snapshot.intake))
+    }
+
+    /// A workbook may be there for the speed of Excel or for a question alone: then "smaller" would promise too much.
+    private static func onlyShrink(_ ready: [BatchBook]) -> Bool { ready.allSatisfy { $0.automaticBytes > 0 } }
+
+    /// "Workbooks received: 5. Can be made smaller: 3, need your attention: 2": each is in one of the numbers.
+    private func received(_ snapshot: BatchSnapshot) -> SimpleLine? {
+        let books = snapshot.books
+        guard !books.isEmpty else { return nil }
+        let ready = books.filter { $0.verdict.plan != nil }
+        let gainless = ready.count { snapshot.gainless.contains($0.id) }
+        let compact = gainless + books.count { $0.verdict == .compact }
+        let parts: [(UIKey, Int)] = [
+            (Self.onlyShrink(ready) ? .batchReceivedSmaller : .batchReceivedOptimize, ready.count - gainless),
+            (.batchReceivedAttention, books.count - ready.count - compact + gainless), (.batchReceivedCompact, compact),
+        ]
+        let words = parts.filter { $0.1 > 0 }.map { string($0.0, .integer(Int64($0.1))) }.joined(separator: ", ")
+        // what was given by itself is listed whatever it is
+        let isAllBooks = !books.contains { $0.verdict == .skipped(.refused(.notSpreadsheet)) }
+        let all = string(isAllBooks ? .batchReceivedWorkbooks : .batchReceivedFiles, .integer(Int64(books.count)))
+        return SimpleLine(text: all + " " + words.prefix(1).uppercased() + words.dropFirst() + ".")
+    }
+
+    /// When the count has shown that there is nothing to save in any of them, they are what the analysis calls compact.
+    private static func settled(_ snapshot: BatchSnapshot) -> BatchSnapshot {
+        let ready = snapshot.books.filter { $0.verdict.plan != nil }
+        guard snapshot.state == .choosing, !ready.isEmpty, ready.allSatisfy({ snapshot.gainless.contains($0.id) })
+        else { return snapshot }
+        var new = snapshot
+        for index in new.books.indices where new.books[index].verdict.plan != nil {
+            new.books[index].verdict = .compact
+        }
+        (new.included, new.questions, new.sizes, new.toMeasure) = ([], [], [:], 0)
+        return new
     }
 
     private func heaviestFirst(_ books: [BatchBook]) -> [BatchBook] {
         books.enumerated().sorted { ($1.element.size, $0.offset) < ($0.element.size, $1.offset) }.map(\.element)
     }
 
-    private func row(_ book: BatchBook, isOn included: Set<UUID>) -> BatchBookRow {
+    private func row(_ book: BatchBook, _ snapshot: BatchSnapshot) -> BatchBookRow {
         let name = TextSafety.line(book.name)
-        let before = localizer.byteCount(book.size)
-        let sizes = book.automaticBytes > 0 ? before + " \u{2192} " + rough(book.size - book.automaticBytes) : before
-        let notes = [
+        var (sizes, spoken) = (localizer.byteCount(book.size), localizer.byteCount(book.size))
+        var notes = [
             book.looksLikeCopy ? string(.batchFoundCopyLike) : nil,
             book.isPartlyExamined ? string(.batchFoundPartly) : nil,
-        ].compactMap(\.self)
-        let note = notes.isEmpty ? nil : notes.joined(separator: " ")
+        ]
+        switch snapshot.sizes[book.id] {
+        case .bytes(let after): (sizes, spoken) = change(book.size, after, spokenAs: .batchSizeSpoken)
+        case .noGain: notes.append(string(.batchSizeNoGain))
+        case .failed(.sourceChanged): notes.append(words(BatchFailure.sourceChanged))
+        case .failed: notes.append(string(.batchSizeFailedBook))
+        case nil where snapshot.gainless.contains(book.id): notes.append(string(.batchSizeNoGain))
+        case nil: break
+        }
+        let said = notes.compactMap(\.self)
+        let note = said.isEmpty ? nil : said.joined(separator: " ")
         return BatchBookRow(
-            id: book.id, name: name, sizes: sizes, note: note, isOn: included.contains(book.id),
-            spoken: [name, sizes, note].compactMap(\.self).joined(separator: ", "))
+            id: book.id, name: name, sizes: sizes, note: note, isOn: snapshot.included.contains(book.id),
+            spoken: [name, spoken, note].compactMap(\.self).joined(separator: ", "))
     }
 
-    private func roughSizes(_ books: [BatchBook], of ready: Int) -> SimpleSizes {
-        let before = books.reduce(0) { $0 + $1.size }
-        let saved = books.reduce(0) { $0 + max(0, $1.automaticBytes) }
-        // the figures of a workbook that is packed well already are too good: the exact ones come with the result
-        let status =
-            books.count == ready
-            ? string(.batchFoundEstimate)
-            : string(.batchFoundTicked, .integer(Int64(books.count)), .integer(Int64(ready)))
-        return sizes(before: before, after: before - saved, isRough: true, status: status)
+    private func change(_ before: Int64, _ after: Int64, spokenAs key: UIKey) -> (shown: String, spoken: String) {
+        let (was, now) = (localizer.byteCount(before), localizer.byteCount(after))
+        return (was + " \u{2192} " + now, string(key, .literal(was), .literal(now)))
+    }
+
+    // MARK: The exact sizes
+
+    /// The workbooks a copy of which will be saved, before and after; nil until all of it is counted.
+    private func counted(_ snapshot: BatchSnapshot) -> (before: Int64, after: Int64, books: Int)? {
+        guard !snapshot.isMeasuring else { return nil }
+        let pairs = snapshot.books.compactMap { book -> (before: Int64, after: Int64)? in
+            if case .bytes(let after) = snapshot.sizes[book.id] { (book.size, after) } else { nil }
+        }
+        guard !pairs.isEmpty else { return nil }
+        return (pairs.reduce(0) { $0 + $1.before }, pairs.reduce(0) { $0 + $1.after }, pairs.count)
+    }
+
+    private func total(_ snapshot: BatchSnapshot, of ready: Int) -> SimpleSizes? {
+        counted(snapshot).map { sum in
+            sizes(
+                before: sum.before, after: sum.after,
+                status: sum.books == ready
+                    ? nil : string(.batchSizeOfBooks, .integer(Int64(sum.books)), .integer(Int64(ready))),
+                spokenAs: .batchSizeSpoken)
+        }
+    }
+
+    private func measuring(_ snapshot: BatchSnapshot) -> String? {
+        guard snapshot.isMeasuring else { return nil }
+        return string(
+            .batchSizeCounting, .integer(Int64(snapshot.sizes.count)), .integer(Int64(snapshot.toMeasure)))
     }
 
     /// Only what goes without a question, in the words of the simple view; not by the gain, which is not known here.
@@ -121,11 +187,15 @@ struct BatchPresenter: Sendable {
             ids.formUnion(book.verdict.plan?.automatic.map(\.rawValue) ?? [])
         }
         let cleaned: [(id: String, key: UIKey)] = [
-            ("RANGE-001", .simplePartCells), ("STYLE-003", .simplePartStyles), ("PKG-003", .simplePartService),
+            ("RANGE-001", .simplePartCells), ("STYLE-003", .simplePartStyles), ("PKG-003", .batchPartCalcChain),
         ]
         let parts = cleaned.filter { automatic.contains($0.id) }.map { string($0.key) }
-        if !parts.isEmpty { return string(.simpleFoundWillLead, .literal(parts.joined(separator: ", "))) }
-        return automatic.contains("PKG-001") ? string(.batchFoundPackOnly) : nil
+        let packs = automatic.contains("PKG-001")
+        if !parts.isEmpty {
+            return string(
+                packs ? .batchFoundPackAndRemove : .batchFoundRemove, .literal(parts.joined(separator: ", ")))
+        }
+        return packs ? string(.batchFoundPackOnly) : nil
     }
 
     /// What the next step is for, or why there is none.
@@ -135,13 +205,11 @@ struct BatchPresenter: Sendable {
             return string(isLittleLeft ? .batchFoundNoQuestionsLittle : .simpleFoundNoQuestions)
         }
         if snapshot.questions.allSatisfy({ $0.kind == .signature }) { return string(.batchFoundAskSigned) }
-        let all = Set(snapshot.questions.map(\.kind))
-        let more = snapshot.questions.reduce(0) { $0 + BatchQuestions.shown($1, ticked: all).bytes }
-        return more > 0
-            ? string(.batchFoundAskMore, .literal(localizer.byteCount(more))) : string(.batchFoundAsk)
+        // how much they give is known only for the ticks there are
+        return string(.batchFoundAsk)
     }
 
-    private func nothing(_ snapshot: BatchSnapshot, _ lists: [BatchList]) -> BatchFoundScreen {
+    private func nothing(_ snapshot: BatchSnapshot) -> BatchFoundScreen {
         let compact = snapshot.books.count { $0.verdict == .compact }
         let skipped = snapshot.books.count - compact
         let words: (title: UIKey, text: UIKey?) =
@@ -154,8 +222,11 @@ struct BatchPresenter: Sendable {
             default: (.batchNoneMixed, .batchNoneMixedText)
             }
         return BatchFoundScreen(
-            title: string(words.title), lines: words.text.map { [SimpleLine(text: string($0))] } ?? [], lists: lists,
-            notes: notes(snapshot.intake))
+            title: string(words.title),
+            lines: [received(snapshot), words.text.map { SimpleLine(text: string($0)) }].compactMap(\.self),
+            attention: attention(snapshot.books),
+            // alone on the screen, they have the same words above them
+            lists: compactLists(snapshot.books, hasText: skipped > 0), notes: notes(snapshot.intake))
     }
 
     private func notes(_ intake: BatchIntakeResult) -> [String] {
@@ -165,22 +236,17 @@ struct BatchPresenter: Sendable {
 
     // MARK: Lists
 
-    /// The skipped ones first: something can be done about most of them.
-    private func leftOut(_ books: [BatchBook], isOpen: Bool = false) -> [BatchList] {
-        let skipped = skippedRows(books)
-        let compact = compactRows(books)
-        var lists: [BatchList] = []
-        if !skipped.isEmpty {
-            lists.append(
-                BatchList(
-                    kind: .skipped, title: string(.batchSkipped, .integer(Int64(skipped.count))), rows: skipped,
-                    isOpen: isOpen))
-        }
-        if !compact.isEmpty {
-            // alone on the screen, they have the same words above them
-            lists.append(compactList(compact, hasText: !(isOpen && skipped.isEmpty)))
-        }
-        return lists
+    /// Something can be done about most of them, so they are seen at once.
+    private func attention(_ books: [BatchBook]) -> BatchList? {
+        let rows = skippedRows(books)
+        guard !rows.isEmpty else { return nil }
+        return BatchList(
+            kind: .skipped, title: string(.batchAttention, .integer(Int64(rows.count))), rows: rows, isOpen: true)
+    }
+
+    private func compactLists(_ books: [BatchBook], hasText: Bool = true) -> [BatchList] {
+        let rows = compactRows(books)
+        return rows.isEmpty ? [] : [compactList(rows, hasText: hasText)]
     }
 
     private func compactRows(_ books: [BatchBook]) -> [BatchListRow] {
@@ -201,7 +267,24 @@ struct BatchPresenter: Sendable {
             if case .skipped(let why) = book.verdict { (book, why) } else { nil }
         }
         return (skipped.filter { $0.why == .needsRepair } + skipped.filter { $0.why != .needsRepair }).map {
-            BatchListRow(id: $0.book.id, name: TextSafety.line($0.book.name), text: string(Self.key($0.why)))
+            let name = TextSafety.line($0.book.name)
+            return BatchListRow(
+                id: $0.book.id, name: name, text: string(Self.key($0.why)), open: Self.opens($0.why) ? open(name) : nil)
+        }
+    }
+
+    private func open(_ name: String) -> BatchOpenButton {
+        BatchOpenButton(
+            title: string(.batchAttentionOpen), spoken: string(.batchAttentionOpenSpoken, .literal(name)))
+    }
+
+    /// By itself the workbook shows more here than why it is left out.
+    private static func opens(_ skip: BatchSkip) -> Bool {
+        switch skip {
+        case .needsRepair, .noPlan, .refused(.addIn), .refused(.analysisOnly), .refused(.wrongExtension): true
+        case .unreadable, .refused(.legacyXls), .refused(.encrypted), .refused(.corrupted),
+            .refused(.notSpreadsheet), .refused(.unsupported):
+            false
         }
     }
 
@@ -227,17 +310,47 @@ struct BatchPresenter: Sendable {
     private func row(_ shown: BatchQuestionShown) -> BatchQuestionRow {
         let isSignature = shown.kind == .signature
         let common = common(shown)
-        let title = isSignature ? string(.batchQSignedTitle) : simple.title(common)
+        let title = isSignature ? string(.batchQSignedTitle) : title(common)
         let texts = isSignature ? [string(.batchQSignedText)] : texts(shown, common)
-        let books = TextArgument.integer(Int64(shown.books))
+        // no bytes: only the sum of all the ticks is counted exactly, and it stands under the questions
         let figure =
-            shown.bytes > 0
-            ? string(.batchPermBooksSaving, books, .literal(localizer.byteCount(shown.bytes)))
-            : string(.batchPermBooks, books)
+            string(.batchPermBooks, .integer(Int64(shown.books))) + ": "
+            + names(shown.entries.map { TextSafety.line($0.name) })
         return BatchQuestionRow(
-            kind: shown.kind, title: title, figure: figure, texts: texts, isOn: shown.isOn, isImportant: isSignature,
+            kind: shown.kind, title: title, figure: figure, texts: texts, isOn: shown.isOn,
+            isImportant: isSignature,
             spoken: ([title, figure] + texts).map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " "),
             booksTitle: string(.batchPermShow), books: shown.entries.map(bookRow))
+    }
+
+    private func names(_ names: [String]) -> String {
+        guard names.count > Self.named else { return names.joined(separator: ", ") }
+        let first = names.prefix(Self.named - 1)
+        return string(
+            .batchPermAndMore, .literal(first.joined(separator: ", ")), .integer(Int64(names.count - first.count)))
+    }
+
+    /// The two questions about names are told apart by what the names are: those of `.names` are broken or lead to other
+    /// workbooks, by the operations the question really has; those of `.plainNames` work.
+    private func title(_ question: SimpleQuestion) -> String {
+        let count = TextArgument.integer(Int64(question.count))
+        guard question.count > 0 else { return simple.title(question) }
+        switch question.kind {
+        case .plainNames: return string(.batchQNamesPlain, count)
+        case .names:
+            func has(_ group: NameGroup) -> Bool {
+                question.opportunities.contains(NameOptimizer.opportunityID(of: group))
+            }
+            let names =
+                switch (has(.broken), has(.external)) {
+                case (true, false): string(.batchQNamesBroken, count)
+                case (false, true): string(.batchQNamesExternal, count)
+                case (true, true), (false, false): string(.batchQNamesBoth, count)
+                }
+            return question.links > 0
+                ? string(.batchQNamesWithLinks, .literal(names), .integer(Int64(question.links))) : names
+        default: return simple.title(question)
+        }
     }
 
     /// The question of the simple view with the numbers of all the workbooks. What only some of them need is left out:
@@ -313,9 +426,6 @@ struct BatchPresenter: Sendable {
         case .printer: say(.batchPermSheets, question.count)
         case .signature, .futureFormat, .blankSheets, .rules, .styleMerge, .macros, .fromAdvanced: break
         }
-        if let bytes = question.savedBytes, bytes > 0 {
-            words.append(string(.batchPermSaving, .literal(localizer.byteCount(bytes))))
-        }
         if entry.hasMacros { words.append(string(.batchPermHasMacros)) }
         return BatchListRow(
             id: entry.id, name: TextSafety.line(entry.name), text: words.isEmpty ? nil : words.joined(separator: ", "))
@@ -367,7 +477,7 @@ struct BatchPresenter: Sendable {
                     folder: string(.batchDoneFolder, .literal(TextSafety.line(result.folder.lastPathComponent))),
                     sizes: sizes(
                         before: written.reduce(0) { $0 + $1.copy.before },
-                        after: written.reduce(0) { $0 + $1.copy.after }, isRough: false, status: nil),
+                        after: written.reduce(0) { $0 + $1.copy.after }, status: nil, spokenAs: .batchSizeSpokenDone),
                     reasons: reasons, cleanup: cleaned(written.map(\.copy.cleanup)), lines: lines, lists: lists)))
     }
 
@@ -399,15 +509,19 @@ struct BatchPresenter: Sendable {
             let name = TextSafety.line(entry.name)
             switch entry.outcome {
             case .written(let copy):
+                let size = change(copy.before, copy.after, spokenAs: .batchSizeSpokenDone)
                 saved.append(
                     BatchListRow(
-                        id: entry.id, name: TextSafety.line(copy.url.lastPathComponent),
-                        figure: localizer.byteCount(copy.before) + " \u{2192} " + localizer.byteCount(copy.after)))
+                        id: entry.id, name: TextSafety.line(copy.url.lastPathComponent), figure: size.shown,
+                        spokenFigure: size.spoken))
             case .nothingToGain:
                 gainless.append(
                     BatchListRow(id: entry.id, name: name, figure: sizes[entry.id].map(localizer.byteCount)))
             case .failed(.signatureNotAllowed): signed.append(BatchListRow(id: entry.id, name: name))
-            case .failed(let failure): failed.append(BatchListRow(id: entry.id, name: name, text: words(failure)))
+            case .failed(let failure):
+                failed.append(
+                    BatchListRow(
+                        id: entry.id, name: name, text: words(failure), open: failure.isForOneBook ? open(name) : nil))
             case .notAllowed: declined.append(BatchListRow(id: entry.id, name: name))
             case .notStarted: waiting.append(BatchListRow(id: entry.id, name: name))
             }
@@ -484,7 +598,21 @@ struct BatchPresenter: Sendable {
         } else if !asksNext, snapshot.toWrite == 0 {
             let isSigned =
                 snapshot.questions.contains { $0.kind == .signature } && !snapshot.ticked.contains(.signature)
-            blocked = isSigned ? .batchPermSignedOnly : .simplePermNothingYet
+            blocked =
+                snapshot.toMeasure > 0
+                ? .batchPermNothingLeft : isSigned ? .batchPermSignedOnly : .simplePermNothingYet
+        }
+        if step == .permissions, blocked == nil {
+            // always in sight, and a tick moves nothing on the page
+            if let measuring = measuring(snapshot) {
+                safeLine += " " + measuring + "."
+            } else if let sum = counted(snapshot) {
+                safeLine +=
+                    " "
+                    + string(
+                        .batchSizeTogether, .literal(localizer.byteCount(sum.after)),
+                        .literal(localizer.byteCount(sum.before)))
+            }
         }
         return chrome(
             snapshot, at: step, safeLine: safeLine,
@@ -527,22 +655,17 @@ struct BatchPresenter: Sendable {
 
     // MARK: Sizes
 
-    private func rough(_ bytes: Int64) -> String { "\u{2248}\u{A0}" + localizer.byteCount(max(0, bytes)) }
-
-    private func sizes(before: Int64, after: Int64, isRough: Bool, status: String?) -> SimpleSizes {
-        let was = localizer.byteCount(before)
+    private func sizes(before: Int64, after: Int64, status: String?, spokenAs key: UIKey) -> SimpleSizes {
+        let size = change(before, after, spokenAs: key)
         let saved = before - after
-        guard saved > 0 else {
-            return SimpleSizes(
-                sizes: isRough ? was : was + " \u{2192} " + localizer.byteCount(after), less: nil, status: status,
-                spoken: [was, status].compactMap(\.self).joined(separator: ", "))
-        }
-        let text = was + " \u{2192} " + (isRough ? rough(after) : localizer.byteCount(after))
-        let amount = isRough ? rough(saved) : localizer.byteCount(saved)
-        let less = string(.simpleFoundLess, .literal(amount), .literal(simple.percent(saved, of: before)))
+        let less =
+            saved > 0
+            ? string(
+                .simpleFoundLess, .literal(localizer.byteCount(saved)), .literal(simple.percent(saved, of: before)))
+            : nil
         return SimpleSizes(
-            sizes: text, less: less, status: status,
-            spoken: [text, less, status].compactMap(\.self).joined(separator: ", "))
+            sizes: size.shown, less: less, status: status,
+            spoken: [size.spoken, less, status].compactMap(\.self).joined(separator: ", "))
     }
 
     private func string(_ key: UIKey, _ arguments: TextArgument...) -> String {

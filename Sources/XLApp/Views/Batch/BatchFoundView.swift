@@ -3,17 +3,23 @@ import SwiftUI
 /// Step 2: what comes of all the workbooks together, then each with a checkbox, the heaviest first.
 struct BatchFoundView: View {
     let screen: BatchFoundScreen
+    var open: ((UUID) -> Void)?
     let include: (UUID, Bool) -> Void
 
     var body: some View {
         SimplePage {
             SimpleHeadline(title: screen.title)
-            if let sizes = screen.sizes { SimpleSizesView(sizes: sizes) }
+            if let sizes = screen.sizes {
+                SimpleSizesView(sizes: sizes)
+            } else if let words = screen.measuring {
+                BatchMeasuringView(words: words)
+            }
             ForEach(Array(screen.lines.enumerated()), id: \.offset) { _, line in SimpleLineView(line: line) }
+            if let attention = screen.attention { BatchListsView(lists: [attention], open: open) }
             if !screen.books.isEmpty { books }
-            BatchListsView(lists: screen.lists)
+            BatchListsView(lists: screen.lists, open: open)
             ForEach(screen.notes, id: \.self) { note in
-                Text(note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(note).foregroundStyle(.batchQuiet).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -22,7 +28,7 @@ struct BatchFoundView: View {
         VStack(alignment: .leading, spacing: 6) {
             if let hint = screen.hint {
                 Text(hint)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.batchQuiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // only the rows on the screen are made: there may be 500
@@ -40,6 +46,32 @@ struct BatchFoundView: View {
     }
 }
 
+/// As high as the sizes that come in its place: the workbooks below stay under the pointer.
+private struct BatchMeasuringView: View {
+    let words: String
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            SimpleSizesView(sizes: SimpleSizes(sizes: " ", less: " ", spoken: "")).hidden()
+            Text(words)
+                .font(.title3)
+                .monospacedDigit()
+                .foregroundStyle(.batchQuiet)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    /// Quieter than the text beside it and still 4.5 : 1 on every ground of the batch, which `.secondary` is not.
+    static var batchQuiet: Color { .primary.opacity(Color.batchQuietShare) }
+}
+
+extension Color {
+    static let batchQuietShare = 0.75
+}
+
 private struct BatchBookRowView: View {
     let book: BatchBookRow
     let include: (Bool) -> Void
@@ -50,12 +82,12 @@ private struct BatchBookRowView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     BatchName(name: book.name)
                     Spacer(minLength: 0)
-                    Text(book.sizes).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                    Text(book.sizes).monospacedDigit().foregroundStyle(.batchQuiet).fixedSize()
                 }
                 if let note = book.note {
                     Text(note)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.batchQuiet)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -78,13 +110,14 @@ struct BatchName: View {
     }
 }
 
-/// "We will skip: 6", "Already compact: 3".
+/// "Need your attention: 6", "Already compact: 3".
 struct BatchListsView: View {
     let lists: [BatchList]
+    var open: ((UUID) -> Void)?
 
     var body: some View {
         ForEach(lists) { list in
-            BatchListView(title: list.title, text: list.text, rows: list.rows, isOpen: list.isOpen)
+            BatchListView(title: list.title, text: list.text, rows: list.rows, isOpen: list.isOpen, open: open)
         }
     }
 }
@@ -94,6 +127,7 @@ struct BatchListView: View {
     var text: String?
     let rows: [BatchListRow]
     var isOpen = false
+    var open: ((UUID) -> Void)?
 
     @Environment(\.opensSimpleDisclosures) private var opened
     /// nil until the user opens or closes it.
@@ -103,7 +137,7 @@ struct BatchListView: View {
         DisclosureGroup(isExpanded: Binding(get: { isExpanded ?? (isOpen || opened) }, set: { isExpanded = $0 })) {
             LazyVStack(alignment: .leading, spacing: 8) {
                 if let text { Text(text).fixedSize(horizontal: false, vertical: true) }
-                ForEach(rows) { BatchListRowView(row: $0) }
+                ForEach(rows) { BatchListRowView(row: $0, open: open) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
@@ -115,18 +149,32 @@ struct BatchListView: View {
 
 private struct BatchListRowView: View {
     let row: BatchListRow
+    let open: ((UUID) -> Void)?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            words
+            if let button = row.open, let open {
+                Button(button.title) { open(row.id) }.accessibilityLabel(button.spoken)
+            }
+        }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 BatchName(name: row.name).fontWeight(.medium)
                 Spacer(minLength: 0)
                 if let figure = row.figure {
-                    Text(figure).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                    Text(figure)
+                        .monospacedDigit()
+                        .foregroundStyle(.batchQuiet)
+                        .fixedSize()
+                        .accessibilityLabel(row.spokenFigure ?? figure)
                 }
             }
             if let text = row.text {
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(text).foregroundStyle(.batchQuiet).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)

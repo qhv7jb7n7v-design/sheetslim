@@ -65,6 +65,10 @@ final class BatchModel {
     @ObservationIgnored private var agreed: [SimpleQuestion.Kind: Set<UUID>] = [:]
     /// What "Save Copies…" of now would write.
     @ObservationIgnored private var orders: [UUID: BatchOrder] = [:]
+    /// The exact sizes so far, also of ticks that were taken back.
+    @ObservationIgnored private var known: [Measured: BatchSize] = [:]
+    /// In work, the cancelled ones too until they have let go of their files and memory. Tests wait for them.
+    @ObservationIgnored private(set) var measuring: [Measured: Task<Void, Never>] = [:]
     @ObservationIgnored private var cancelWasAsked = false
 
     private static let blank = BatchSnapshot(
@@ -121,9 +125,9 @@ final class BatchModel {
         isActive = true
         releases = urls.map(access)
         let run = run
-        let previous = task
+        let previous = [task].compactMap(\.self) + measuring.values
         task = Task {
-            await previous?.value
+            for work in previous { await work.value }
             guard self.run == run else { return }
             let sleepAgain = keepAwake()
             defer { sleepAgain() }
@@ -161,6 +165,7 @@ final class BatchModel {
         }
         new.folderFailure = nil
         snapshot = new
+        measure()
     }
 
     /// Writes the copies into a new folder in `parent`, which the panel gave. Only what the choice of now says.
@@ -184,10 +189,11 @@ final class BatchModel {
         snapshot.fileCameWhileWriting = false
         snapshot.step = .copy
         snapshot.state = .writing(ledger.progress)
-        let previous = task
+        // the sizes are not waited for, but what counts them has to let go of the files and the memory first
+        let previous = [task].compactMap(\.self) + stopMeasuring()
         // the guard holds the task, and the task holds the model: the end of the program waits for its cleanup
         task = quitGuard.guarded(owner: self, cleans: true) {
-            await previous?.value
+            for work in previous { await work.value }
             let sleepAgain = self.keepAwake()
             defer { sleepAgain() }
             await self.write(list, ledger, into: parent, run: run)
@@ -235,20 +241,23 @@ final class BatchModel {
         if isActive { isActive = false }
         let releases = releases
         self.releases = []
+        var atWork = stopMeasuring()
         if isBusy, let task {
             task.cancel()
-            // the files are read until the task ends
-            if !releases.isEmpty {
-                Task {
-                    await task.value
-                    for release in releases { release() }
-                }
-            }
-        } else {
+            atWork.append(task)
+        }
+        if atWork.isEmpty {
             for release in releases { release() }
+        } else if !releases.isEmpty {
+            // the files are read until the tasks end
+            Task {
+                for work in atWork { await work.value }
+                for release in releases { release() }
+            }
         }
         examined = [:]
         orders = [:]
+        known = [:]
         agreed = [:]
         ledger = nil
         if snapshot != Self.blank { snapshot = Self.blank }
@@ -316,6 +325,7 @@ final class BatchModel {
         new.state = .choosing
         examined = [:]
         snapshot = new
+        measure()
     }
 
     /// No answer though nobody cancelled: the list has every file all the same.
@@ -335,7 +345,65 @@ final class BatchModel {
         for book in new.books where new.included.contains(book.id) {
             orders[book.id] = rules.order(book, new.ticked)
         }
-        new.toWrite = orders.count
+        takeSizes(&new)
+    }
+
+    // MARK: The exact sizes
+
+    struct Measured: Hashable, Sendable {
+        /// Of the `BatchBook`.
+        let book: UUID
+        let order: BatchOrder
+    }
+
+    /// What is known of the orders of now.
+    private func takeSizes(_ new: inout BatchSnapshot) {
+        new.sizes = [:]
+        for (book, order) in orders { new.sizes[book] = known[Measured(book: book, order: order)] }
+        new.toMeasure = orders.count
+        new.toWrite = orders.count - new.sizes.values.count { $0 == .noGain }
+    }
+
+    /// Counts what the orders of now still need, a few workbooks at once, and ends the rest. A cancelled one keeps its
+    /// place until it is over: there are never more workbooks in memory than that.
+    private func measure() {
+        guard isActive, case .choosing = snapshot.state else { return }
+        let missing = snapshot.books.compactMap { book in
+            orders[book.id].map { (book: book, key: Measured(book: book.id, order: $0)) }
+        }.filter { known[$0.key] == nil }
+        let needed = Set(missing.map(\.key))
+        for (key, work) in measuring where !needed.contains(key) { work.cancel() }
+        let (run, worker) = (run, worker)
+        for (book, key) in missing {
+            guard measuring.count < atOnce else { return }
+            if measuring[key] != nil { continue }
+            measuring[key] = Task { [weak self] in
+                let size = await worker.measure(book, key.order)
+                // no answer though nobody cancelled: it must not be asked again and again
+                self?.measured(key, size ?? (Task.isCancelled ? nil : .failed(.unreadable)), run: run)
+            }
+        }
+    }
+
+    private func measured(_ key: Measured, _ size: BatchSize?, run: Int) {
+        measuring[key] = nil
+        guard self.run == run else { return }
+        if let size {
+            known[key] = size
+            var new = snapshot
+            takeSizes(&new)
+            let plan = new.books.first { $0.id == key.book }?.verdict.plan
+            if size == .noGain, plan?.questions.allSatisfy({ $0.kind == .signature }) == true {
+                new.gainless.insert(key.book)
+            }
+            if new != snapshot { snapshot = new }
+        }
+        measure()
+    }
+
+    private func stopMeasuring() -> [Task<Void, Never>] {
+        for work in measuring.values { work.cancel() }
+        return Array(measuring.values)
     }
 
     // MARK: The writing
@@ -432,5 +500,6 @@ final class BatchModel {
         new.folderFailure = failure
         new.state = .choosing
         snapshot = new
+        measure()
     }
 }

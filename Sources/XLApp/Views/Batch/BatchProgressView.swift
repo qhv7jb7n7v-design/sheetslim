@@ -21,7 +21,7 @@ struct BatchProgressView: View {
                     Text(name).lineLimit(1).truncationMode(.middle)
                 }
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.batchQuiet)
             // two lines always: the button below does not jump when one workbook is left
             .frame(minHeight: 40, alignment: .top)
             if let title = screen.cancel {

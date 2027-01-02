@@ -10,7 +10,7 @@ struct BatchPermissionsView: View {
         SimplePage {
             SimpleHeadline(title: screen.title)
             Text(screen.hint)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.batchQuiet)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 9) {
                 ForEach(screen.questions) { card($0) }
@@ -27,7 +27,7 @@ struct BatchPermissionsView: View {
                     Text(row.title).fontWeight(.semibold)
                     Text(row.figure).monospacedDigit()
                     ForEach(Array(row.texts.enumerated()), id: \.offset) { _, text in
-                        Text(text).foregroundStyle(.secondary)
+                        Text(text).foregroundStyle(.batchQuiet)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
