@@ -25,6 +25,12 @@ enum MarkText {
         return String(result)
     }
 
+    /// The text of a note: as much as of a cell, and every end of a line the one a note has.
+    static func noteText(_ text: String) -> String {
+        let hasReturn = text.utf8.contains(0x0D)
+        return fitted(hasReturn ? text.replacing("\r\n", with: "\n").replacing("\r", with: "\n") : text)
+    }
+
     /// ST_Xstring (ECMA-376 Part 1, 22.9.2.19): what XML cannot hold becomes `_xHHHH_`, and a text that looks like that
     /// gets its "_" written so.
     static func escaped(_ text: String) -> String {

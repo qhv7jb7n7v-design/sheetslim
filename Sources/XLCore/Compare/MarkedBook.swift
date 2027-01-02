@@ -206,6 +206,7 @@ public enum MarkedBook {
         let losses = try pipeline.commit(copy, result: result, progress: progress)
         return MarkedBookReport(
             target: pipeline.target, size: written.size, markedCells: plan.markedCells, sheetName: plan.sheetName,
-            protectionLosses: losses, droppedRows: plan.droppedRows)
+            protectionLosses: losses, droppedRows: plan.droppedRows,
+            notes: plan.noteCount, notesSkipped: sheet.notes.count - plan.noteCount)
     }
 }
