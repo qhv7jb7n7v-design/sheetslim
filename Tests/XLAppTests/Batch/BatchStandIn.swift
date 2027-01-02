@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+import Testing
 import XLCore
 import XLReport
 
@@ -23,18 +24,44 @@ final class BatchStandIn: BatchWorker {
         var examined: [String] = []
         var written: [Job] = []
         var progress: [String: @Sendable (Double) -> Void] = [:]
+        var heldSizes: Set<String> = []
+        /// Go on counting when they are cancelled, until they are let go.
+        var deafSizes: Set<String> = []
+        var counting: [String] = []
+        var counted: [Count] = []
+    }
+
+    struct Count: Sendable, Equatable {
+        let name: String
+        let order: BatchOrder
     }
 
     let verdicts: [String: BatchVerdict]
     let outcomes: [String: BatchOutcome]
     let silent: Set<String>
+    /// 5 bytes for the others.
+    let sizes: [String: BatchSize]
+    /// No size comes for them, though nobody cancelled.
+    let unmeasured: Set<String>
     private let state = Mutex(State())
 
-    init(verdicts: [String: BatchVerdict] = [:], outcomes: [String: BatchOutcome] = [:], silent: Set<String> = []) {
+    init(
+        verdicts: [String: BatchVerdict] = [:], outcomes: [String: BatchOutcome] = [:], silent: Set<String> = [],
+        sizes: [String: BatchSize] = [:], unmeasured: Set<String> = []
+    ) {
         self.verdicts = verdicts
         self.outcomes = outcomes
         self.silent = silent
+        self.sizes = sizes
+        self.unmeasured = unmeasured
     }
+
+    func holdSize(_ names: String...) { state.withLock { $0.heldSizes.formUnion(names) } }
+    func ignoreCancelOfSize(_ name: String) { state.withLock { _ = $0.deafSizes.insert(name) } }
+    func releaseSize(_ names: String...) { state.withLock { $0.heldSizes.subtract(names) } }
+    var counting: [String] { state.withLock(\.counting) }
+    /// Every call, the cancelled ones too.
+    var counted: [Count] { state.withLock(\.counted) }
 
     func hold(_ names: String...) { state.withLock { $0.held.formUnion(names) } }
     func ignoreCancel(_ name: String) { state.withLock { _ = $0.deaf.insert(name) } }
@@ -67,11 +94,32 @@ final class BatchStandIn: BatchWorker {
             ?? .written(BatchCopy(url: target, before: 10, after: 5, cleanup: Cleanup(items: [], packed: 5)))
     }
 
+    func measure(_ book: BatchBook, _ order: BatchOrder) async -> BatchSize? {
+        let name = book.name
+        state.withLock {
+            $0.counted.append(Count(name: name, order: order))
+            $0.counting.append(name)
+            $0.most = max($0.most, $0.inWork.count + $0.counting.count)
+        }
+        defer {
+            state.withLock { state in
+                if let index = state.counting.firstIndex(of: name) { state.counting.remove(at: index) }
+            }
+        }
+        await Task.yield()
+        while state.withLock({ $0.heldSizes.contains(name) }) {
+            if Task.isCancelled, !state.withLock({ $0.deafSizes.contains(name) }) { return nil }
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        guard !Task.isCancelled, !unmeasured.contains(name) else { return nil }
+        return sizes[name] ?? .bytes(5)
+    }
+
     /// False: cancelled.
     private func work(_ name: String, _ progress: @escaping @Sendable (Double) -> Void) async -> Bool {
         state.withLock {
             $0.inWork.append(name)
-            $0.most = max($0.most, $0.inWork.count)
+            $0.most = max($0.most, $0.inWork.count + $0.counting.count)
             $0.progress[name] = progress
         }
         defer { state.withLock { $0.inWork.removeAll { $0 == name } } }
@@ -229,6 +277,10 @@ final class BatchStandIn: BatchWorker {
     func analyze() async {
         start()
         await model.task?.value
+    }
+    /// The exact sizes of the ticks of now.
+    func measure() async throws {
+        #expect(try await until { !snapshot.isMeasuring && model.measuring.isEmpty })
     }
     func write() async {
         model.write(into: Self.parent)

@@ -69,7 +69,7 @@ struct BatchBook: Sendable, Equatable, Identifiable {
     let size: Int64
     /// Of the whole file as it was analyzed; empty only for `.skipped`.
     let sha256: String
-    let verdict: BatchVerdict
+    var verdict: BatchVerdict
     /// What the automatic operations save, a guess of the modules.
     let automaticBytes: Int64
     let hasMacros: Bool
@@ -100,9 +100,18 @@ struct BatchQuestion: Sendable, Equatable, Identifiable {
 }
 
 /// What one workbook is written with; made from its own plan and the ticks of the batch.
-struct BatchOrder: Sendable, Equatable {
+struct BatchOrder: Sendable, Hashable {
     let selection: Set<OpportunityID>
     let granted: Set<WriteConfirmation>
+}
+
+/// What the copy of one workbook with one order weighs, by the dry run: to the byte what the write gives.
+enum BatchSize: Sendable, Equatable {
+    case bytes(Int64)
+    /// The write would save no copy.
+    case noGain
+    /// Not counted, for a reason the write would give too or may not have: it is tried all the same.
+    case failed(BatchFailure)
 }
 
 // MARK: The writing
@@ -123,6 +132,9 @@ enum BatchFailure: Sendable, Equatable {
         guard case .execution(let error) = self else { return false }
         return BatchStop.isFatal(error)
     }
+
+    /// Its words send the person to the workbook by itself.
+    var isForOneBook: Bool { self == .planChanged || self == .sourceChanged }
 
     /// Somebody else wrote to the original while the batch was at it.
     var sawSourceChange: Bool {
@@ -159,6 +171,8 @@ struct BatchCopy: Sendable, Equatable {
 protocol BatchWorker: Sendable {
     /// Never throws: what goes wrong is a `.skipped`. nil: the task was cancelled.
     func examine(_ file: BatchFile, progress: @escaping @Sendable (Double) -> Void) async -> BatchBook?
+    /// Opens the file as `write` does and counts the size of the copy; nothing is written. nil: the task was cancelled.
+    func measure(_ book: BatchBook, _ order: BatchOrder) async -> BatchSize?
     /// Opens the file again, compares it with the analysis, makes the operations again and writes the copy at `target`,
     /// which must not exist: nothing is ever replaced. `.notStarted`: cancelled, and nothing is left on the disk.
     func write(
@@ -246,9 +260,18 @@ struct BatchSnapshot: Sendable, Equatable {
     var folderFailure: BatchFolderFailure?
     /// During the write: said over the buttons.
     var fileCameWhileWriting = false
-    /// How many workbooks the "Save Copies…" of now would write: without the signed ones when their tick is off.
+    /// How many workbooks the "Save Copies…" of now would write: without the signed ones when their tick is off, and
+    /// without those whose copy is known to be no smaller.
     var toWrite = 0
+    /// The workbooks with something to write; the size of each is counted.
+    var toMeasure = 0
+    /// What is counted so far, for the ticks of now.
+    var sizes: [UUID: BatchSize] = [:]
+    /// Nothing is asked about them, and the count showed no gain: they are compact whatever is ticked.
+    var gainless: Set<UUID> = []
 
     /// Something is asked about the included workbooks.
     var needsPermissions: Bool { !questions.isEmpty }
+    /// Some of the exact sizes are still to come.
+    var isMeasuring: Bool { sizes.count < toMeasure }
 }

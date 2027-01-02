@@ -67,6 +67,8 @@ import XLCore
             let ours = folder.appending(path: "batch\(number)")
             let theirs = folder.appending(path: "simple\(number)")
             let outcome = await write(book, order, to: ours)
+            // the promise before the write: the size of the copy to the byte, or no copy
+            let promised = await worker.measure(book, order)
             var single: ExecutionReport?
             var problem: ExecutionError?
             do throws(ExecutionError) {
@@ -78,9 +80,11 @@ import XLCore
             case .written(let copy):
                 written += 1
                 #expect(single != nil, "\(url.path): \(String(describing: problem))")
+                #expect(promised == .bytes(copy.after), "\(url.path)")
                 #expect(copy.after == single?.resultSize && copy.before == single?.sourceSize, "\(url.path)")
                 #expect(FileManager.default.contentsEqual(atPath: ours.path, andPath: theirs.path), "\(url.path)")
             case .nothingToGain:
+                #expect(promised == .noGain, "\(url.path)")
                 guard
                     order.selection.isEmpty
                         || problem.map({ if case .nothingToGain = $0 { true } else { false } }) == true
@@ -96,6 +100,34 @@ import XLCore
         }
         try? FileManager.default.removeItem(at: folder)
         return written
+    }
+
+    /// Workbooks that are not in the repository: `XLOPT_BATCH_FOLDER`, the top level of it.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["XLOPT_BATCH_FOLDER"] != nil))
+    func thePromiseForTheBooksOfAFolder() async throws {
+        let given = URL(filePath: ProcessInfo.processInfo.environment["XLOPT_BATCH_FOLDER"] ?? "/")
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let worker = BatchBookWorker()
+        for file in BatchIntake.look([given]).files {
+            guard let book = await worker.examine(file, progress: { _ in }), let plan = book.verdict.plan else {
+                print("\(file.name): no plan")
+                continue
+            }
+            for (index, order) in [BatchOrder.none(plan), .all(plan)].enumerated() {
+                let target = folder.url.appending(path: "\(index) \(file.name)")
+                let promised = await worker.measure(book, order)
+                let outcome = await write(book, order, to: target)
+                if case .written(let copy) = outcome {
+                    let size = try Int64(Data(contentsOf: target).count)
+                    #expect(copy.after == size && promised == .bytes(size), "\(file.name)")
+                    print("\(file.name), \(order.selection.count) operations: \(book.size) to \(size), as promised")
+                } else {
+                    #expect(outcome == .nothingToGain && promised == .noGain, "\(file.name): \(outcome)")
+                    print("\(file.name): no gain")
+                }
+            }
+        }
     }
 
     private static let allBooks: [URL] = {
@@ -305,7 +337,27 @@ import XLCore
         Self.swap(ready.source, way)
         let outcome = await write(ready.book, ready.order, to: ready.target)
         #expect(outcome == .failed(way == .gone ? .unreadable : .sourceChanged))
+        #expect(await worker.measure(ready.book, ready.order) == .failed(way == .gone ? .unreadable : .sourceChanged))
         #expect(ready.copies.isEmpty)
+    }
+
+    @Test func theCountLeavesNothingOpenAndEndsWhenItIsCancelled() async throws {
+        let ready = try await ready()
+        defer { ready.folder.remove() }
+        guard case .bytes = await worker.measure(ready.book, ready.order) else {
+            Issue.record("not counted")
+            return
+        }
+        #expect(Self.descriptors(of: ready.source) == 0 && ready.copies.isEmpty)
+        let begun = Latch()
+        let run = Task {
+            await begun.wait()
+            return await worker.measure(ready.book, ready.order)
+        }
+        run.cancel()
+        await begun.open()
+        #expect(await run.value == nil)
+        #expect(Self.descriptors(of: ready.source) == 0)
     }
 
     /// Between the look at the file and the check of its parts (the plan is made there), and while the copy is written.
@@ -426,6 +478,7 @@ import XLCore
             let less = BatchOrder(
                 selection: ready.order.selection, granted: ready.order.granted.subtracting([consent]))
             #expect(await write(ready.book, less, to: ready.target) == .failed(.planChanged), "\(consent)")
+            #expect(await worker.measure(ready.book, less) == .failed(.planChanged), "\(consent)")
         }
         // an operation the workbook does not offer
         let more = BatchOrder(

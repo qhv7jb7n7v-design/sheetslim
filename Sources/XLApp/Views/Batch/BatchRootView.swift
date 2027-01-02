@@ -6,6 +6,8 @@ import XLReport
 struct BatchRootView: View {
     let snapshot: BatchSnapshot
     let language: ReportLanguage
+    /// Opens a workbook by itself and leaves the batch as it is; without it there are no buttons for that.
+    var openElsewhere: (@MainActor (URL) -> Void)?
     let perform: (BatchAction) -> Void
 
     var body: some View {
@@ -30,11 +32,18 @@ struct BatchRootView: View {
         case .examining(let progress), .writing(let progress):
             BatchProgressView(screen: progress) { perform(.cancel) }
         case .found(let found):
-            BatchFoundView(screen: found) { perform(.includeBook($0, $1)) }
+            BatchFoundView(screen: found, open: open) { perform(.includeBook($0, $1)) }
         case .permissions(let permissions):
             BatchPermissionsView(screen: permissions) { perform(.tick($0, $1)) }
         case .finished(let finished):
-            BatchFinishedView(screen: finished)
+            BatchFinishedView(screen: finished, open: open)
+        }
+    }
+
+    var open: ((UUID) -> Void)? {
+        guard let openElsewhere else { return nil }
+        return { id in
+            if let book = snapshot.books.first(where: { $0.id == id }) { openElsewhere(book.url) }
         }
     }
 
@@ -69,6 +78,9 @@ extension BatchSnapshot {
         return BatchSnapshot(
             state: .choosing, step: .found,
             intake: BatchIntakeResult(files: [], innerFolders: 1, unreadableFolders: 0), books: books,
-            included: Set(books.filter { !$0.looksLikeCopy }.map(\.id)), toWrite: 11)
+            included: Set(books.filter { !$0.looksLikeCopy }.map(\.id)), toWrite: 11, toMeasure: 11,
+            sizes: books.reduce(into: [:]) { sizes, book in
+                if !book.looksLikeCopy { sizes[book.id] = .bytes(book.size * 7 / 10) }
+            })
     }
 }

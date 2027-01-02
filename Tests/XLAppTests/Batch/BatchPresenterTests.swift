@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import XLCore
+import XLModules
 import XLReport
 
 @testable import XLApp
@@ -44,14 +45,19 @@ func batchAsked(_ kind: SimpleQuestion.Kind, _ of: [(BatchBook, SimpleQuestion)]
 func batchSnapshot(
     _ state: BatchState = .choosing, step: SimpleStep = .found, books: [BatchBook] = [],
     included: [BatchBook]? = nil, questions: [BatchQuestion] = [], ticked: Set<SimpleQuestion.Kind> = [],
-    toWrite: Int? = nil, inner: Int = 0, unreadable: Int = 0, folder: BatchFolderFailure? = nil
+    toWrite: Int? = nil, sizes: [UUID: BatchSize]? = nil, inner: Int = 0, unreadable: Int = 0,
+    folder: BatchFolderFailure? = nil
 ) -> BatchSnapshot {
     let chosen = included ?? books.filter { $0.verdict.plan != nil }
     return BatchSnapshot(
         state: state, step: step,
         intake: BatchIntakeResult(files: [], innerFolders: inner, unreadableFolders: unreadable), books: books,
         included: Set(chosen.map(\.id)), questions: questions, ticked: ticked, folderFailure: folder,
-        toWrite: toWrite ?? chosen.count)
+        toWrite: toWrite ?? chosen.count, toMeasure: toWrite ?? chosen.count,
+        sizes: sizes
+            ?? chosen.suffix(toWrite ?? chosen.count).reduce(into: [:]) {
+                $0[$1.id] = .bytes($1.size - $1.automaticBytes)
+            })
 }
 
 func batchResult(
@@ -109,15 +115,18 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         )
         let all = try found(batchSnapshot(books: [small, big]))
         #expect(all.title == "2 книги можно уменьшить")
-        #expect(plain(all.sizes?.sizes) == "40,0 МБ → ≈ 30,0 МБ")
-        #expect(plain(all.sizes?.less) == "меньше на ≈ 10,0 МБ (25 %)")
-        #expect(all.sizes?.status == "это оценка, точно – после сохранения")
+        #expect(plain(all.sizes?.sizes) == "40,0 МБ → 30,0 МБ" && all.measuring == nil)
+        #expect(plain(all.sizes?.less) == "меньше на 10,0 МБ (25 %)")
+        #expect(all.sizes?.status == nil)
+        #expect(plain(all.sizes?.spoken) == "было 40,0 МБ, станет 30,0 МБ, меньше на 10,0 МБ (25 %)")
+        #expect(plain(all.books.first?.sizes) == "30,0 МБ → 21,0 МБ")
+        #expect(plain(all.books.first?.spoken) == "b.xlsx, было 30,0 МБ, станет 21,0 МБ")
         #expect(all.books.map(\.name) == ["b.xlsx", "a.xlsx"], "the heaviest first")
 
         let one = try found(batchSnapshot(books: [small, big], included: [small]))
         #expect(one.title == all.title, "a heading that changes takes the focus of VoiceOver")
-        #expect(plain(one.sizes?.sizes) == "10,0 МБ → ≈ 9,0 МБ")
-        #expect(one.sizes?.status == "это оценка по отмеченным книгам: 1 из 2, точно – после сохранения")
+        #expect(plain(one.sizes?.sizes) == "10,0 МБ → 9,0 МБ")
+        #expect(one.sizes?.status == "вместе по книгам: 1 из 2")
         #expect(one.books.map(\.isOn) == [false, true])
     }
 
@@ -130,7 +139,8 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
     @Test func aBookForQuestionsAloneIsNotPromisedToShrink() throws {
         let shown = try found(batchSnapshot(books: [batchBook("a.xlsx", 5_000_000)]))
         #expect(shown.title == "1 книгу можно оптимизировать")
-        #expect(plain(shown.sizes?.sizes) == "5,0 МБ" && shown.sizes?.less == nil)
+        #expect(shown.sizes?.less == nil)
+        #expect(shown.lines.first?.text == "Получено книг: 1. Можно оптимизировать: 1.")
     }
 
     @Test func theNextStepIsAnnounced() throws {
@@ -140,7 +150,7 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         }
         let names = batchAsked(.names, [(book, batchQuestion(.names, grants: [.definedNameRemoval], saves: 2_000_000))])
         #expect(
-            try words([names], [book]) == "С вашего разрешения можно убрать ещё ≈ 2,0 МБ. Спросим на следующем шаге.")
+            try words([names], [book]) == "На некоторые правки нужно ваше разрешение. Спросим на следующем шаге.")
         let signed = batchAsked(.signature, [(book, batchQuestion(.signature, grants: [.signedPackage]))])
         #expect(try words([signed], [book])?.contains("подписанные") == true)
         #expect(try words([], [book]) == "Правок, на которые нужно ваше разрешение, мы не нашли.")
@@ -156,18 +166,23 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
                 batchBook("c.xlsx", 2_000, .compact), batchBook("broken.xlsx", 1, .skipped(.needsRepair)),
             ] + (0..<6).map { batchBook("\($0).xlsx", 1_000_000, saves: 1_000) }
         let shown = try found(batchSnapshot(books: books, inner: 2, unreadable: 1))
-        #expect(shown.lists.map(\.title) == ["Пропустим: 3", "Уже компактные: 1"])
-        #expect(shown.lists.first?.rows.map(\.name) == ["broken.xlsx", "old.xls", "x.xlsx"])
-        #expect(shown.lists.first?.rows.first?.text?.contains("починить") == true)
-        #expect(shown.lists.allSatisfy { !$0.isOpen })
-        #expect(shown.lines.contains { $0.text.hasPrefix("Ещё 4 книги не возьмём") })
+        #expect(shown.attention?.title == "Требуют внимания: 3" && shown.attention?.isOpen == true)
+        #expect(shown.attention?.rows.map(\.name) == ["broken.xlsx", "old.xls", "x.xlsx"])
+        #expect(shown.attention?.rows.first?.text?.contains("починить") == true)
+        // an old .xls shows no more by itself than it does here
+        #expect(shown.attention?.rows.map { $0.open != nil } == [true, false, true])
+        #expect(shown.attention?.rows.first?.open?.spoken == "Открыть в новом окне: broken.xlsx")
+        #expect(shown.lists.map(\.title) == ["Уже компактные: 1"] && shown.lists.allSatisfy { !$0.isOpen })
+        #expect(
+            shown.lines.first?.text
+                == "Получено книг: 10. Можно уменьшить: 6, требуют внимания: 3, уже компактные: 1.")
         #expect(shown.notes.count == 2)
     }
 
     @Test func aCopyByItsNameSaysWhyItIsNotTicked() throws {
         let copy = batchBook("План (оптимизировано).xlsx", 9_000, saves: 10, looksLikeCopy: true)
         let shown = try found(batchSnapshot(books: [copy, batchBook("a.xlsx", 9_000, saves: 10)], included: []))
-        #expect(shown.sizes == nil && shown.lines.isEmpty)
+        #expect(shown.sizes == nil && shown.measuring == nil && shown.lines.count == 1)
         #expect(shown.books.first { $0.id == copy.id }?.note != nil)
         #expect(shown.books.first { $0.id == copy.id }?.spoken.contains("готовая копия") == true)
     }
@@ -183,9 +198,119 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
             try title([locked, batchBook("d.xlsx", 1, .skipped(.unreadable))]) == "Эти книги оптимизировать нельзя")
         #expect(try title([compact, locked]) == "Оптимизировать здесь нечего")
         #expect(try title([]) == "Книг Excel здесь не нашлось")
-        #expect(try found(batchSnapshot(books: [compact, locked])).lists.first?.isOpen == true)
+        let mixed = try found(batchSnapshot(books: [compact, locked]))
+        #expect(mixed.attention?.isOpen == true && mixed.attention?.rows.count == 1)
+        #expect(mixed.lines.first?.text == "Получено книг: 2. Требуют внимания: 1, уже компактные: 1.")
+        #expect(try found(batchSnapshot()).lines.allSatisfy { !$0.text.contains("Получено") })
         let chrome = try #require(screen(batchSnapshot(books: [compact, locked])).chrome)
         #expect(chrome.primary?.action == .anotherBook && chrome.extra.isEmpty)
+    }
+
+    // MARK: The exact sizes
+
+    @Test func whileItCountsThereIsNoTotal() throws {
+        let books = ["a", "b", "c"].map { batchBook($0 + ".xlsx", 1_000_000, saves: 1) }
+        let asked = batchAsked(.names, [(books[0], batchQuestion(.names, grants: [.definedNameRemoval]))])
+        func snapshot(_ step: SimpleStep, _ sizes: [BatchSize]) -> BatchSnapshot {
+            batchSnapshot(
+                step: step, books: books, questions: [asked],
+                sizes: Dictionary(uniqueKeysWithValues: zip(books.map(\.id), sizes)))
+        }
+        let shown = try found(snapshot(.found, [.bytes(400_000)]))
+        #expect(shown.sizes == nil && shown.measuring == "Считаем точный размер: 1 из 3")
+        #expect(plain(shown.books.first { $0.id == books[0].id }?.sizes) == "1,0 МБ → 400,0 КБ")
+        #expect(plain(shown.books.first { $0.id == books[1].id }?.sizes) == "1,0 МБ")
+        let waiting = try #require(screen(snapshot(.permissions, [.bytes(400_000)])).chrome)
+        #expect(waiting.primary?.isEnabled == true, "the copies do not wait for the figures")
+        #expect(waiting.safeLine.hasSuffix("Сохраним копий: 3. Считаем точный размер: 1 из 3."))
+        let ready = try #require(
+            screen(snapshot(.permissions, [.bytes(400_000), .bytes(400_000), .bytes(700_000)])).chrome)
+        #expect(plain(ready.safeLine)?.hasSuffix("Вместе они займут 1,5 МБ вместо 3,0 МБ.") == true)
+    }
+
+    @Test func whatCouldNotBeCountedIsNotInTheTotal() throws {
+        let books = ["a", "b", "c"].map { batchBook($0 + ".xlsx", 1_000_000, saves: 1) }
+        let sizes: [BatchSize] = [.bytes(600_000), .failed(.sourceChanged), .failed(.execution(.io(errno: 5)))]
+        let shown = try found(
+            batchSnapshot(books: books, sizes: Dictionary(uniqueKeysWithValues: zip(books.map(\.id), sizes))))
+        #expect(plain(shown.sizes?.sizes) == "1,0 МБ → 600,0 КБ" && shown.sizes?.status == "вместе по книгам: 1 из 3")
+        #expect(
+            shown.lines.last
+                == SimpleLine(
+                    kind: .warning, text: "Не удалось посчитать точный размер книг: 2. В сумму они не входят."))
+        let notes = shown.books.reduce(into: [:]) { $0[$1.id] = $1.note }
+        #expect(notes[books[1].id]?.contains("изменился после анализа") == true)
+        #expect(notes[books[2].id] == "Точный размер посчитать не удалось.")
+    }
+
+    @Test func aCopyThatWouldNotBeSmallerIsNotPromised() throws {
+        let books = ["a", "b"].map { batchBook($0 + ".xlsx", 1_000_000, saves: 1) }
+        var snapshot = batchSnapshot(
+            books: books, toWrite: 1, sizes: [books[0].id: .bytes(600_000), books[1].id: .noGain])
+        snapshot.toMeasure = 2
+        snapshot.gainless = [books[1].id]
+        let shown = try found(snapshot)
+        #expect(shown.title == "1 книгу можно уменьшить")
+        #expect(shown.lines.first?.text == "Получено книг: 2. Можно уменьшить: 1, уже компактные: 1.")
+        #expect(shown.books.first { $0.id == books[1].id }?.note?.contains("не стала бы меньше") == true)
+        #expect(plain(shown.sizes?.sizes) == "1,0 МБ → 600,0 КБ")
+
+        // and when it is so of all of them, there is nothing to save
+        snapshot.sizes[books[0].id] = .noGain
+        snapshot.gainless.insert(books[0].id)
+        snapshot.toWrite = 0
+        #expect(try found(snapshot).title == "Эти книги уже компактные")
+        #expect(screen(snapshot).chrome?.primary?.action == .anotherBook)
+    }
+
+    /// With a question there may be a gain with another tick.
+    @Test func nothingToSaveWithTheseTicks() throws {
+        let book = batchBook("a.xlsx", 1_000_000, saves: 1)
+        let names = batchAsked(.names, [(book, batchQuestion(.names, grants: [.definedNameRemoval]))])
+        var snapshot = batchSnapshot(
+            step: .permissions, books: [book], questions: [names], toWrite: 0, sizes: [book.id: .noGain])
+        snapshot.toMeasure = 1
+        let chrome = try #require(screen(snapshot).chrome)
+        #expect(chrome.primary?.isEnabled == false && chrome.notice?.hasPrefix("Сохранять нечего") == true)
+    }
+
+    /// М-1: the parts add up to what was given, in every mixture, and there is no part of nothing.
+    @Test(arguments: ReportLanguage.allCases, [0, 1, 3]) func theNumbersAddUp(language: ReportLanguage, count: Int)
+        throws
+    {
+        for (ready, attention, compact) in [(count, 2, 0), (count, 0, 1), (count, 2, 5), (3, count, count)] {
+            let kinds: [(Int, BatchVerdict)] = [
+                (ready, .ready(batchPlan())), (attention, .skipped(.needsRepair)), (compact, .compact),
+            ]
+            let books = kinds.flatMap { kind in
+                (0..<kind.0).map { batchBook("\($0).xlsx", 9_000, saves: 10, kind.1) }
+            }
+            guard case .found(let shown) = screen(batchSnapshot(books: books), language).content else {
+                throw Missing()
+            }
+            let numbers = try #require(shown.lines.first).text.split { !$0.isNumber }.compactMap { Int($0) }
+            #expect(numbers.first == books.count && numbers.dropFirst().reduce(0, +) == books.count)
+            #expect(!numbers.contains(0))
+        }
+    }
+
+    @Test func aFileThatIsNoWorkbookIsNotCountedAsOne() throws {
+        let books = [
+            batchBook("a.xlsx", 9_000, saves: 10), batchBook("b.txt", 9, .skipped(.refused(.notSpreadsheet))),
+        ]
+        #expect(
+            try found(batchSnapshot(books: books)).lines.first?.text
+                == "Получено файлов: 2. Можно уменьшить: 1, требуют внимания: 1.")
+    }
+
+    @Test(arguments: ReportLanguage.allCases) func nothingIsAGuess(language: ReportLanguage) {
+        let book = batchBook("a.xlsx", 9_000_000, saves: 1_000)
+        let asked = batchAsked(
+            .names, [(book, batchQuestion(.names, grants: [.definedNameRemoval], saves: 5_000_000, count: 3))])
+        for step in [SimpleStep.found, .permissions] {
+            let texts = planStrings(of: screen(batchSnapshot(step: step, books: [book], questions: [asked]), language))
+            #expect(!texts.contains { $0.contains("\u{2248}") })
+        }
     }
 
     // MARK: Frame
@@ -233,17 +358,41 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
             ])
         let shown = try permissions(batchSnapshot(step: .permissions, books: [one, two], questions: [names]))
         let row = try #require(shown.questions.first)
-        #expect(plain(row.title) == "Убрать неиспользуемые имена: 1 240 (и связи с другими книгами: 3)")
-        #expect(plain(row.figure) == "В 2 книгах, меньше на ≈ 3,0 МБ")
+        #expect(
+            plain(row.title)
+                == "Убрать сломанные имена и имена, которые ведут в другие книги: 1 240 (и связи с другими книгами: 3)")
+        #expect(row.figure == "В 2 книгах: a.xlsx, b.xlsm")
         #expect(row.texts.first?.hasPrefix(Localizer(language: .ru).t(.simpleQNamesText)) == true)
         #expect(row.texts.contains("Это уберёт причину, по которой Excel может не открыть 1 книгу."))
         #expect(
             row.texts.contains(
                 "В 1 книге есть макросы. " + Localizer(language: .ru).t(.simpleQNamesMacros)))
-        #expect(plain(row.books.first?.text) == "имён: 1 200, связей с другими книгами: 3, меньше на ≈ 2,0 МБ")
-        #expect(plain(row.books.last?.text) == "имён: 40, меньше на ≈ 1,0 МБ, есть макросы")
+        #expect(plain(row.books.first?.text) == "имён: 1 200, связей с другими книгами: 3")
+        #expect(plain(row.books.last?.text) == "имён: 40, есть макросы")
         #expect(!row.isOn)
         #expect(row.texts.allSatisfy { row.spoken.contains($0) }, "the tick is the consent to all of it")
+    }
+
+    /// З-3: the title says what the names are, by the operations the question has.
+    @Test func theTwoQuestionsAboutNamesAreToldApart() throws {
+        let books = (0..<5).map { batchBook("\($0).xlsx", 9_000) }
+        func row(_ kind: SimpleQuestion.Kind, _ groups: [NameGroup], _ books: [BatchBook]) throws -> BatchQuestionRow {
+            let question = SimpleQuestion(
+                id: "q", kind: kind, opportunities: Set(groups.map(NameOptimizer.opportunityID)),
+                grants: [.definedNameRemoval], savedBytes: nil, isRequired: false, fixesOpening: false, count: 2)
+            let shown = try permissions(
+                batchSnapshot(
+                    step: .permissions, books: books, questions: [batchAsked(kind, books.map { ($0, question) })]))
+            return try #require(shown.questions.first)
+        }
+        #expect(
+            try row(.names, [.broken, .external], [books[0]]).title
+                == "Убрать сломанные имена и имена, которые ведут в другие книги: 2")
+        #expect(try row(.names, [.broken], [books[0]]).title == "Убрать сломанные имена: 2")
+        #expect(try row(.names, [.external], [books[0]]).title == "Убрать имена, которые ведут в другие книги: 2")
+        let plain = try row(.plainNames, [.ordinary, .hidden], books)
+        #expect(plain.title == "Убрать исправные имена, которыми книги не пользуются: 10")
+        #expect(plain.figure == "В 5 книгах: 0.xlsx, 1.xlsx и ещё 3" && plain.spoken.contains(plain.figure))
     }
 
     /// A lead with its own number for what is about other workbooks.

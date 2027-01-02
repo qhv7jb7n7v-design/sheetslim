@@ -111,11 +111,15 @@ private struct BatchSample {
 }
 
 private enum BatchCase: String, CaseIterable {
-    case found, permissions, finished, verified, cancelled, stopped, nothingSaved, compact, mixed, empty
+    case found, measuring, permissions, finished, verified, cancelled, stopped, nothingSaved, compact, mixed, empty
 
     func snapshot(_ sample: BatchSample) -> BatchSnapshot {
         switch self {
         case .found: sample.snapshot()
+        case .measuring:
+            batchSnapshot(
+                books: sample.books, included: sample.copies, questions: sample.questions,
+                sizes: [sample.ready[0].id: .bytes(9_000_000), sample.ready[1].id: .failed(.sourceChanged)])
         case .permissions: sample.snapshot(step: .permissions, ticked: [.names])
         case .finished, .verified, .cancelled, .stopped, .nothingSaved:
             sample.snapshot(.finished(sample.result(self)), step: .copy)
@@ -143,7 +147,9 @@ private enum BatchCase: String, CaseIterable {
 @MainActor @Suite(.serialized) struct RenderBatchTests {
     @Test(arguments: BatchCase.allCases, ReportLanguage.allCases)
     private func everyStateFits(state: BatchCase, language: ReportLanguage) throws {
-        let view = BatchRootView(snapshot: state.snapshot(BatchSample(language)), language: language) { _ in }
+        let view = BatchRootView(
+            snapshot: state.snapshot(BatchSample(language)), language: language, openElsewhere: { _ in },
+            perform: { _ in })
         try drawBatch(view, "batch-\(state.rawValue)-\(language.rawValue)")
     }
 
@@ -151,7 +157,9 @@ private enum BatchCase: String, CaseIterable {
     func theListsFitWhenOpen(language: ReportLanguage) throws {
         let sample = BatchSample(language, count: 6)
         for state in [BatchCase.found, .permissions, .finished] {
-            let view = BatchRootView(snapshot: state.snapshot(sample), language: language) { _ in }
+            let view = BatchRootView(
+                snapshot: state.snapshot(sample), language: language, openElsewhere: { _ in },
+                perform: { _ in })
             try drawBatch(view, "batch-\(state.rawValue)-open-\(language.rawValue)", expanded: true)
         }
     }
@@ -179,6 +187,46 @@ private enum BatchCase: String, CaseIterable {
         host.frame = CGRect(x: 0, y: 0, width: WindowMetrics.minimumWidth, height: WindowMetrics.minimumHeight)
         _ = try png(of: host, "batch-window-\(language.rawValue)")
         #expect(host.fittingSize.width <= WindowMetrics.minimumWidth)
+    }
+
+    /// Л-8: 4.5 : 1 in both themes, on the page, on a card and on the card of the signature.
+    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua]) func theQuietTextCanBeRead(theme: NSAppearance.Name) throws {
+        typealias RGB = [Double]
+        var layers: (page: RGB, text: [Double], orange: RGB)?
+        try #require(NSAppearance(named: theme)).performAsCurrentDrawingAppearance {
+            func parts(_ color: NSColor) -> [Double] {
+                guard let color = color.usingColorSpace(.sRGB) else { return [] }
+                return [color.redComponent, color.greenComponent, color.blueComponent, color.alphaComponent].map(
+                    Double.init)
+            }
+            layers = (parts(.windowBackgroundColor), parts(.labelColor), parts(.systemOrange))
+        }
+        let (page, text, orange) = try #require(layers)
+        func over(_ top: RGB, _ alpha: Double, _ ground: RGB) -> RGB {
+            (0..<3).map { top[$0] * alpha + ground[$0] * (1 - alpha) }
+        }
+        func light(_ color: RGB) -> Double {
+            zip([0.2126, 0.7152, 0.0722], color).reduce(0) {
+                $0 + $1.0 * ($1.1 <= 0.04045 ? $1.1 / 12.92 : pow(($1.1 + 0.055) / 1.055, 2.4))
+            }
+        }
+        for ground in [page, over(text, text[3] * 0.05, page), over(orange, 0.14, page)] {
+            let words = over(text, text[3] * Color.batchQuietShare, ground)
+            let (first, second) = (light(words), light(ground))
+            let contrast = (max(first, second) + 0.05) / (min(first, second) + 0.05)
+            #expect(contrast >= 4.5, "\(contrast)")
+        }
+    }
+
+    @Test func aWorkbookIsOpenedByItsPlaceOnTheDisk() {
+        let sample = BatchSample(.ru, count: 2)
+        var opened: [URL] = []
+        let view = BatchRootView(
+            snapshot: sample.snapshot(), language: .ru, openElsewhere: { opened.append($0) }, perform: { _ in })
+        view.open?(sample.others[1].id)
+        view.open?(UUID())
+        #expect(opened == [sample.others[1].url])
+        #expect(BatchRootView(snapshot: sample.snapshot(), language: .ru) { _ in }.open == nil)
     }
 
     /// 500 workbooks: the first drawing and a tick take a moment. Only the rows on the screen are made.

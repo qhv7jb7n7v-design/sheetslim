@@ -110,25 +110,10 @@ struct BatchBookWorker: BatchWorker {
     ) async -> BatchOutcome {
         guard !order.selection.isEmpty else { return .nothingToGain }
         let steps = StepProgress(progress)
-        let result: AnalysisResult
-        do {
-            // without modules it is the look at the format and the digest
-            result = try await RunnerService(analyzers: []).run(book.url) { _ in }
-        } catch {
-            return .notStarted  // a cancellation is all it throws
-        }
-        guard Self.isRead(result), let preflight = result.preflight else { return .failed(.unreadable) }
-        guard result.file.sha256 == book.sha256 else { return .failed(.sourceChanged) }
-        steps.report(0.05)
-
-        let session = Self.session(preflight, book.url)
-        let proposal = await session.proposals()
-        if Task.isCancelled { return .notStarted }
-        steps.report(0.15)
-        let needed: Set<WriteConfirmation>
-        switch Self.consents(for: order, proposal) {
-        case .success(let all): needed = all
-        case .failure(let refusal): return .failed(refusal.reason)
+        let (session, proposal, needed): Agreed
+        switch await reopen(book, order, steps) {
+        case .success(let agreed): (session, proposal, needed) = agreed
+        case .failure(let refusal): return refusal.reason.map(BatchOutcome.failed) ?? .notStarted
         }
 
         do throws(ExecutionError) {
@@ -154,6 +139,54 @@ struct BatchBookWorker: BatchWorker {
         }
     }
 
+    /// The dry run of the write: the same file, operations and consents, and a counter in place of the copy.
+    func measure(_ book: BatchBook, _ order: BatchOrder) async -> BatchSize? {
+        guard !order.selection.isEmpty else { return .noGain }
+        let session: OptimizationSession
+        switch await reopen(book, order, StepProgress { _ in }) {
+        case .success(let agreed): session = agreed.session
+        case .failure(let refusal): return refusal.reason.map(BatchSize.failed)
+        }
+        do throws(ExecutionError) {
+            let estimate = try await session.estimate(order.selection)
+            return estimate.isWorthWriting ? .bytes(estimate.resultSize) : .noGain
+        } catch {
+            switch Self.outcome(error) {
+            case .failed(let reason): return .failed(reason)
+            case .nothingToGain: return .noGain
+            case .written, .notAllowed, .notStarted: return nil
+            }
+        }
+    }
+
+    private typealias Agreed = (
+        session: OptimizationSession, proposal: PlanProposal, needed: Set<WriteConfirmation>
+    )
+
+    /// The workbook that was analyzed, with the operations and the consents of the order.
+    private func reopen(
+        _ book: BatchBook, _ order: BatchOrder, _ steps: StepProgress
+    ) async -> Result<Agreed, Refusal> {
+        let result: AnalysisResult
+        do {
+            // without modules it is the look at the format and the digest
+            result = try await RunnerService(analyzers: []).run(book.url) { _ in }
+        } catch {
+            return .failure(.cancelled)  // a cancellation is all it throws
+        }
+        guard Self.isRead(result), let preflight = result.preflight else {
+            return .failure(Refusal(reason: .unreadable))
+        }
+        guard result.file.sha256 == book.sha256 else { return .failure(Refusal(reason: .sourceChanged)) }
+        steps.report(0.05)
+
+        let session = Self.session(preflight, book.url)
+        let proposal = await session.proposals()
+        if Task.isCancelled { return .failure(.cancelled) }
+        steps.report(0.15)
+        return Self.consents(for: order, proposal).map { (session, proposal, $0) }
+    }
+
     /// The whole file once more.
     private static func canRead(_ url: URL) async -> Bool {
         guard let again = try? await RunnerService(analyzers: []).run(url, progress: { _ in }) else { return true }
@@ -161,7 +194,9 @@ struct BatchBookWorker: BatchWorker {
     }
 
     private struct Refusal: Error {
-        let reason: BatchFailure
+        static let cancelled = Refusal(reason: nil)
+        /// nil: cancelled.
+        let reason: BatchFailure?
     }
 
     /// The consents the order needs, and no others. Every operation has to be offered again, never a HIGH one, and all
