@@ -94,6 +94,7 @@ private final class MarkProofRun {
                 plan: plan, sheets: sheets, before: proof.reader, after: copy, graph: graph,
                 names: opened.context?.sheets, limits: proof.limits)
             for (reason, part) in try notes.failures() { fail(.editedParts, reason, part) }
+            if !plan.notes.isEmpty, opened.format.conformance == .strict { fail(.editedParts, .modelDiffers) }
         }
     }
 

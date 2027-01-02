@@ -54,8 +54,13 @@ struct MarkNoteProof {
                     && XMLCellAddress(row: note.row, column: note.column) == covered?[note.wanted] ?? own
             }
             if !isAsked { failures.append((.modelDiffers, sheet)) }
-            if try !areCommentsRight(notes, of: sheet) { failures.append((.contentChanged, notes.comments)) }
-            if try !isDrawingRight(notes, shapes) { failures.append((.contentChanged, notes.drawing)) }
+            let noted = try cells(of: notes, in: sheet)
+            let drawn = try shown(by: notes, shapes)
+            if noted == nil { failures.append((.contentChanged, notes.comments)) }
+            // every note, for Excel refuses a book where one has a shape and another has none
+            if drawn == nil || !(noted ?? []).isSubset(of: drawn ?? []) {
+                failures.append((.contentChanged, notes.drawing))
+            }
         }
         if count != plan.noteCount || count > MarkedBook.noteLimit {
             failures.append((.modelDiffers, .contentTypes))
@@ -126,7 +131,8 @@ struct MarkNoteProof {
 
     // MARK: the parts
 
-    private func areCommentsRight(_ notes: MarkSheetNotes, of sheet: PartName) throws -> Bool {
+    /// Those of all notes and talks of the sheet; nil: a note is not as it should be.
+    private func cells(of notes: MarkSheetNotes, in sheet: PartName) throws -> Set<XMLCellAddress>? {
         let old =
             before.index.entry(for: notes.comments) == nil
             ? MarkCommentFacts() : try read(MarkCommentFacts(), notes.comments, of: before)
@@ -135,29 +141,32 @@ struct MarkNoteProof {
             new.authors.last.flatMap(ExcelText.shown) == plan.noteAuthor,
             new.comments.map(\.digest).starts(with: old.comments.map(\.digest)),
             new.comments.count == old.comments.count + notes.notes.count
-        else { return false }
-        var taken = Set(old.comments.map(\.cell))
+        else { return nil }
+        var taken = Set(old.comments.compactMap(\.cell))
+        // an area, or one cell twice: which shape is whose cannot be told
+        guard taken.count == old.comments.count else { return nil }
         for link in graph.relationships(from: sheet) where link.kind.rawValue == "ms:threadedComment" {
-            guard case .part(let part) = link.target else { return false }
+            guard case .part(let part) = link.target else { return nil }
             taken.formUnion(try read(MarkTalkFacts(), part, of: after).cells)
         }
         for (note, comment) in zip(notes.notes, new.comments.dropFirst(old.comments.count)) {
             guard let cell = comment.cell, cell.row == note.row, cell.column == note.column, comment.isPlain,
                 taken.insert(cell).inserted, comment.author == old.authors.count,
                 let text = ExcelText.shown(comment.text), text.utf8.elementsEqual(note.text.utf8)
-            else { return false }
+            else { return nil }
         }
-        return true
+        return taken
     }
 
-    private func isDrawingRight(_ notes: MarkSheetNotes, _ shapes: [String: Int]) throws -> Bool {
+    /// The cells that have the shape of a note; nil: a shape is not as it should be.
+    private func shown(by notes: MarkSheetNotes, _ shapes: [String: Int]) throws -> Set<XMLCellAddress>? {
         let isNew = before.index.entry(for: notes.drawing) == nil
         let old = isNew ? MarkDrawingFacts() : try read(MarkDrawingFacts(), notes.drawing, of: before)
         let new = try read(MarkDrawingFacts(), notes.drawing, of: after)
         guard new.items.map(\.digest).starts(with: old.items.map(\.digest)),
             new.maps.count == old.maps.count + (isNew ? 1 : 0),
             zip(old.maps, new.maps).allSatisfy({ $1.starts(with: $0) })
-        else { return false }
+        else { return nil }
         var left = Set(notes.notes.map { XMLCellAddress(row: $0.row, column: $0.column) })
         let taken = Set(old.items.compactMap(\.cell))
         var kinds: [MarkDrawingFacts.Kind: Int] = [:]
@@ -169,12 +178,14 @@ struct MarkNoteProof {
                 let id = item.id, shapes[id] == 1, let number = Int(id.dropFirst("_x0000_s".count)),
                 id.hasPrefix("_x0000_s"), number % 1_024 != 0,
                 new.maps.first.map({ $0.contains(number / 1_024) }) ?? true
-            else { return false }
+            else { return nil }
         }
-        return left.isEmpty && new.types.contains(Self.noteType) && kinds[.shape] == notes.notes.count
+        let isRight =
+            left.isEmpty && new.types.contains(Self.noteType) && kinds[.shape] == notes.notes.count
             && kinds[.other] == nil
             && kinds[.layout, default: 0] == (isNew ? 1 : 0)
             && kinds[.type, default: 0] == (old.types.contains(Self.noteType) ? 0 : 1)
+        return isRight ? Set(new.items.filter { $0.kind == .shape }.compactMap(\.cell)) : nil
     }
 
     /// The box of text among the kinds of shapes of Office (number 202).

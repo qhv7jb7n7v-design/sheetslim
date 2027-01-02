@@ -134,9 +134,9 @@ struct MarkRelationships {
     }
 
     /// For an owner that has none yet.
-    init(newFor owner: PartName, isStrict: Bool) {
+    init(newFor owner: PartName) {
         self.owner = owner
-        self.isStrict = isStrict
+        isStrict = false
         part = owner.relationshipsPart
         outline = MarkOutline()
         ids = []
@@ -171,15 +171,10 @@ struct MarkRelationships {
             : "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     }
 
-    /// VML is no part of Strict (ECMA-376 Part 4), and Excel keeps the old type of it in a Strict book.
-    static func type(_ kind: String, isStrict: Bool) -> String {
-        namespace(isStrict: isStrict && kind != "vmlDrawing") + "/" + kind
-    }
-
     private func element(_ id: String, _ kind: String, _ target: String) throws(ExecutionError) -> String {
         guard let target = XMLEscape.attribute(target) else { throw .unwritable(reason: "partName") }
         return """
-            <\(outline.prefix)Relationship Id="\(id)" Type="\(Self.type(kind, isStrict: isStrict))" \
+            <\(outline.prefix)Relationship Id="\(id)" Type="\(Self.namespace(isStrict: isStrict))/\(kind)" \
             Target="\(String(decoding: target, as: UTF8.self))"/>
             """
     }

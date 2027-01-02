@@ -258,36 +258,18 @@ private enum Parts {
         let comments = "<comments xmlns=\"\(Book.main)\"><authors/><commentList a=\"\"/></comments>"
         let (report, copy) = try await write(
             book(
-                [Book.sheet(Book.data)],
+                [Book.sheet(Book.data, after: "<legacyDrawing r:id=\"d\"/>")],
                 [
-                    ("xl/worksheets/_rels/sheet1.xml.rels", Parts.relationships([("c", "comments", "../c.xml")])),
-                    ("xl/c.xml", comments),
+                    (
+                        "xl/worksheets/_rels/sheet1.xml.rels",
+                        Parts.relationships([("c", "comments", "../c.xml"), ("d", "vmlDrawing", "../drawings/v.vml")])
+                    ),
+                    ("xl/c.xml", comments), ("xl/drawings/v.vml", Parts.drawing(Parts.button)),
                 ]), [note(2, 2)])
         #expect(report.notes == 1)
         #expect(
             try Book.text("/xl/c.xml", copy).contains(
                 "</author></authors><commentList a=\"\"><comment ref=\"B2\" authorId=\"0\""))
-    }
-
-    /// As Excel writes it in a Strict book.
-    @Test(arguments: ["", "<mc:Fallback/>"])
-    func aDrawingInAnAlternative(_ fallback: String) async throws {
-        let after =
-            "<drawing r:id=\"no\"/><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/"
-            + "2006\"><mc:Choice Requires=\"v\"><legacyDrawing r:id=\"d\"/></mc:Choice>\(fallback)</mc:AlternateContent>"
-        let (report, copy) = try await write(
-            book(
-                [Book.sheet(Book.data, after: after)],
-                [
-                    (
-                        "xl/worksheets/_rels/sheet1.xml.rels",
-                        Parts.relationships([("d", "vmlDrawing", "../drawings/v.vml")])
-                    ),
-                    ("xl/drawings/v.vml", Parts.drawing(Parts.button)),
-                ]), [note(2, 2)])
-        #expect(report.notes == 1)
-        #expect(try SeenNotes(1, copy).shapes == ["B2"])
-        #expect(try Book.text("/xl/worksheets/sheet1.xml", copy).contains(after))
     }
 
     /// Buttons of a form, and no note yet.
@@ -332,13 +314,16 @@ private enum Parts {
         #expect(try SeenNotes(1, copy).shapes == ["B2"])
     }
 
-    @Test func aTalk() async throws {
+    /// Excel keeps a note with a shape for each talk.
+    @Test(arguments: [true, false])
+    func aTalk(_ isShown: Bool) async throws {
         let talks =
             "<t:ThreadedComments xmlns:t=\"http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments\">"
             + "<t:threadedComment ref=\"B2\" id=\"{1}\"><t:text>x</t:text></t:threadedComment></t:ThreadedComments>"
+        let cells = isShown ? ["B2"] : ["A1"]
         let (report, copy) = try await write(
             book(
-                [Book.sheet(Book.data)],
+                [Book.sheet(Book.data, after: "<legacyDrawing r:id=\"d\"/>")],
                 [
                     (
                         "xl/worksheets/_rels/sheet1.xml.rels",
@@ -346,31 +331,17 @@ private enum Parts {
                             (
                                 "t", "http://schemas.microsoft.com/office/2017/10/relationships/threadedComment",
                                 "../t.xml"
-                            )
+                            ), ("c", "comments", "../comments1.xml"), ("d", "vmlDrawing", "../drawings/v.vml"),
                         ])
-                    ), ("xl/t.xml", talks),
-                ]), [note(2, 2), note(3, 2)])
-        #expect(report.notes == 1)
-        #expect(try SeenNotes(1, copy).cells == ["B3"])
-        #expect(try Book.text("/xl/t.xml", copy) == talks)
-    }
-
-    /// Excel does not show such notes; they stay as they are, and the new ones have their drawing.
-    @Test func notesWithoutADrawing() async throws {
-        let (report, copy) = try await write(
-            book(
-                [Book.sheet(Book.data)],
-                [
+                    ), ("xl/t.xml", talks), ("xl/comments1.xml", Parts.comments(cells)),
                     (
-                        "xl/worksheets/_rels/sheet1.xml.rels",
-                        Parts.relationships([("c", "comments", "../comments1.xml")])
+                        "xl/drawings/v.vml",
+                        Parts.drawing(Parts.noteType + Parts.shape(isShown ? 1 : 0, isShown ? 1 : 0, id: 1_025))
                     ),
-                    ("xl/comments1.xml", Parts.comments(["A1"])),
-                ]), [note(1, 1), note(3, 2)])
-        #expect(report.notes == 1)
-        let seen = try SeenNotes(1, copy)
-        #expect(seen.cells == ["A1", "B3"])
-        #expect(seen.shapes == ["B3"])
+                ]), [note(2, 2), note(3, 2)])
+        #expect(report.notes == (isShown ? 1 : 0))
+        #expect(try SeenNotes(1, copy).cells == cells + (isShown ? ["B3"] : []))
+        #expect(try Book.text("/xl/t.xml", copy) == talks)
     }
 
     @Test func mergedCells() async throws {
@@ -388,7 +359,8 @@ private enum Parts {
         #expect(seen.anchors[0].first == 3)
     }
 
-    @Test func strictWithAPrefix() async throws {
+    /// Excel opens no Strict book with a new note, or shows none: the marks stay, and there are no notes.
+    @Test func strict() async throws {
         let strict = "http://purl.oclc.org/ooxml/"
         let sheet =
             "<x:worksheet xmlns:x=\"\(strict)spreadsheetml/main\"><x:sheetData><x:row r=\"1\"><x:c r=\"A1\"><x:v>1</x:v>"
@@ -408,18 +380,14 @@ private enum Parts {
             return part
         }
         let (report, copy) = try await write(parts, [note(1, 1)], diffs: [Book.diff(cells: [(1, 1)])])
-        #expect(report.notes == 1)
+        #expect(report.notes == 0)
+        #expect(report.notesSkipped == 1)
         let text = try Book.text("/xl/worksheets/sheet1.xml", copy)
+        #expect(text.contains("conditionalFormatting sqref=\"A1\""))
+        #expect(!text.contains("legacyDrawing"))
         #expect(
-            text.contains(
-                "<x:pageMargins/><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
-                    + "xmlns:v=\"urn:schemas-microsoft-com:vml\"><mc:Choice Requires=\"v\">"
-                    + "<x:legacyDrawing xmlns:r=\"\(strict)officeDocument/relationships\" r:id="))
-        #expect(try Book.text("/xl/comments1.xml", copy).contains("<comments xmlns=\"\(strict)spreadsheetml/main\">"))
-        let links = try Book.text("/xl/worksheets/_rels/sheet1.xml.rels", copy)
-        #expect(links.contains("Type=\"\(strict)officeDocument/relationships/comments\""))
-        // as Excel does it
-        #expect(links.contains("Type=\"\(Book.office)/vmlDrawing\""))
+            copy.context?.index.parts.contains { $0.rawValue.contains("comments") || $0.opcExtension == "vml" } == false
+        )
     }
 
     @Test func severalSheetsHaveNumbersOfTheirOwn() async throws {
@@ -445,7 +413,9 @@ private enum Parts {
 
     @Test(arguments: [
         "shared", "sharedDrawing", "brokenComments", "twoLists", "badReference", "html", "utf16", "noRoot", "headers",
-        "missingId", "order", "badMerge", "typeOfDrawing", "twoComments",
+        "missingId", "order", "badMerge", "typeOfDrawing", "twoComments", "noDrawing", "noShape", "shapeInAGroup",
+        "area",
+        "twice", "alternative",
     ])
     func aSheetThatCannotTakeOne(_ state: String) async throws {
         var comments = Parts.comments(["A1"])
@@ -468,6 +438,17 @@ private enum Parts {
         case "missingId": after = "<legacyDrawing/>"
         case "order": after = "<tableParts count=\"0\"/><legacyDrawing r:id=\"d\"/><drawing/>"
         case "typeOfDrawing": types = "<Override PartName=\"/xl/drawings/v.vml\" ContentType=\"application/xml\"/>"
+        // Excel refuses a book where a new note has a shape and one of its own has none
+        case "noDrawing": (after, links) = ("", [links[0]])
+        case "noShape": comments = Parts.comments(["A1", "B5"])
+        case "shapeInAGroup":
+            vml = Parts.drawing(Parts.noteType + "<v:group>" + Parts.shape(0, 0, id: 1_025) + "</v:group>")
+        case "area": comments = Parts.comments(["A1:A1"])
+        case "twice": comments = Parts.comments(["A1", "A1"])
+        case "alternative":
+            after =
+                "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice "
+                + "xmlns:v=\"urn:schemas-microsoft-com:vml\" Requires=\"v\">\(after)</mc:Choice></mc:AlternateContent>"
         case "badMerge": after = "<mergeCells><mergeCell ref=\"A1:\"/></mergeCells>" + after
         default:
             links.append(("e", "comments", "../comments2.xml"))
@@ -596,7 +577,7 @@ private enum Parts {
     // MARK: books of others
 
     @Test(arguments: [
-        ("F-07/pos_comments.xlsx", true), ("heal/macros-0.xlsm", true), ("A-01/pos_lo_rich.xlsx", true),
+        ("F-07/pos_comments.xlsx", false), ("heal/macros-0.xlsm", true), ("A-01/pos_lo_rich.xlsx", true),
         ("A-01/pos_openpyxl_rich.xlsx", true), ("A-03/pos_background_headerfooter.xlsx", true),
         ("F-07/pos_vml_controls.xlsx", true),
         ("F-07/neg_vml_unparseable.xlsx", false),
@@ -719,9 +700,23 @@ private enum Parts {
         #expect(!(try await failures(copy, [note(3, 2, "another"), note(3, 2, in: "T")]).isEmpty))
     }
 
+    /// A note of the book that has no shape, in the source and in the copy alike: nothing was changed, and no new note
+    /// may stand beside it.
+    @Test func aNoteOfTheBookWithoutAShape() async throws {
+        let notes = [note(3, 2), note(3, 2, in: "T")]
+        let (_, copy) = try await write(twoSheets, notes)
+        let source = await Book.open(space.url("new.xlsx"))
+        let old = "<comment ref=\"A1\""
+        let new = "<comment ref=\"A2\""
+        let before = try space.save(try await spoiled(source, "/xl/comments1.xml", old, new), as: "before.xlsx")
+        let after = try space.save(try await spoiled(copy, "/xl/comments1.xml", old, new), as: "after.xlsx")
+        let found = try await failures(await Book.open(after), notes, before: await Book.open(before))
+        #expect(found.map(\.1.rawValue) == ["/xl/drawings/v.vml"])
+    }
+
     /// `MarkNoteProof` alone, with the plan of `notes`.
     private func failures(
-        _ copy: PreflightResult, _ notes: [MarkedSheet.Note]
+        _ copy: PreflightResult, _ notes: [MarkedSheet.Note], before: PreflightResult? = nil
     ) async throws -> [(L1Reason, PartName)] {
         let source = await Book.open(space.url("new.xlsx"))
         let package = try #require(source.package as? ZipPackage)
@@ -739,7 +734,8 @@ private enum Parts {
         }
         #expect(plan.noteCount == notes.count)
         return try MarkNoteProof(
-            plan: plan, sheets: sheets, before: package, after: after, graph: try #require(copy.context?.graph),
+            plan: plan, sheets: sheets, before: before?.package as? ZipPackage ?? package, after: after,
+            graph: try #require(copy.context?.graph),
             names: copy.context?.sheets, limits: context.limits
         ).failures()
     }

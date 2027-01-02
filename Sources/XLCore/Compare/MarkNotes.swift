@@ -44,7 +44,7 @@ struct MarkNoteHost {
     private let hasRelationships: Bool
     private var comments: Comments?
     private var drawing: (part: PartName, scan: MarkVMLScan)?
-    /// Cells with a note, a talk or the shape of a note.
+    /// Cells with a note, a talk or the shape of a note. Every note and talk has its shape.
     private(set) var taken: Set<MarkAreas.Cell> = []
 
     /// Nil: the sheet stays without notes.
@@ -68,6 +68,8 @@ struct MarkNoteHost {
     ) throws(ExecutionError) {
         self.sheet = sheet
         self.scan = scan
+        // Excel opens no Strict book with a new note, or shows none (seen in Excel for Mac)
+        guard !book.isStrict, !book.hasStrictRelationships, !scan.isStrict else { return nil }
         guard scan.isMainRoot, scan.legacyPoint != nil, !scan.hasOddOrder, scan.legacyDrawings.count <= 1,
             !scan.layout.hasBadMerge,
             !graph.duplicateRelationshipIds.contains(where: { $0.source == sheet })
@@ -77,11 +79,11 @@ struct MarkNoteHost {
         hasRelationships = package.index.entry(for: file) != nil
         if hasRelationships {
             relationships = try MarkRelationships(
-                of: sheet, isStrict: book.hasStrictRelationships, mayBeEmpty: true, package, limits)
+                of: sheet, isStrict: false, mayBeEmpty: true, package, limits)
         } else {
             // a type stated for a part that is not there would become its type
             guard !book.types.names(file) else { return nil }
-            relationships = MarkRelationships(newFor: sheet, isStrict: book.hasStrictRelationships)
+            relationships = MarkRelationships(newFor: sheet)
         }
 
         /// The part, if this sheet alone has it, and once, and it is what the relationship says.
@@ -95,7 +97,8 @@ struct MarkNoteHost {
         }
 
         let notes = links.filter { $0.kind.rawValue == "comments" }
-        guard notes.count <= 1 else { return nil }
+        // and no book with a shape for a new note while one of its own has none
+        guard notes.count <= 1, notes.isEmpty || !scan.legacyDrawings.isEmpty else { return nil }
         if let link = notes.first {
             guard let part = own(link, Self.commentsType),
                 let found = try Self.comments(part, package, limits)
@@ -103,10 +106,17 @@ struct MarkNoteHost {
             comments = found
             for node in found.outline.nodes where node.name == Self.id("comment") {
                 guard let reference = Self.vocabulary.id(of: Self.reference),
-                    let area = node.values[reference].flatMap({ GridArea($0.text.trimmed) })
+                    let text = node.values[reference]?.text,
+                    let cell = Array(text.utf8).withUnsafeBufferPointer({ XMLCellAddress($0) }),
+                    taken.insert(MarkAreas.Cell(row: Int32(cell.row), column: Int32(cell.column))).inserted
                 else { return nil }
-                taken.insert(MarkAreas.Cell(row: area.firstRow, column: area.firstColumn))
             }
+        }
+        for link in links where link.kind.rawValue == "ms:threadedComment" {
+            guard case .part(let part) = link.target, let cells = try Self.talks(part, package, limits) else {
+                return nil
+            }
+            taken.formUnion(cells)
         }
         if let id = scan.legacyDrawings.first {
             // the pictures of the headers have a drawing of their own, and it is not for notes
@@ -115,14 +125,10 @@ struct MarkNoteHost {
                 let found = try MarkVMLScan.read(part, from: package, limits: limits)
             else { return nil }
             drawing = (part, found)
+            guard taken.isSubset(of: found.shown) else { return nil }
             taken.formUnion(found.cells)
         }
-        for link in links where link.kind.rawValue == "ms:threadedComment" {
-            guard case .part(let part) = link.target, let cells = try Self.talks(part, package, limits) else {
-                return nil
-            }
-            taken.formUnion(cells)
-        }
+        guard taken.isEmpty || drawing != nil else { return nil }
     }
 
     private static func comments(
@@ -192,7 +198,7 @@ struct MarkNoteHost {
             edits.added.append(
                 MarkPlan.NewPart(
                     part: part, type: Self.commentsType,
-                    content: try Self.newComments(notes, author: tools.author, isStrict: scan.isStrict), owner: sheet))
+                    content: try Self.newComments(notes, author: tools.author), owner: sheet))
             types.add(part, type: Self.commentsType)
             _ = link("comments", part)
         }
@@ -316,10 +322,10 @@ struct MarkNoteHost {
     }
 
     private static func newComments(
-        _ notes: [MarkSheetNotes.Note], author: String, isStrict: Bool
+        _ notes: [MarkSheetNotes.Note], author: String
     ) throws(ExecutionError) -> [UInt8] {
         Array(
-            (MarkText.declaration + "<comments xmlns=\"\(MarkText.namespace(isStrict: isStrict))\"><authors><author>"
+            (MarkText.declaration + "<comments xmlns=\"\(MarkText.namespace(isStrict: false))\"><authors><author>"
                 + (try xstring(author)) + "</author></authors><commentList>"
                 + (try markup(notes, author: 0, prefix: ""))
                 + "</commentList></comments>").utf8)

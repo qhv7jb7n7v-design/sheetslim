@@ -42,8 +42,7 @@ final class MarkSheetFacts: XMLEventHandler {
             names.cell, names.data, names.view, names.block, names.rule, names.newBlock, names.newRule, names.formula,
             names.selected, names.priority, names.pivot, names.sqref, names.type, names.format,
         ] + main(["row", "v", "f", "is", "t", "r", "mergeCell", "col"]) + plain(["r", "s", "t", "ref", "si", "ht"])
-            + main(beforeDrawing + afterDrawing + ["legacyDrawing"]) + [XMLName(.officeRelationships, "id")]
-            + ["AlternateContent", "Choice"].map { XMLName(.markupCompatibility, $0) })
+            + main(beforeDrawing + afterDrawing + ["legacyDrawing"]) + [XMLName(.officeRelationships, "id")])
     /// The order of CT_Worksheet around `legacyDrawing` (18.3.1.99).
     private static let beforeDrawing = [
         "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr", "sheetProtection",
@@ -86,17 +85,6 @@ final class MarkSheetFacts: XMLEventHandler {
     /// Nothing that belongs behind it stands before it, and the other way round.
     private(set) var isDrawingInPlace = true
     private var hasPassedDrawing = false
-    /// `mc:AlternateContent` of the sheet, which in a Strict book may hold the drawing.
-    private struct Wrapper {
-        let digest: UInt64
-        var choices = 0
-        var drawings: [String?] = []
-        /// Nothing but that.
-        var isPure = true
-    }
-    private var wrapper: Wrapper?
-    private let alternative = MarkSheetFacts.vocabulary.id(of: XMLName(.markupCompatibility, "AlternateContent"))
-    private let choice = MarkSheetFacts.vocabulary.id(of: XMLName(.markupCompatibility, "Choice"))
     private(set) var merges: [String] = []
 
     private let formats: Range<Int>
@@ -145,21 +133,12 @@ final class MarkSheetFacts: XMLEventHandler {
         if name == cell { cellCount += 1 }
         if element.depth == 1, let name {
             if name == drawing {
-                add(relationship.flatMap { element.attribute($0) })
+                isDrawingInPlace = isDrawingInPlace && !hasPassedDrawing
+                drawings.append(relationship.flatMap { element.attribute($0) })
                 return .proceed
             }
-            if name == alternative { wrapper = Wrapper(digest: digest) }
             if behind.contains(name) { hasPassedDrawing = true }
             if before.contains(name), !drawings.isEmpty { isDrawingInPlace = false }
-        }
-        if element.depth > 1, wrapper != nil {
-            if element.depth == 2, name != nil, name == choice {
-                wrapper?.choices += 1
-            } else if element.depth == 3, name != nil, name == drawing {
-                wrapper?.drawings.append(relationship.flatMap { element.attribute($0) })
-            } else {
-                wrapper?.isPure = false
-            }
         }
         if name != nil, name == merge { merges.append(reference.flatMap { element.attribute($0) } ?? "") }
         mix(1)
@@ -195,11 +174,6 @@ final class MarkSheetFacts: XMLEventHandler {
         return element.depth == 3 && candidate != nil && name == formula ? .collectText : .proceed
     }
 
-    private func add(_ drawing: String?) {
-        isDrawingInPlace = isDrawingInPlace && !hasPassedDrawing
-        drawings.append(drawing)
-    }
-
     func text(_ value: String, of name: XMLNameID?, depth: Int) -> XMLDirective {
         candidate?.isTrue = value == "TRUE"
         return .proceed
@@ -209,11 +183,6 @@ final class MarkSheetFacts: XMLEventHandler {
         if depth == 1, name != nil, name == drawing { return .proceed }
         mix(3)
         mix(UInt8(truncatingIfNeeded: depth))
-        if depth == 1, let found = wrapper {
-            wrapper = nil
-            for drawing in found.drawings { add(drawing) }
-            if found.isPure, found.choices == 1, found.drawings.count == 1 { digest = found.digest }
-        }
         guard depth == 1, let block = candidate else { return .proceed }
         candidate = nil
         guard block.ruleCount == 1, block.isTrue, formats.contains(block.format) else { return .proceed }

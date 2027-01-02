@@ -8,6 +8,7 @@ final class MarkVMLScan: XMLTagHandler {
     private enum Names {
         static let root = XMLName(nil, "xml")
         static let shapeType = XMLName(.vml, "shapetype")
+        static let shape = XMLName(.vml, "shape")
         static let map = XMLName(.vmlOffice, "idmap")
         static let client = XMLName(.vmlExcel, "ClientData")
         static let row = XMLName(.vmlExcel, "Row")
@@ -15,11 +16,12 @@ final class MarkVMLScan: XMLTagHandler {
         static let id = XMLName(nil, "id")
         static let data = XMLName(nil, "data")
         static let object = XMLName(nil, "ObjectType")
-        static let vocabulary = XMLVocabulary([root, shapeType, map, client, row, column, id, data, object])
+        static let vocabulary = XMLVocabulary([root, shapeType, shape, map, client, row, column, id, data, object])
     }
 
     private let root = Names.vocabulary.id(of: Names.root)
     private let shapeType = Names.vocabulary.id(of: Names.shapeType)
+    private let shape = Names.vocabulary.id(of: Names.shape)
     private let map = Names.vocabulary.id(of: Names.map)
     private let client = Names.vocabulary.id(of: Names.client)
     private let row = Names.vocabulary.id(of: Names.row)
@@ -37,9 +39,12 @@ final class MarkVMLScan: XMLTagHandler {
     private(set) var hasNoteType = false
     /// Cells that have a shape, with a text or without.
     private(set) var cells: Set<MarkAreas.Cell> = []
+    /// Those whose shape is one that Excel makes: a child of the root, not of a group.
+    private(set) var shown: Set<MarkAreas.Cell> = []
     /// The prefixes of the markup of `MarkVML` mean here what they mean there.
     private(set) var hasPrefixes = false
 
+    private var isInShape = false
     private var note: (row: Int?, column: Int?)?
 
     /// Nil: no drawing that can surely be added to.
@@ -70,7 +75,10 @@ final class MarkVMLScan: XMLTagHandler {
             hasPrefixes = window.bytes(tag.range).map(MarkVML.declaresPrefixes) ?? false
             return isDrawing ? .proceed : .stop
         }
-        if element.depth == 1 { childCount += 1 }
+        if element.depth == 1 {
+            childCount += 1
+            isInShape = element.name != nil && element.name == shape
+        }
         switch element.name {
         case nil: break
         case shapeType: hasNoteType = hasNoteType || id.flatMap { element.attribute($0) } == MarkVML.noteType
@@ -99,7 +107,9 @@ final class MarkVMLScan: XMLTagHandler {
             if let row = found.row, let column = found.column, 0..<XMLCellAddress.maxRow ~= row,
                 0..<XMLCellAddress.maxColumn ~= column
             {
-                cells.insert(MarkAreas.Cell(row: Int32(row + 1), column: Int32(column + 1)))
+                let cell = MarkAreas.Cell(row: Int32(row + 1), column: Int32(column + 1))
+                cells.insert(cell)
+                if isInShape, element.depth == 2 { shown.insert(cell) }
             }
         }
         return .proceed

@@ -4,116 +4,118 @@ import Testing
 @testable import XLCore
 @testable import XLPackage
 
-/// Books to be opened in Excel by hand: with `NOTES_OUT` a folder gets a copy with notes for every state a sheet may be
-/// in, the books they were made of, and a list of where the notes must be.
+#if canImport(FoundationXML)
+    import FoundationXML
+#endif
+
+/// Copies to be opened in Excel by hand. `NOTES_OUT` is a folder with books in `sources/`, each with a line about it in
+/// a `.txt` beside it if need be; it gets a copy of each with notes around those of the book and at an empty place of
+/// every sheet, `list.md` with their cells, and `expected.json`: how many notes, old and new, each sheet must have.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["NOTES_OUT"] != nil))
 struct MarkNotesSetTests {
-    private struct Case {
-        var name: String
-        var what: String
-        var source: [UInt8]
-        var notes: [(sheet: Int, row: Int, column: Int, text: String)]
+    /// The notes of a sheet, by a reader of its own.
+    private static func own(_ sheet: PartName, _ book: PreflightResult) throws -> [CompareAddress] {
+        let links = try #require(book.context?.graph).relationships(from: sheet)
+        guard let link = links.first(where: { $0.kind.rawValue == "comments" }), case .part(let part) = link.target
+        else { return [] }
+        return try XMLDocument(xmlString: MarkTest.text(part.rawValue, book))
+            .nodes(forXPath: "//*[local-name()='comment']/@ref").compactMap {
+                let text = $0.stringValue ?? ""
+                let cell = Array(text.utf8).withUnsafeBufferPointer { XMLCellAddress($0) }
+                return cell.map { CompareAddress(row: $0.row, column: $0.column) }
+            }.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
     }
 
-    private static let text = "Было: 100\nСтало: 250"
-
-    private static func fixture(
-        _ path: String, _ what: String, _ cells: [(Int, Int, Int)], corpus: Bool = false
-    ) throws -> Case {
-        let root = corpus ? Fixtures.root.deletingLastPathComponent().appending(path: "Corpus/public") : Fixtures.root
-        let url = root.appending(path: path)
-        return Case(
-            name: url.lastPathComponent, what: "\(what) (`\(path)`)", source: Array(try Data(contentsOf: url)),
-            notes: cells.map { ($0.0, $0.1, $0.2, text) })
-    }
-
-    private static func cases() throws -> [Case] {
-        let long = "Было: " + String(repeating: "очень длинная формула или текст, ", count: 12) + "\nСтало: коротко"
-        let wide =
-            "<cols><col min=\"1\" max=\"1\" width=\"40\" customWidth=\"1\"/>"
-            + "<col min=\"3\" max=\"3\" width=\"1\" customWidth=\"1\"/><col min=\"6\" max=\"9\" hidden=\"1\"/></cols>"
-        let merged =
-            "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/><mergeCells count=\"1\">"
-            + "<mergeCell ref=\"B2:C4\"/></mergeCells><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" "
-            + "bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>"
-        let plain = MarkTest.book([
-            MarkTest.Sheet(name: "S", content: MarkTest.sheet(MarkTest.data)),
-            MarkTest.Sheet(name: "T", content: MarkTest.sheet(MarkTest.data)),
-        ])
-        return [
-            Case(
-                name: "plain.xlsx", what: "На листах не было ничего; длинный текст, служебные знаки, формула как текст",
-                source: zip(plain),
-                notes: [
-                    (0, 2, 2, text), (0, 5, 4, long), (0, 7, 1, "=1+1 <b>&amp; _x0041_ \u{1}|\tтаб"), (1, 1, 1, text),
-                ]),
-            try fixture(
-                "F-07/pos_comments.xlsx", "Своё примечание у A1 и обсуждение у B2: там нового нет",
-                [(0, 1, 1), (0, 2, 2), (0, 12, 2), (0, 13, 5)]),
-            try fixture(
-                "heal/macros-0.xlsm", "Макросы, картинки OLE и свои примечания у A1:A3: у A1 нового нет",
-                [(0, 1, 1), (0, 6, 3)]),
-            try fixture(
-                "closedxml/TryToLoad/FileWithButton.xlsm", "Кнопка формы, примечаний нет", [(0, 12, 2)], corpus: true),
-            try fixture("A-03/pos_background_headerfooter.xlsx", "Картинка в колонтитуле", [(0, 3, 2)]),
-            try fixture(
-                "RANGE-001/pos_protected_regions.xlsx",
-                "Своё примечание у E4 без рисунка (Excel мог его не показывать): у E4 нового нет",
-                [(0, 2, 2), (0, 4, 5)]),
-            Case(
-                name: "merged-protected.xlsx",
-                what: "Лист защищён, B2:C4 объединены (текст про C3 стоит у B2), узкие и скрытые столбцы, край листа",
-                source: zip(
-                    MarkTest.book([
-                        MarkTest.Sheet(name: "S", content: MarkTest.sheet(MarkTest.data, before: wide, after: merged))
-                    ])),
-                notes: [(0, 3, 3, text), (0, 6, 1, text), (0, 1, 16_384, text), (0, 1_048_576, 2, text)]),
-            try fixture("F-01/pos_xlsx_strict.xlsx", "Strict OOXML", [(0, 2, 2)]),
-            try fixture(
-                "A-01/pos_openpyxl_rich.xlsx",
-                "Книга openpyxl: рисунок с другими приставками; у A1 своё примечание, нового нет",
-                [(0, 1, 1), (0, 5, 3)]),
-            Case(
-                name: "many.xlsx", what: "10 000 примечаний: A1:J1000 листа S", source: zip(plain),
-                notes: (0..<10_000).map { (0, $0 / 10 + 1, $0 % 10 + 1, text) }),
-        ]
+    /// Before, between and behind the notes of the sheet, and where nothing is.
+    private static func places(_ sheet: PartName, _ own: [CompareAddress], _ book: PreflightResult) throws
+        -> [CompareAddress]
+    {
+        let tree = try XMLDocument(xmlString: MarkTest.text(sheet.rawValue, book))
+        let merges = try tree.nodes(forXPath: "//*[local-name()='mergeCell']/@ref")
+            .compactMap { GridArea($0.stringValue ?? "") }
+        let cells = try tree.nodes(forXPath: "//*[local-name()='c']/@r").compactMap { GridArea($0.stringValue ?? "") }
+        var taken = Set(own)
+        func take(_ wanted: [CompareAddress], _ isRight: (CompareAddress) -> Bool) -> CompareAddress? {
+            let found = wanted.first { cell in
+                cell.row > 0 && cell.column > 0 && !taken.contains(cell) && isRight(cell)
+                    && !merges.contains {
+                        Int($0.firstRow)...Int($0.lastRow) ~= cell.row
+                            && Int($0.firstColumn)...Int($0.lastColumn) ~= cell.column
+                    }
+            }
+            if let found { taken.insert(found) }
+            return found
+        }
+        func near(_ cell: CompareAddress) -> [CompareAddress] {
+            [(0, 1), (0, -1), (1, 0), (-1, 0), (0, 2), (2, 0), (0, -2), (-2, 0)].map {
+                CompareAddress(row: cell.row + $0.0, column: cell.column + $0.1)
+            }
+        }
+        func isBefore(_ one: CompareAddress, _ other: CompareAddress) -> Bool {
+            (one.row, one.column) < (other.row, other.column)
+        }
+        var places: [CompareAddress?] = []
+        if let first = own.first, let last = own.last {
+            places.append(take(near(first)) { isBefore($0, first) })
+            places.append(take(own.flatMap(near)) { isBefore(first, $0) && isBefore($0, last) })
+            places.append(take(near(last)) { isBefore(last, $0) })
+        }
+        let end = max(cells.map { Int($0.lastRow) }.max() ?? 0, own.last?.row ?? 0)
+        places.append(take([CompareAddress(row: end + 3, column: 2)]) { _ in true })
+        return places.compactMap { $0 }
     }
 
     @Test func theSet() async throws {
         let folder = URL(filePath: try #require(ProcessInfo.processInfo.environment["NOTES_OUT"]))
         let sources = folder.appending(path: "sources")
-        try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        let books = try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
+            .filter { ["xlsx", "xlsm"].contains($0.pathExtension) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        try #require(!books.isEmpty)
         var lines = [
             "# Копии с примечаниями для проверки в Excel", "",
-            "Исходники – в `sources/`. Лист «Изменения» в копиях первый. Примечание видно при наведении на ячейку.", "",
+            "Исходники – в `sources/`. Лист «Изменения» в копиях первый. Сколько примечаний на листе, своих и новых "
+                + "вместе, – в `expected.json`.", "",
         ]
-        for (number, item) in try Self.cases().enumerated() {
-            let name = (number < 9 ? "0" : "") + "\(number + 1)_" + item.name
-            let source = sources.appending(path: name)
-            try Data(item.source).write(to: source)
+        var expected: [String: [String: Int]] = [:]
+        for source in books {
+            let name = source.lastPathComponent
+            let about = try? String(contentsOf: source.appendingPathExtension("txt"), encoding: .utf8)
+            lines += ["## \(name)", "", about ?? "", ""]
             let new = await MarkTest.open(source)
-            let names = try #require(new.context).sheets.entries.map { entry in
-                if case .value(let found) = entry.name { found.value } else { "" }
-            }
             var list = MarkTest.list
-            list.notes = item.notes.map {
-                MarkedSheet.Note(
-                    link: MarkedSheet.Link(
-                        sheet: names[$0.sheet], address: CompareAddress(row: $0.row, column: $0.column)), text: $0.text)
-            }
-            let diffs = Dictionary(grouping: item.notes, by: \.sheet).sorted { $0.key < $1.key }.map { sheet, notes in
-                MarkTest.diff(names[sheet], index: sheet, cells: notes.map { ($0.row, $0.column) })
+            var diffs: [SheetDiff] = []
+            var counts: [(sheet: String, own: Int, places: [CompareAddress])] = []
+            for (index, entry) in try #require(new.context).sheets.entries.enumerated() {
+                guard entry.kind == .worksheet, let part = entry.part, case .value(let found) = entry.name else {
+                    continue
+                }
+                let own = try Self.own(part, new)
+                let places = try Self.places(part, own, new)
+                counts.append((found.value, own.count, places))
+                diffs.append(MarkTest.diff(found.value, index: index, cells: places.map { ($0.row, $0.column) }))
+                list.notes += places.map {
+                    MarkedSheet.Note(
+                        link: MarkedSheet.Link(sheet: found.value, address: $0),
+                        text: "Изменено значение\nБыло: 100\nСтало: 250")
+                }
             }
             let report = try await MarkedBook.write(
                 BookDiff(sheets: diffs), sheet: list, new: new, source: source,
                 to: .sibling(folder.appending(path: name), overwrite: true))
-            lines += ["## \(name)", "", item.what + ".", ""]
-            lines += list.notes.prefix(12).map {
-                "- лист «\($0.link.sheet)», \($0.link.address.text): "
-                    + String($0.text.prefix(60)).replacing("\n", with: " / ")
+            // all or nothing: a book of this set that is between the two needs a look
+            #expect(report.notes == 0 || report.notesSkipped == 0, "\(name)")
+            for (sheet, own, places) in counts {
+                let isTaken = report.notes > 0
+                expected[name, default: [:]][sheet] = own + (isTaken ? places.count : 0)
+                let cells = places.map(\.text).joined(separator: ", ")
+                lines.append("- «\(sheet)»: своих \(own); новые: \(isTaken ? cells : "нет (просили \(cells))")")
             }
             lines += ["", "Записано \(report.notes), пропущено \(report.notesSkipped).", ""]
         }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        try encoder.encode(expected).write(to: folder.appending(path: "expected.json"))
         try lines.joined(separator: "\n").write(
             to: folder.appending(path: "list.md"), atomically: true, encoding: .utf8)
     }

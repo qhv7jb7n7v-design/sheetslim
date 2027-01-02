@@ -20,8 +20,6 @@ final class MarkSheetScan: XMLTagHandler {
         "legacyDrawingHF", "drawingHF", "picture", "oleObjects", "controls", "webPublishItems", "tableParts", "extLst",
     ])
     private static let relationship = XMLName(.officeRelationships, "id")
-    /// Excel puts the drawing of a Strict book into one of these, for VML is no part of Strict.
-    private static let alternative = ["AlternateContent", "Choice"].map { XMLName(.markupCompatibility, $0) }
     private static let content = names(["v", "f", "is"])
     private static let views = XMLName(.spreadsheetML, "sheetViews")
     private static let view = XMLName(.spreadsheetML, "sheetView")
@@ -38,7 +36,7 @@ final class MarkSheetScan: XMLTagHandler {
     private static let reference = XMLName(nil, "r")
     private static let vocabulary = XMLVocabulary(
         before + content + [view, row, cell, selected, priority, pivot, reference] + blocks + rules + beforeLegacy
-            + legacyNames + behindLegacy + alternative + [relationship] + MarkLayout.names)
+            + legacyNames + behindLegacy + [relationship] + MarkLayout.names)
 
     private static func id(_ name: XMLName) -> XMLNameID? { vocabulary.id(of: name) }
     private let before = Set(MarkSheetScan.before.compactMap(MarkSheetScan.id))
@@ -46,7 +44,6 @@ final class MarkSheetScan: XMLTagHandler {
     private let behindLegacy = Set(MarkSheetScan.behindLegacy.compactMap(MarkSheetScan.id))
     private let legacy = MarkSheetScan.id(MarkSheetScan.legacyNames[0])
     private let legacyOfPages = MarkSheetScan.id(MarkSheetScan.legacyNames[1])
-    private let alternative = MarkSheetScan.alternative.map(MarkSheetScan.id)
     private let relationship = MarkSheetScan.id(MarkSheetScan.relationship)
     private let content = Set(MarkSheetScan.content.compactMap(MarkSheetScan.id))
     private let blocks = Set(MarkSheetScan.blocks.compactMap(MarkSheetScan.id))
@@ -80,8 +77,6 @@ final class MarkSheetScan: XMLTagHandler {
     /// It has no place, or stands where none is: the elements of the sheet are not in the order of the schema.
     private(set) var hasOddOrder = false
     private var isBehindLegacy = false
-    private var isInAlternative = false
-    private var isInChoice = false
     private(set) var pageDrawings: [String] = []
     /// Every relationship the sheet speaks of, in lower case: an id that leads nowhere must not begin to lead to a part.
     private(set) var usedRelationships: Set<String> = []
@@ -163,12 +158,6 @@ final class MarkSheetScan: XMLTagHandler {
             }
             return .proceed
         }
-        if element.depth == 1 {
-            isInAlternative = name != nil && name == alternative[0]
-            isInChoice = false
-        } else if element.depth == 2 {
-            isInChoice = isInAlternative && name != nil && name == alternative[1]
-        }
         switch element.depth {
         case 0:
             prefix = window.bytes(tag.range).map(MarkOutline.prefix(ofTag:)) ?? ""
@@ -186,12 +175,10 @@ final class MarkSheetScan: XMLTagHandler {
         }
         guard let name else { return .proceed }
         if isForNotes {
-            let isChoice = element.depth == 3 && isInChoice
             if name == legacy || name == legacyOfPages {
                 let id = relationship.flatMap { element.attribute($0) } ?? ""
                 if name == legacy { legacyDrawings.append(id) } else { pageDrawings.append(id) }
-                if element.depth != 1, !isChoice { hasOddOrder = true }
-                if isChoice { isBehindLegacy = true }
+                if element.depth != 1 { hasOddOrder = true }
             } else {
                 layout.add(name, element)
             }
@@ -263,16 +250,8 @@ final class MarkSheetScan: XMLTagHandler {
     /// After the marks: both may go in at one place, and the drawing stands behind the rules.
     func addLegacyDrawing(_ id: String, to patches: inout MarkPatches) {
         guard let legacyPoint else { return }
-        let namespace = MarkRelationships.namespace(isStrict: isStrict)
-        var markup = "<\(prefix)legacyDrawing xmlns:r=\"\(namespace)\" r:id=\"\(id)\"/>"
-        if isStrict {
-            markup = """
-                <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" \
-                xmlns:v="urn:schemas-microsoft-com:vml"><mc:Choice Requires="v">\(markup)</mc:Choice>\
-                </mc:AlternateContent>
-                """
-        }
-        patches.insert(markup, at: legacyPoint)
+        let namespace = MarkRelationships.namespace(isStrict: false)
+        patches.insert("<\(prefix)legacyDrawing xmlns:r=\"\(namespace)\" r:id=\"\(id)\"/>", at: legacyPoint)
     }
 }
 
