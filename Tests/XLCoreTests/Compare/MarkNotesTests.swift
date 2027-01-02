@@ -552,7 +552,7 @@ private enum Parts {
         #expect(MarkVML.size(of: String(repeating: "\n", count: 12)).height == 13 * 15 + 12)
     }
 
-    @Test func manyNotes() async throws {
+    @Test func manyNotesInLinearTime() async throws {
         let count = MarkedBook.noteLimit + 50
         let places = (0..<count).map { (row: $0 / 10 + 1, column: $0 % 10 + 1) }
         let merges = (0..<3_000).map { "<mergeCell ref=\"L\($0 + 1):M\($0 + 1)\"/>" }.joined()
