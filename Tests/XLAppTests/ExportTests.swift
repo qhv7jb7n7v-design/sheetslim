@@ -21,6 +21,11 @@ private func text(_ file: ReportFile) -> String {
     String(decoding: file.data, as: UTF8.self)
 }
 
+extension ExportKind {
+    /// Those the command line writes too, compared by their text. The PDF is drawn from the Markdown.
+    static let texts = allCases.filter { $0 != .pdf }
+}
+
 /// What `xlopt analyze` writes to standard output.
 private func cli(_ fixture: String, _ kind: ExportKind, _ language: ReportLanguage) async -> String {
     let arguments = [
@@ -41,7 +46,7 @@ private func hashes(_ report: String) -> Set<Substring> {
 
 @Suite struct ExportTests {
     /// No address, no hash: the bytes are those of the CLI, whatever the key.
-    @Test(arguments: ExportKind.allCases, ReportLanguage.allCases)
+    @Test(arguments: ExportKind.texts, ReportLanguage.allCases)
     func sameBytesAsTheCommandLine(kind: ExportKind, language: ReportLanguage) async throws {
         let result = try await analyzed(AnalysisFixtures.url(plain))
         let exported = try ReportExporter.file(result, as: kind, language: language)
@@ -49,7 +54,7 @@ private func hashes(_ report: String) -> Set<Substring> {
     }
 
     /// With addresses only the hashes differ, since the CLI draws a key of its own.
-    @Test(arguments: ExportKind.allCases, ReportLanguage.allCases)
+    @Test(arguments: ExportKind.texts, ReportLanguage.allCases)
     func onlyTheHashesDifferFromTheCommandLine(kind: ExportKind, language: ReportLanguage) async throws {
         let result = try await analyzed(AnalysisFixtures.url(linked))
         let exported = text(try ReportExporter.file(result, as: kind, language: language))
@@ -58,7 +63,7 @@ private func hashes(_ report: String) -> Set<Substring> {
         #expect(withoutHashes(written) == withoutHashes(exported))
     }
 
-    @Test(arguments: ExportKind.allCases)
+    @Test(arguments: ExportKind.texts)
     func aFixedKeyGivesFixedBytes(kind: ExportKind) async throws {
         let result = try await analyzed(AnalysisFixtures.url(linked))
         let redaction = Redaction(profile: .userJSON, key: SymmetricKey(data: Data(repeating: 7, count: 32)))
@@ -67,7 +72,7 @@ private func hashes(_ report: String) -> Set<Substring> {
         #expect(first.data == second.data)
     }
 
-    @MainActor @Test(arguments: ExportKind.allCases)
+    @MainActor @Test(arguments: ExportKind.texts)
     func everyExportHasANewKey(kind: ExportKind) async throws {
         let session = AnalysisSession(language: .en)
         session.open([AnalysisFixtures.url(linked)])
@@ -77,6 +82,24 @@ private func hashes(_ report: String) -> Set<Substring> {
         #expect(!first.isEmpty)
         #expect(first.count == second.count)
         #expect(first.isDisjoint(with: second))
+    }
+
+    /// The PDF is the Markdown drawn: the same words, and nothing to click.
+    @Test(arguments: ReportLanguage.allCases)
+    func thePDFHoldsTheWordsOfTheMarkdown(language: ReportLanguage) async throws {
+        let result = try await analyzed(AnalysisFixtures.url(linked))
+        let redaction = Redaction(profile: .userJSON, key: SymmetricKey(data: Data(repeating: 7, count: 32)))
+        func file(_ kind: ExportKind) throws -> ReportFile {
+            try ReportExporter.file(result, as: kind, language: language, redaction: redaction)
+        }
+        let pdf = try file(.pdf)
+        #expect(pdf.defaultName == "pos_external_links.report.pdf" && pdf.data.starts(with: Data("%PDF-".utf8)))
+        let (drawn, markdown) = (pdfText(pdf.data), text(try file(.markdown)))
+        #expect(!hashes(markdown).isEmpty && hashes(markdown).isSubset(of: hashes(drawn)))
+        for line in markdown.split(separator: "\n") where line.hasPrefix("#") {
+            let words = line.drop { $0 == "#" || $0 == " " }.replacing("\\", with: "")
+            #expect(drawn.contains(words), "\(words)")
+        }
     }
 
     @MainActor @Test func thereIsNothingToExportWithoutAReport() {
@@ -107,7 +130,7 @@ private func hashes(_ report: String) -> Set<Substring> {
     }
 
     /// The panel ends a name with an extension of its format, so only a source that has one could be chosen.
-    @Test(arguments: [("data.json", ExportKind.json), ("DATA.JSON", .json), ("a.md", .markdown)])
+    @Test(arguments: [("data.json", ExportKind.json), ("DATA.JSON", .json), ("a.md", .markdown), ("a.PDF", .pdf)])
     func aSourceThePanelCouldNameIsRefused(name: String, kind: ExportKind) {
         #expect(throws: ExportError.sourceExtension) {
             try ReportExporter.file(stubResult(name), as: kind, language: .en)
@@ -309,7 +332,7 @@ private func hashes(_ report: String) -> Set<Substring> {
         arguments: [
             ("RANGE-002/pos_row_style.xlsx", ["RANGE-002"]), ("RANGE-001/neg_cell_indirect.xlsx", []),
             ("RANGE-003/pos_fragments.xlsx", ["RANGE-003"]),
-        ], ExportKind.allCases)
+        ], ExportKind.texts)
     func theSameAsTheCommandLine(book: (path: String, adding: [String]), kind: ExportKind) async throws {
         let done = try await optimized(book.path, adding: book.adding, language: .ru)
         defer { done.folder.remove() }
@@ -355,6 +378,9 @@ private func hashes(_ report: String) -> Set<Substring> {
         let target = done.folder.url.appending(path: file.defaultName)
         try ReportWriter.write(file, to: target)
         #expect(try Data(contentsOf: target) == file.data)
+        // this report does not tell the name of the workbook, and neither does the foot of its pages
+        let words = kind == .pdf ? pdfText(file.data) : text(file)
+        #expect(words.contains("RANGE-002") && !words.contains("pos_row_style"))
     }
 
     @Test func withoutAResultThereIsNothingToSave() async throws {

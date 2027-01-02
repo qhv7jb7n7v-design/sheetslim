@@ -215,7 +215,7 @@ private func compactBook(in folder: Workfolder) async throws -> URL {
             let file = try bench.session.exportOptimization(kind)
             #expect(file.defaultName == "pos_anchor_empty (repair report).\(kind.fileExtension)")
             #expect(file.warning == .optimizeExportRepairWarning)
-            let text = String(decoding: file.data, as: UTF8.self)
+            let text = kind == .pdf ? pdfText(file.data) : String(decoding: file.data, as: UTF8.self)
             #expect(text.contains("Prices") && !text.contains("FLOOR") && !text.contains("terms of the delivery"))
             #expect(throws: ExportError.protectedTarget) { try ReportWriter.write(file, to: bench.file) }
         }

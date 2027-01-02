@@ -33,6 +33,90 @@
         }
       }
     },
+    "ui.export.pdf.cut": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The report is long, and the PDF holds only its beginning. %1$lld line is not in it. You can save the whole report as Markdown."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The report is long, and the PDF holds only its beginning. %1$lld lines are not in it. You can save the whole report as Markdown."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отчёт длинный, в PDF вошло только его начало. Не вошла %1$lld строка. Весь отчёт можно сохранить в формате Markdown."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отчёт длинный, в PDF вошло только его начало. Не вошли %1$lld строки. Весь отчёт можно сохранить в формате Markdown."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отчёт длинный, в PDF вошло только его начало. Не вошло %1$lld строк. Весь отчёт можно сохранить в формате Markdown."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отчёт длинный, в PDF вошло только его начало. Не вошло %1$lld строки. Весь отчёт можно сохранить в формате Markdown."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui.export.pdf.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The PDF could not be made. You can save the report as Markdown."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не получилось подготовить PDF. Можно сохранить отчёт в формате Markdown."
+          }
+        }
+      }
+    },
+    "ui.export.pdf.page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Страница %1$lld"
+          }
+        }
+      }
+    },
     "ui.export.protectedTarget": {
       "localizations": {
         "en": {
@@ -54,7 +138,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The opened file has the extension of this format, so the report could replace it. Choose the other format or rename the file."
+            "value": "The opened file has the extension of this format, so the report could replace it. Choose another format or rename the file."
           }
         },
         "ru": {
@@ -109,6 +193,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отчёт оптимизации"
+          }
+        }
+      }
+    },
+    "ui.menu.exportPDF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF…"
           }
         }
       }
