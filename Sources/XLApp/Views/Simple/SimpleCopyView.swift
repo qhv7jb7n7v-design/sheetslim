@@ -41,22 +41,44 @@ struct SimpleCopyView: View {
     @ViewBuilder private func result(_ saved: SimpleSaved) -> some View {
         SimpleHeadline(title: saved.title, isDone: true)
         note(saved.fileName).textSelection(.enabled)
-        SimpleSizesView(sizes: saved.sizes)
-        if let cleanup = saved.cleanup { SimpleCleanupView(cleanup: cleanup) }
-        ForEach(Array(saved.lines.enumerated()), id: \.offset) { _, line in
-            SimpleLineView(line: line)
-        }
         if let repair = saved.repair {
+            RepairDoneView(words: repair.done)
+            lines(saved)
             RepairListView(list: repair.list, titlesSingle: true, save: saveList)
             RepairNotesDisclosure(notes: repair.notes)
             SimpleDisclosureView(disclosure: repair.advice)
+        } else {
+            SimpleSizesView(sizes: saved.sizes)
+            // what was checked and what was not stands above the table, which may take the rest of a small window
+            lines(saved)
         }
+        if let cleanup = saved.cleanup { SimpleCleanupView(cleanup: cleanup) }
+        // who came for a repair has little use for the size
+        if saved.repair != nil { SimpleSizesView(sizes: saved.sizes, isSmall: true) }
         SimpleDisclosureView(disclosure: saved.details)
+    }
+
+    private func lines(_ saved: SimpleSaved) -> some View {
+        ForEach(Array(saved.lines.enumerated()), id: \.offset) { _, line in
+            SimpleLineView(line: line)
+        }
     }
 
     private func note(_ words: String) -> some View {
         Text(words)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// "Causes fixed: 1", as large as the size of an optimized copy.
+struct RepairDoneView: View {
+    let words: String
+
+    var body: some View {
+        Text(words)
+            .font(.title.weight(.semibold))
+            .monospacedDigit()
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -89,7 +111,7 @@ struct SimpleCleanupView: View {
                 .accessibilityLabel(row.spoken)
             }
             if let note = cleanup.note {
-                Text(note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(note).foregroundStyle(Color.quietText).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(cleanup.rows.isEmpty ? 0 : 12)

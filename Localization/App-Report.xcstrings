@@ -1398,13 +1398,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The file is supported"
+            "value": "We can read this file"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Файл поддерживается"
+            "value": "Мы можем прочитать этот файл"
           }
         }
       }

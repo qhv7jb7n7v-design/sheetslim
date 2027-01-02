@@ -21,7 +21,7 @@
 
 ### Links
 
-- `A-02.externalLinksPresent` — Links to other workbooks or sources: 2.
+- `A-02.externalLinksPresent` — Links to other workbooks or sources: 2
   - **Why it matters**
     - The workbook depends on other files; without them values may become stale.
   - **What to do**

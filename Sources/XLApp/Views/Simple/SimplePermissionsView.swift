@@ -6,6 +6,8 @@ struct SimplePermissionsView: View {
     let screen: SimplePermissionsScreen
     /// `SimpleFlow.signatureHints`: every press without the signature is answered, also with the hint on the screen.
     var hintPresses = 0
+    /// nil: the lists of names are not offered.
+    var names: SimpleNamesAccess?
     /// The id of the question and its new state.
     let toggle: (String, Bool) -> Void
 
@@ -18,14 +20,14 @@ struct SimplePermissionsView: View {
                 SimpleHeadline(title: screen.title, takesFocus: screen.signatureHint == nil)
                 if let hint = screen.hint {
                     Text(hint)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 group(screen.questions, label: screen.title)
                 if !screen.advanced.isEmpty {
                     if let title = screen.advancedTitle {
                         Text(title)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                     }
@@ -55,12 +57,29 @@ struct SimplePermissionsView: View {
     }
 
     private func card(_ row: SimpleQuestionRow) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            toggle(row)
+            // not inside the toggle: a click on the list must not tick
+            if let list = row.list, let names {
+                SimpleNamesView(list: list, access: names)
+                    .padding([.horizontal, .bottom], 12)
+                    .padding(.leading, 20)
+            }
+        }
+        .background(
+            row.isRequired ? Color.orange.opacity(0.14) : Color.primary.opacity(0.05),
+            in: RoundedRectangle(cornerRadius: 9)
+        )
+        .id(row.id)
+    }
+
+    private func toggle(_ row: SimpleQuestionRow) -> some View {
         Toggle(isOn: Binding(get: { row.isOn }, set: { toggle(row.id, $0) })) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.title).fontWeight(.semibold)
-                Text(row.text).foregroundStyle(.secondary)
+                Text(row.text).foregroundStyle(Color.quietText)
                 if let figure = row.figure {
-                    Text(figure).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                    Text(figure).font(.callout).monospacedDigit().foregroundStyle(Color.quietText)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -72,16 +91,11 @@ struct SimplePermissionsView: View {
         .accessibilityLabel(row.spoken)
         .accessibilityFocused($voiceOverFocus, equals: row.id)
         .padding(12)
-        .background(
-            row.isRequired ? Color.orange.opacity(0.14) : Color.primary.opacity(0.05),
-            in: RoundedRectangle(cornerRadius: 9)
-        )
         // the margins of the card tick too; the checkbox and its words answer by themselves
         .contentShape(Rectangle())
         .onTapGesture { toggle(row.id, !row.isOn) }
         // what turned out useless cannot be ticked any more, but a tick already there can be taken off
         .disabled(!row.isEnabled && !row.isOn)
-        .id(row.id)
     }
 
     /// "Save the Copy…" without the signature: the hint is said, and the focus goes to the checkbox it means.

@@ -85,7 +85,7 @@ struct ProblemsView: View {
         ReportHeading(text(.sectionFindings))
         if topics.isEmpty {
             Text(text.shared("md.problems.none"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
         }
         ForEach(topics) { topic in
             VStack(alignment: .leading, spacing: 12) {
@@ -160,7 +160,7 @@ struct ProblemRow: View {
                 DisclosureGroup(text(.details)) {
                     FindingDetails(finding: finding, text: text)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
             }
         }
     }
@@ -175,7 +175,7 @@ struct ProblemRow: View {
             Text(fact.label).fontWeight(.semibold)
             line(fact.value)
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.quietText)
         .padding(.top, 2)
         // one stop: the label and what it labels
         .accessibilityElement(children: .combine)

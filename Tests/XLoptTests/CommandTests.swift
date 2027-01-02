@@ -114,7 +114,7 @@ private func names(in folder: URL) throws -> [String] {
     @Test func theModulesOfTheReleaseRun() async {
         let outcome = await run(["analyze", fixture("A-03/pos_exact_duplicates.xlsx"), "--lang", "ru"])
         #expect(outcome.exitCode == 0)
-        #expect(output(outcome).contains("`A-03.exactDuplicates` — Одна и та же картинка"))
+        #expect(output(outcome).contains("`A-03.exactDuplicates` — Одинаковые картинки: "))
     }
 
     @Test func analysisOnlyIsASuccess() async {

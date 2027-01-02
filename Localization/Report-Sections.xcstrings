@@ -2726,13 +2726,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calculation chain"
+            "value": "Service records of the calculation order"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Цепочка вычислений"
+            "value": "Служебные записи о порядке вычислений"
           }
         }
       }
@@ -4737,22 +4737,6 @@
         }
       }
     },
-    "md.problems.cases": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cases: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Случаев: %1$lld"
-          }
-        }
-      }
-    },
     "md.problems.fix": {
       "localizations": {
         "en": {
@@ -4845,22 +4829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Предупреждение:"
-          }
-        }
-      }
-    },
-    "md.problems.times": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "(cases: %1$lld)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "(случаев: %1$lld)"
           }
         }
       }
@@ -5606,13 +5574,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete the name or point it to the right cells."
+            "value": "Such a name can be removed or pointed to the right cells."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите имя или укажите для него нужные ячейки."
+            "value": "Такое имя можно удалить или указать для него нужные ячейки."
           }
         }
       }
@@ -5638,13 +5606,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep one of the names."
+            "value": "One of the names is enough, the others can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оставьте одно из имён."
+            "value": "Достаточно одного из этих имён, остальные можно удалить."
           }
         }
       }
@@ -5894,13 +5862,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the styles that no cell uses."
+            "value": "The styles that no cell uses can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите стили, которыми не пользуется ни одна ячейка."
+            "value": "Стили, которыми не пользуется ни одна ячейка, можно удалить."
           }
         }
       }
@@ -6502,13 +6470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the styles that no cell uses."
+            "value": "The styles that no cell uses can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите стили, которыми не пользуется ни одна ячейка."
+            "value": "Стили, которыми не пользуется ни одна ячейка, можно удалить."
           }
         }
       }
@@ -6566,13 +6534,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the styles that no cell uses."
+            "value": "The styles that no cell uses can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите стили, которыми не пользуется ни одна ячейка."
+            "value": "Стили, которыми не пользуется ни одна ячейка, можно удалить."
           }
         }
       }
@@ -6694,13 +6662,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the links you do not need in Excel."
+            "value": "The links you do not need can be removed in Excel."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите ненужные связи в Excel."
+            "value": "Ненужные связи можно удалить в Excel."
           }
         }
       }
@@ -6758,13 +6726,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the names you do not need in Excel."
+            "value": "The names you do not need can be removed in Excel."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите ненужные имена в Excel."
+            "value": "Ненужные имена можно удалить в Excel."
           }
         }
       }
@@ -6822,13 +6790,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look through the list and remove what is not needed."
+            "value": "Look through the list: the names you do not need can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Просмотрите список и удалите ненужные."
+            "value": "Просмотрите список: ненужные имена можно удалить."
           }
         }
       }
@@ -6886,13 +6854,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the unused names first."
+            "value": "They can be removed once the unused names are gone."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала удалите неиспользуемые имена."
+            "value": "Их можно удалить после неиспользуемых имён."
           }
         }
       }
@@ -6918,13 +6886,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove them in Excel: Data, Edit Links."
+            "value": "They can be removed in Excel: Data, Edit Links."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите их в Excel: «Данные» → «Изменить связи»."
+            "value": "Их можно удалить в Excel: «Данные» → «Изменить связи»."
           }
         }
       }
@@ -6950,13 +6918,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the links that are not needed."
+            "value": "The links you do not need can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите ненужные связи."
+            "value": "Ненужные связи можно удалить."
           }
         }
       }
@@ -7622,13 +7590,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove them."
+            "value": "They can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалите их."
+            "value": "Их можно удалить."
           }
         }
       }
@@ -7654,13 +7622,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the formats past the data."
+            "value": "These formats can be removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Снимите формат за данными."
+            "value": "Этот формат можно снять."
           }
         }
       }
@@ -7718,13 +7686,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merge the identical rules."
+            "value": "The identical rules can be merged."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Объедините одинаковые правила."
+            "value": "Одинаковые правила можно объединить."
           }
         }
       }
@@ -7750,13 +7718,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merge them, if macros and add-ins do not look them up by name."
+            "value": "They can be merged, if macros and add-ins do not look them up by name."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Объедините их, если макросы и надстройки не ищут их по имени."
+            "value": "Их можно объединить, если макросы и надстройки не ищут их по имени."
           }
         }
       }
@@ -7773,6 +7741,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Несколько стилей выглядят одинаково: трудно выбрать нужный."
+          }
+        }
+      }
+    },
+    "problem.heading.count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "problem.heading.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (and %2$@ more)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (и ещё %2$@)"
+          }
+        }
+      }
+    },
+    "problem.heading.sheet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – sheet “%2$@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – на листе «%2$@»"
+          }
+        }
+      }
+    },
+    "problem.heading.sheets": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – on %2$lld sheet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – on %2$lld sheets"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – на %2$lld листе"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – на %2$lld листах"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – на %2$lld листах"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ – на %2$lld листах"
+                }
+              }
+            }
           }
         }
       }

@@ -116,16 +116,19 @@ private enum FoundCase: String, CaseIterable {
 
     func screen(_ words: SimpleWords) -> SimpleFoundScreen {
         let lead = words(
-            .simpleFoundWillLead,
+            .simpleFoundWillPackLead,
             [
                 .literal(
                     [UIKey.simplePartCells, .simplePartStyles, .simplePartService].map { words($0) }.joined(
                         separator: ", "))
             ])
         var lines = [SimpleLine(text: lead), SimpleLine(text: words(.simpleFoundKeep))]
+        var yours = words.disclosure(words(.simpleFoundYours, [.integer(2)]))
+        yours.isOpen = true
+        yours.heading = words(.simpleFoundWhatWrong, [.integer(3)])
         let details = [
-            words.disclosure(words(.simpleFoundWhatExactly)),
-            words.disclosure(words(.simpleFoundWhatWrong, [.integer(2)])),
+            words.disclosure(words(.simpleFoundWhatExactly)), yours,
+            words.disclosure(words(.simpleFoundOurs, [.integer(1)])),
         ]
         switch self {
         case .loading:

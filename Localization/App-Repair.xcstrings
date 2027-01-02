@@ -129,6 +129,22 @@
         }
       }
     },
+    "ui.repair.cant.afterwards": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After that we will fix the rest: %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После этого мы исправим остальное: %1$lld"
+          }
+        }
+      }
+    },
     "ui.repair.cant.ambiguous.advice": {
       "localizations": {
         "en": {
@@ -401,38 +417,6 @@
         }
       }
     },
-    "ui.repair.cant.next": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When you have corrected this, open the workbook here again."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когда исправите это, откройте книгу здесь снова."
-          }
-        }
-      }
-    },
-    "ui.repair.cant.nextOurs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When you have corrected this, open the workbook here again: we will repair the rest."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когда исправите это, откройте книгу здесь снова: остальное починим мы."
-          }
-        }
-      }
-    },
     "ui.repair.cant.notLinked.advice": {
       "localizations": {
         "en": {
@@ -609,6 +593,134 @@
         }
       }
     },
+    "ui.repair.cant.stepExcel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try opening the workbook in Excel. If Excel offers to repair it, agree and save the workbook under a new name."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробуйте открыть книгу в Excel. Если Excel предложит её восстановить, согласитесь и сохраните книгу под новым именем."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepFix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct this there: %1$@. Save the workbook as .xlsx."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте там то, что описано выше: %1$@. Сохраните книгу как .xlsx."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepFixAbove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct there what is described above and save the workbook as .xlsx."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте там то, что описано выше, и сохраните книгу как .xlsx."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepMerge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmerge the cells there: %1$@. Save the workbook as .xlsx."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмените там объединение ячеек: %1$@. Сохраните книгу как .xlsx."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If that does not work, try opening it in another program: Google Sheets, Numbers or LibreOffice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если не получилось, попробуйте открыть её в другой программе: Google Таблицы, Numbers или LibreOffice."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepReturn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the saved file here again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте сохранённый файл здесь снова."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.stepSave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the workbook there as .xlsx."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните там книгу как .xlsx."
+          }
+        }
+      }
+    },
+    "ui.repair.cant.steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you can try"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что можно попробовать"
+          }
+        }
+      }
+    },
     "ui.repair.cant.tableName.advice": {
       "localizations": {
         "en": {
@@ -726,13 +838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Causes fixed: %1$lld. The copy has no other cause that we know of."
+            "value": "Causes fixed: %1$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Исправлено причин: %1$lld. Других известных нам причин в копии нет."
+            "value": "Исправлено причин: %1$lld"
           }
         }
       }
@@ -749,6 +861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Полный текст длинных ячеек остался в исходной книге."
+          }
+        }
+      }
+    },
+    "ui.repair.done.noOther": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy has no other cause that we know of."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Других известных нам причин в копии нет."
           }
         }
       }
@@ -1062,13 +1190,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixes left to tick: %1$lld. Without them Excel may not open the copy."
+            "value": "Changes left to agree to: %1$lld. Without them Excel may not open the copy."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Осталось отметить исправлений: %1$lld. Без них Excel может не открыть копию."
+            "value": "Осталось согласиться с изменениями: %1$lld. Без них Excel может не открыть копию."
           }
         }
       }
@@ -1718,13 +1846,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We do not know which address should be in the formula. The cell keeps its last value, but it will not be calculated again. Leave this off if you know the right address: correct the formula in the program that made the workbook."
+            "value": "We do not know which address should be in the formula. The cell keeps its last value, but it will not be calculated again. Check in the copy: are the numbers in these cells right? If you know the address, enter the formula there again."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Какой адрес должен быть в формуле, мы не знаем. В ячейке останется последнее значение, но пересчитываться оно не будет. Не отмечайте, если знаете верный адрес: исправьте формулу в программе, где создана книга."
+            "value": "Какой адрес должен быть в формуле, мы не знаем. В ячейке останется последнее значение, но пересчитываться оно не будет. Проверьте в копии: верны ли числа в этих ячейках. Если знаете адрес, впишите там формулу заново."
           }
         }
       }
@@ -1798,13 +1926,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some cells may look different. Leave this off if you have an earlier copy of the workbook with the right fonts."
+            "value": "Some cells may look different. Check in the copy: how does the text in the cells look? You can choose the font again there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вид части ячеек может измениться. Не отмечайте, если есть более ранняя копия книги с верными шрифтами."
+            "value": "Вид части ячеек может измениться. Проверьте в копии: как выглядит текст в ячейках. Шрифт там можно выбрать заново."
           }
         }
       }
@@ -1830,13 +1958,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We take the first font written in the file. The text may become a little wider or narrower. Leave this off if the print layout matters: first choose a font in the program that made the workbook."
+            "value": "We take the first font written in the file. The text may become a little wider or narrower. Check in the copy: does the text fit in the cells and on the printed pages?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Берём первый шрифт из записи в файле. Текст может стать немного шире или уже. Не отмечайте, если важна вёрстка для печати: сначала выберите шрифт в программе, где создана книга."
+            "value": "Берём первый шрифт из записи в файле. Текст может стать немного шире или уже. Проверьте в копии: помещается ли текст в ячейки и на страницы при печати."
           }
         }
       }
@@ -1862,13 +1990,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We set the main font size of the workbook: the old one cannot be read. Leave this off if you know the right size: set it in the program that made the workbook."
+            "value": "We set the main font size of the workbook: the old one cannot be read. Check in the copy: does the size suit you? You can change it there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поставим основной размер шрифта книги: прежний прочитать нельзя. Не отмечайте, если знаете нужный размер: задайте его в программе, где создана книга."
+            "value": "Поставим основной размер шрифта книги: прежний прочитать нельзя. Проверьте в копии: подходит ли размер текста. Его там можно изменить."
           }
         }
       }
@@ -1894,13 +2022,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The numbers stay the same, only the format is corrected. Leave this off if you cannot check on the copy how these numbers look: then set the format again in the program that made the workbook."
+            "value": "The numbers stay the same, only the format is corrected. Check in the copy: how do these numbers look?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Числа останутся прежними, правим только формат. Не отмечайте, если не сможете проверить на копии, как эти числа выглядят: тогда задайте формат заново в программе, где создана книга."
+            "value": "Числа останутся прежними, правим только формат. Проверьте в копии: как выглядят эти числа."
           }
         }
       }
@@ -1926,13 +2054,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel does not allow longer ones. The end of the text will not be printed; it is shown below. Leave this off if you need it: first shorten the header or footer in the program that made the workbook."
+            "value": "Excel does not allow longer ones. The end of the text will not be printed; it is shown below. Check in the copy: what do the headers and footers look like before printing?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Длиннее Excel не допускает. Конец текста не будет печататься, он показан ниже. Не отмечайте, если он нужен: сначала сократите колонтитул в программе, где создана книга."
+            "value": "Длиннее Excel не допускает. Конец текста не будет печататься, он показан ниже. Проверьте в копии: как колонтитулы выглядят перед печатью."
           }
         }
       }
@@ -1958,13 +2086,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The table itself has names for these columns, but the heading cells are empty. We write the column names there. Leave this off if a heading should be different: enter it in the program that made the workbook."
+            "value": "The table itself has names for these columns, but the heading cells are empty. We write the column names there. Check in the copy: do the table headings suit you? You can correct them there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В самой таблице эти столбцы названы, а в ячейках заголовков пусто. Впишем туда названия столбцов. Не отмечайте, если заголовок должен быть другим: впишите его в программе, где создана книга."
+            "value": "В самой таблице эти столбцы названы, а в ячейках заголовков пусто. Впишем туда названия столбцов. Проверьте в копии: подходят ли заголовки таблиц. Их там можно исправить."
           }
         }
       }
@@ -1990,13 +2118,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The heading cell says one thing, but the table column itself has another name. We write the column name in the cell; the old text is shown below. Leave this off if the text in the cell is right: rename the column in the program that made the workbook."
+            "value": "The heading cell says one thing, but the table column itself has another name. We write the column name in the cell; the old text is shown below. Check in the copy: do the headings suit you? You can correct them there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В ячейке заголовка написано одно, а сам столбец таблицы называется иначе. Впишем в ячейку название столбца, прежний текст показан ниже. Не отмечайте, если верен текст в ячейке: переименуйте столбец в программе, где создана книга."
+            "value": "В ячейке заголовка написано одно, а сам столбец таблицы называется иначе. Впишем в ячейку название столбца, прежний текст показан ниже. Проверьте в копии: подходят ли заголовки. Их там можно исправить."
           }
         }
       }
@@ -2022,13 +2150,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The lists will hold the same values. Leave this off if you plan to rename the table: you will have to correct these lists by hand."
+            "value": "The lists will hold the same values. Check in the copy: open one of the lists and see that everything is there. If you rename the table later, you will have to correct these lists by hand."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В списках будут те же значения. Не отмечайте, если собираетесь переименовать таблицу: эти списки тогда придётся исправить вручную."
+            "value": "В списках будут те же значения. Проверьте в копии: откройте один из списков и посмотрите, всё ли на месте. Если потом переименуете таблицу, эти списки придётся исправить вручную."
           }
         }
       }
@@ -2054,13 +2182,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The file does not say which sheet these names point to. On each sheet a name will point to that sheet’s own cells. Leave this off if a name should point to one common sheet: set that sheet in the program that made the workbook."
+            "value": "The file does not say which sheet these names point to. On each sheet a name will point to that sheet’s own cells. Check in the copy: are the results of the formulas with these names right?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В файле не сказано, на какой лист ведут эти имена. На каждом листе имя будет вести на его собственные ячейки. Не отмечайте, если имя должно вести на один общий лист: укажите этот лист в программе, где создана книга."
+            "value": "В файле не сказано, на какой лист ведут эти имена. На каждом листе имя будет вести на его собственные ячейки. Проверьте в копии: верны ли результаты формул с этими именами."
           }
         }
       }
@@ -2086,13 +2214,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The cell keeps the start, 32,767 characters. The full text stays in the original workbook and is shown below: you can save it separately. Leave this off if the workbook itself needs all of it: first split it into several cells in the program that made it."
+            "value": "The cell keeps the start, 32,767 characters. The full text stays in the original workbook and is shown below: you can save it separately. Check in the copy: do you need the end of the text there?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В ячейке останется начало, 32 767 знаков. Полный текст останется в исходной книге и виден ниже: его можно сохранить отдельно. Не отмечайте, если весь текст нужен в самой книге: сначала разделите его на несколько ячеек в программе, где она создана."
+            "value": "В ячейке останется начало, 32 767 знаков. Полный текст останется в исходной книге и виден ниже: его можно сохранить отдельно. Проверьте в копии: не нужен ли там конец текста."
           }
         }
       }
@@ -2118,13 +2246,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The drawings, colors, texts or sheets that these places point to are not in the file, and we cannot bring them back. Leave this off if you have an earlier copy of the workbook with everything in place: better use that one."
+            "value": "The drawings, colors, texts or sheets that these places point to are not in the file, and we cannot bring them back. Check in the copy: what is missing on the sheets? If you have an earlier copy of the workbook with everything in place, better use that one."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Рисунков, цветов, текстов или листов, на которые ведут эти места, в файле нет, и вернуть их мы не можем. Не отмечайте, если есть более ранняя копия книги, где всё на месте: лучше взять её."
+            "value": "Рисунков, цветов, текстов или листов, на которые ведут эти места, в файле нет, и вернуть их мы не можем. Проверьте в копии: чего не хватает на листах. Если есть более ранняя копия книги, где всё на месте, лучше взять её."
           }
         }
       }
@@ -2214,13 +2342,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formulas that use these cells will show an error too. Leave this off if you know the right numbers: enter them in the program that made the workbook."
+            "value": "Formulas that use these cells will show an error too. Check in the copy: the cells with #NUM!. If you know the right numbers, enter them there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Формулы, которые берут эти ячейки, тоже покажут ошибку. Не отмечайте, если знаете верные числа: впишите их в программе, где создана книга."
+            "value": "Формулы, которые берут эти ячейки, тоже покажут ошибку. Проверьте в копии: ячейки с #ЧИСЛО!. Если знаете верные числа, впишите их там."
           }
         }
       }
@@ -2246,13 +2374,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The formulas stay the same. When the copy opens, Excel calculates the whole workbook. Leave this off if you need the numbers calculated earlier: today’s date and random numbers will be updated."
+            "value": "The formulas stay the same. When the copy opens, Excel calculates the whole workbook: today’s date and random numbers will be updated. Check in the copy: are the totals right?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Формулы останутся прежними. При открытии Excel посчитает всю книгу. Не отмечайте, если в копии нужны числа, посчитанные раньше: сегодняшняя дата и случайные числа обновятся."
+            "value": "Формулы останутся прежними. При открытии Excel посчитает всю книгу: сегодняшняя дата и случайные числа обновятся. Проверьте в копии: верны ли итоги."
           }
         }
       }
@@ -2278,13 +2406,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Data, formulas and the look of the sheets stay the same. There is no reason to leave this off: without it Excel may not open the copy."
+            "value": "Data, formulas and the look of the sheets do not change. Without this Excel may not open the copy."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Данные, формулы и вид листов останутся прежними. Причин не отмечать нет: без этого Excel может не открыть копию."
+            "value": "Данные, формулы и вид листов не меняются. Без этого Excel может не открыть копию."
           }
         }
       }
@@ -2310,13 +2438,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel does not understand the function with these arguments, so we use a similar one. Leave this off if the number and the rounding step may have different signs: the result may change. Then correct the formula in the program that made the workbook."
+            "value": "Excel does not understand the function with these arguments, so we use a similar one. If the number and the rounding step have different signs, the result may change. Check in the copy: are the numbers in these cells right?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функцию с такими аргументами Excel не понимает, ставим похожую. Не отмечайте, если у числа и шага округления бывают разные знаки: результат может измениться. Тогда исправьте формулу в программе, где создана книга."
+            "value": "Функцию с такими аргументами Excel не понимает, ставим похожую. Если у числа и шага округления разные знаки, результат может измениться. Проверьте в копии: верны ли числа в этих ячейках."
           }
         }
       }
@@ -2342,13 +2470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its content is in the file, but the workbook does not refer to it. Leave this off if the sheet was deleted on purpose; check on the copy what is in it."
+            "value": "Its content is in the file, but the workbook does not refer to it. Check in the copy: what is on this sheet? If you do not need it, you can delete it there."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Его содержимое в файле есть, но книга на него не ссылается. Не отмечайте, если этот лист был удалён нарочно; на копии проверьте, что в нём."
+            "value": "Его содержимое в файле есть, но книга на него не ссылается. Проверьте в копии: что на этом листе. Если он не нужен, его там можно удалить."
           }
         }
       }
@@ -2374,13 +2502,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel does not allow longer names. You can change the new name; we correct the references to the sheet inside the workbook. Leave this off if another workbook refers to the sheet: you will have to correct the name there by hand."
+            "value": "Excel does not allow longer names. You can change the new name; we correct the references to the sheet inside the workbook. Check other workbooks that take data from this sheet: you will have to correct the name there by hand."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Длиннее Excel не допускает. Новое имя можно изменить, ссылки на лист внутри книги мы исправим. Не отмечайте, если на лист ссылается другая книга: там имя придётся исправить вручную."
+            "value": "Длиннее Excel не допускает. Новое имя можно изменить, ссылки на лист внутри книги мы исправим. Проверьте другие книги, которые берут данные с этого листа: там имя придётся исправить вручную."
           }
         }
       }
@@ -2406,13 +2534,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The workbook’s own set of colors and fonts is no longer in the file. Some cells may look different. Leave this off if you have an earlier copy of the workbook: it may still have them."
+            "value": "The workbook’s own set of colors and fonts is no longer in the file. Some cells may look different. Check in the copy: the colors and fonts on the sheets. If you have an earlier copy of the workbook, it may still have them."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Своего набора цветов и шрифтов в файле больше нет. Вид части ячеек может измениться. Не отмечайте, если есть более ранняя копия книги: в ней они могли сохраниться."
+            "value": "Своего набора цветов и шрифтов в файле больше нет. Вид части ячеек может измениться. Проверьте в копии: цвета и шрифты на листах. Если есть более ранняя копия книги, в ней они могли сохраниться."
           }
         }
       }

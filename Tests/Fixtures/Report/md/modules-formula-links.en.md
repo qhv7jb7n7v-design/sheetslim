@@ -25,13 +25,15 @@ An optimized copy cannot be saved because:
 
 ### The workbook may not open
 
-- Warning: `A-01.brokenRelationship` — A part that /xl/workbook.xml refers to is missing from the file.
+- Warning: `A-01.brokenRelationship` — Some of the content is missing from the file
+  - A part that /xl/workbook.xml refers to is missing from the file.
   - **What it can lead to**
     - Excel may say that the workbook is damaged and offer to repair it. Some content can be lost in the repair.
   - **What to do**
     - Take the workbook from a backup, or create it again in the program it came from.
   - Objects: relationship rIdL2 of /xl/workbook.xml
-- Warning: `A-08.lostLinks` — Sheet Sheet1: formulas with a link the workbook does not have: 2. First addresses: A2, A3.
+- Warning: `A-08.lostLinks` — Formulas with a link the workbook does not have: 2 – sheet “Sheet1”
+  - Sheet Sheet1: formulas with a link the workbook does not have: 2. First addresses: A2, A3.
   - **What it can lead to**
     - A formula or a name refers to a link to another workbook that is not in the file. In our check Excel did not open such a workbook.
   - **What to do**
@@ -40,18 +42,20 @@ An optimized copy cannot be saved because:
 
 ### Links
 
-- Warning: `A-02.externalReferenceMismatch` — The list of external links in the workbook does not match the links in the file.
+- Warning: `A-02.externalReferenceMismatch` — The list of links of the workbook is written wrongly
+  - The list of external links in the workbook does not match the links in the file.
   - **What it can lead to**
     - Excel may repair the workbook when it opens it.
   - **What to do**
     - Open the workbook in Excel and check its links.
-- `A-02.externalLinksPresent` — Links to other workbooks or sources: 2.
+- `A-02.externalLinksPresent` — Links to other workbooks or sources: 2
   - **Why it matters**
     - The workbook depends on other files; without them values may become stale.
   - **What to do**
     - Check that every link is still needed.
   - Objects: /xl/externalLinks/externalLink1.xml; /xl/externalLinks/externalLink3.xml
-- `A-08.externalFormulas` — Sheet Sheet1: formulas that take data from other workbooks: 5. First addresses: A1, A2, A3, A4, A5.
+- `A-08.externalFormulas` — Formulas that take data from other workbooks: 5 – sheet “Sheet1”
+  - Sheet Sheet1: formulas that take data from other workbooks: 5. First addresses: A1, A2, A3, A4, A5.
   - **Why it matters**
     - When the other workbooks are not in place, the formulas show the last saved value.
   - **What to do**
@@ -60,7 +64,8 @@ An optimized copy cannot be saved because:
 
 ### Names
 
-- Warning: `A-06.linkListBroken` — Names and links are not removed: the list of external links is damaged.
+- Warning: `A-06.linkListBroken` — A damaged list of links
+  - Names and links are not removed: the list of external links is damaged.
   - **What it can lead to**
     - Unused names and links cannot be removed from this workbook.
   - **What to do**

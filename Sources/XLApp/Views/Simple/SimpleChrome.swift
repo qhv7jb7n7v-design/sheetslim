@@ -37,7 +37,7 @@ struct SimpleChrome<Content: View>: View {
             Label(model.safeLine, systemImage: "lock")
                 .labelStyle(QuietIcon())
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
             HStack(spacing: 10) {
                 if let back = model.back {
                     button(back).keyboardShortcut(.cancelAction)
@@ -112,7 +112,7 @@ struct SimpleStepsBar: View {
                 Text(title).fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout.weight(place == .now ? .semibold : .regular))
-            .foregroundStyle(place == .now ? .primary : .secondary)
+            .foregroundStyle(place == .now ? Color.primary : .quietText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

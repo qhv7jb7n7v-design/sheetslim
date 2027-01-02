@@ -21,7 +21,7 @@
 
 ### Formulas
 
-- Warning: `A-08.brokenPlaces` — Cases: 3
+- Warning: `A-08.brokenPlaces` — Charts, data validations and tables with a lost reference: 3 – sheet “Sheet1”
   - Sheet1, data validation: formulas with a lost reference: 1.
   - Sheet1, chart: formulas with a lost reference: 1.
   - Sheet1, sparkline: formulas with a lost reference: 1.
@@ -30,7 +30,8 @@
   - **What to do**
     - Open the sheet and set the source of the data again.
   - Objects: /xl/worksheets/sheet1.xml
-- `RANGE-003.brokenReferences` — Sheet “Sheet1”: conditional formatting rules with \#REF! in a formula: 1. They probably never apply.
+- `RANGE-003.brokenReferences` — Conditional formatting rules with a lost reference: 1 – sheet “Sheet1”
+  - Sheet “Sheet1”: conditional formatting rules with \#REF! in a formula: 1. They probably never apply.
   - **Why it matters**
     - The rule does not work as intended.
   - **What to do**
@@ -39,7 +40,7 @@
 
 ### Links
 
-- `A-02.externalLinksPresent` — Links to other workbooks or sources: 1.
+- `A-02.externalLinksPresent` — Links to other workbooks or sources: 1
   - **Why it matters**
     - The workbook depends on other files; without them values may become stale.
   - **What to do**

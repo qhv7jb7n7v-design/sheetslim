@@ -31,14 +31,18 @@ import XLCore
         }
     }
 
-    /// НФТ-5: a checkbox of a change that can be noticed says when not to tick it.
-    @Test func everyCheckboxHasWordsAndSaysWhenNotToTickIt() throws {
+    /// НФТ-5: a checkbox of a change that can be noticed says what to check in the copy (design 10.2, М-5).
+    @Test func everyCheckboxHasWordsAndSaysWhatToCheck() throws {
         for kind in ConsentKind.allCases {
             let words = kind.words(.repair)
             let russian = Localizer(language: .ru).string(words.text.rawValue)
             let english = Localizer(language: .en).string(words.text.rawValue)
-            #expect(russian.contains(kind == .record ? "Причин не отмечать нет" : "Не отмечайте, если"), "\(kind)")
-            #expect(english.contains(kind == .record ? "no reason to leave this off" : "Leave this off if"), "\(kind)")
+            #expect(
+                russian.contains(kind == .record ? "Данные, формулы и вид листов не меняются" : "Проверьте "), "\(kind)"
+            )
+            #expect(
+                english.contains(
+                    kind == .record ? "Data, formulas and the look of the sheets do not change" : "Check "), "\(kind)")
         }
     }
 

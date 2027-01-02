@@ -48,6 +48,7 @@ private func problems(_ findings: [Finding], _ language: ReportLanguage) async t
                 let name = "problem.\(kind.code.rawValue).\(key)"
                 #expect(localizer.string(name) != name, "\(language) \(name)")
             }
+            #expect(localizer.hasText(for: "panel.problem.\(kind.code.rawValue).title"), "\(language) \(kind.code)")
             if let operation = kind.operation {
                 let name = "md.optimize.opname.\(operation.rawValue)"
                 #expect(localizer.string(name) != name, "\(language) \(name)")
@@ -112,7 +113,7 @@ private func problems(_ findings: [Finding], _ language: ReportLanguage) async t
             lines.filter { $0.hasPrefix("### ") } == (ru ? ["### Имена", "### Листы"] : ["### Names", "### Sheets"]))
         let heads = lines.filter { $0.hasPrefix("- ") }
         #expect(heads.count == 2)
-        #expect(heads.last?.contains(ru ? "случаев: 2" : "cases: 2") == true, "\(heads)")
+        #expect(heads.last?.hasSuffix(ru ? "Скрытые листы: 2" : "Hidden sheets: 2") == true, "\(heads)")
         let places = try #require(lines.first { $0.contains("sheet1") })
         #expect(places.contains("B2:C9") && places.contains("sheet2"), "\(places)")
         #expect(lines.contains(ru ? "  - **Почему важно**" : "  - **Why it matters**"))
@@ -132,7 +133,10 @@ private func problems(_ findings: [Finding], _ language: ReportLanguage) async t
         #expect(lines.filter { $0.hasPrefix("- ") }.count == 3)
         #expect(lines.count { $0.hasPrefix("  - **") } == 2)  // the two labels of the orphan part only
         let orphan = try #require(lines.firstIndex { $0 == "  - **Why it matters**" })
-        #expect(orphan == lines.lastIndex { $0.hasPrefix("- ") }.map { $0 + 1 })
+        let last = try #require(lines.lastIndex { $0.hasPrefix("- ") })
+        #expect(lines[last].contains("A-01.orphanPart"))
+        // between them, what the finding says
+        #expect(orphan == last + 2 && lines[last + 1].hasPrefix("  - "))
     }
 
     @Test(arguments: ReportLanguage.allCases)
@@ -158,9 +162,82 @@ private func problems(_ findings: [Finding], _ language: ReportLanguage) async t
             redaction: testRedaction(.userJSON), describe: { _ in "S" }
         ).topics.flatMap(\.problems)
         #expect(problems.map(\.severity) == [.warning, .info])
-        #expect(problems.first?.head.contains("#NAME?") == true && problems.first?.head.contains("DIV") == false)
-        #expect(problems.last?.head.contains("#DIV/0!") == true)
+        let said = problems.map { $0.wordings.joined() }
+        #expect(said.first?.contains("#NAME?") == true && said.first?.contains("DIV") == false)
+        #expect(said.last?.contains("#DIV/0!") == true)
         #expect(problems.last?.whyLabel == localizer.string("md.problems.whyNote"))
+    }
+
+    private func digest(_ findings: [Finding], _ language: ReportLanguage) -> [ProblemDigest.Problem] {
+        ProblemDigest(
+            findings, localizer: Localizer(language: language), redaction: testRedaction(.userJSON),
+            describe: { _ in "" }
+        ).topics.flatMap(\.problems)
+    }
+
+    private func onSheet(
+        _ code: String, _ name: String, _ part: PartName, _ more: [TextArgument], _ severity: Severity = .info
+    ) -> Finding {
+        Finding(
+            code: FindingCode(rawValue: code), severity: severity,
+            message: LocalizedText(
+                key: "finding.\(code)",
+                arguments: [.sensitive(SensitiveText(value: name, sensitivity: .userName))] + more),
+            subjects: [.sheet(.part(part))])
+    }
+
+    /// Whatever the findings say one by one, the heading names the problem, how many there are and where.
+    @Test(arguments: ReportLanguage.allCases)
+    func aHeadingNamesTheProblemAndItsPlaces(language: ReportLanguage) throws {
+        let ru = language == .ru
+        func head(_ findings: [Finding]) throws -> String { try #require(digest(findings, language).first).head }
+        func tail(_ name: String, _ part: PartName, _ cells: Int64) -> Finding {
+            onSheet("RANGE-001.tail", name, part, [.integer(cells), .byteCount(9), .literal("E1")])
+        }
+        #expect(
+            try head([tail("A", sheet1, 1_329), tail("B", sheet2, 1)])
+                == (ru
+                    ? "Пустые ячейки за данными: 1\u{A0}330 – на 2 листах"
+                    : "Empty cells past the data: 1,330 – on 2 sheets"))
+        #expect(
+            try head([tail("A", sheet1, 8)])
+                == (ru ? "Пустые ячейки за данными: 8 – на листе «A»" : "Empty cells past the data: 8 – sheet “A”"))
+        let lost = onSheet("A-08.brokenReferences", "Others", sheet1, [.integer(325), .literal("A2, B3")], .warning)
+        #expect(
+            try head([lost])
+                == (ru
+                    ? "Формулы с потерянной ссылкой (#ССЫЛКА!): 325 – на листе «Others»"
+                    : "Formulas with a lost reference (#REF!): 325 – sheet “Others”"))
+        #expect(try #require(digest([lost], language).first).wordings.first?.contains("A2, B3") == true)
+        // what goes, not how many there are
+        let rules = onSheet("RANGE-003.duplicateRules", "A", sheet1, [.integer(650), .integer(129)])
+        #expect(try head([rules]).contains("129") && !head([rules]).contains("650"))
+        // ranges of columns and rows do not add up
+        let formats = onSheet("RANGE-002.rowColumnStyles", "A", sheet1, [.integer(3), .integer(10)])
+        #expect(try !head([formats]).contains(":"))
+        // the sheet is the problem itself
+        let empty = [("A", sheet1), ("B", sheet2)].map { onSheet("A-02.largeDimension", $0.0, $0.1, [], .warning) }
+        #expect(try head(empty).hasSuffix(": 2"))
+        #expect(try head([empty[0]]).hasSuffix(ru ? "на листе «A»" : "sheet “A”"))
+        // a code nobody knows: the words of the first and how many more
+        let unknown = ["finding.A-02.noVisibleSheet", "finding.A-02.duplicateSheetName"].map {
+            finding("X-09.new", .warning, $0)
+        }
+        #expect(try head(unknown).hasSuffix(ru ? "(и ещё 1)" : "(and 1 more)"))
+    }
+
+    /// Two wordings, one of them for the workbook: still no bare "Cases: 2".
+    @Test(arguments: ReportLanguage.allCases)
+    func everyCodeHasAHeadingWithANumber(language: ReportLanguage) throws {
+        for kind in ProblemCatalog.kinds {
+            let findings = ["finding.A-02.noVisibleSheet", "finding.A-02.duplicateSheetName"].map {
+                finding(kind.code.rawValue, .warning, $0)
+            }
+            let problem = try #require(digest(findings, language).first)
+            let title = Localizer(language: language).string("panel.problem.\(kind.code.rawValue).title")
+            #expect(problem.head == title + ": 2" && problem.wordings.count == 2, "\(problem.head)")
+            #expect(problem.operation == kind.operation)
+        }
     }
 
     @Test(arguments: ReportLanguage.allCases)

@@ -143,6 +143,7 @@ public enum SimpleQuestions {
         var opening = Opening.stays
         var names = 0
         var links = 0
+        var book: BookOutcome?
 
         var mayOpen: Bool { opening != .stays }
 
@@ -150,12 +151,15 @@ public enum SimpleQuestions {
             let ids = Set(opportunities.map(\.id))
             let modules = Set(opportunities.map(\.module))
             let warnings = proposal.findings.filter { $0.isBookWarning && $0.isOf(modules) }
-            return SimpleQuestion(
+            var question = SimpleQuestion(
                 id: id, kind: kind, opportunities: ids, grants: Set(opportunities.flatMap(\.confirmations)),
                 savedBytes: bytes > 0 ? bytes : nil, isRequired: false,
                 fixesOpening: opening == .fixed, mightFixOpening: opening == .unknown,
                 count: kind == .printer ? proposal.printerSheetCount(for: ids) : names, links: links,
                 warnings: Set(warnings.map(\.code.rawValue)))
+            question.nameIndexes = book?.removedNames ?? []
+            question.linkNumbers = book?.removedLinks ?? []
+            return question
         }
 
         private var id: String {
@@ -235,7 +239,7 @@ public enum SimpleQuestions {
         return Candidate(
             kind: kind, opportunities: useful,
             opening: outcome(opening, basis: basis, removed: removed),
-            names: removed.count, links: book.removedLinks.count)
+            names: removed.count, links: book.removedLinks.count, book: book)
     }
 
     /// The part of the write plan about names and links. Each takes a walk over all the unused names, so it is kept.
@@ -291,9 +295,12 @@ public enum SimpleQuestions {
 
         func removal(_ book: BookOutcome) -> SimpleQuestion.Removal {
             let opening = outcome(causes, basis: basis, removed: Set(book.removedNames))
-            return SimpleQuestion.Removal(
+            var removal = SimpleQuestion.Removal(
                 names: book.removedNames.count, links: book.removedLinks.count, fixesOpening: opening == .fixed,
                 mightFixOpening: opening == .unknown)
+            removal.nameIndexes = book.removedNames
+            removal.linkNumbers = book.removedLinks
+            return removal
         }
         var found: [SimpleQuestion.Kind: [Set<OpportunityID>: SimpleQuestion.Removal]] = [:]
         for other in subsets(others) {
@@ -308,13 +315,18 @@ public enum SimpleQuestions {
                     }
                     guard var own = first else { continue }
                     // fewer when the links that both free would move the number of one that must stay: then none goes
+                    if all.links < own.links { own.linkNumbers.removeAll { !all.linkNumbers.contains($0) } }
                     own.links = min(own.links, all.links)
                     found[.names, default: [:]][state] = own
                     guard !plainTicked.isEmpty else { continue }
-                    found[.plainNames, default: [:]][state] = SimpleQuestion.Removal(
+                    var more = SimpleQuestion.Removal(
                         names: all.names - own.names, links: all.links - own.links,
                         fixesOpening: all.fixesOpening && !own.fixesOpening,
                         mightFixOpening: all.mightFixOpening && !own.mightFixOpening)
+                    let (ownNames, ownLinks) = (Set(own.nameIndexes), Set(own.linkNumbers))
+                    more.nameIndexes = all.nameIndexes.filter { !ownNames.contains($0) }
+                    more.linkNumbers = all.linkNumbers.filter { !ownLinks.contains($0) }
+                    found[.plainNames, default: [:]][state] = more
                 }
             }
         }

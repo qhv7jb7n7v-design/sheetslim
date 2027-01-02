@@ -29,6 +29,9 @@ public struct SimpleQuestion: Sendable, Equatable, Identifiable {
     public var count = 0
     /// `.names`, `.plainNames`: the links that go with the names; 0 for the others.
     public var links = 0
+    /// Which names and links those are; empty when they were not counted.
+    public var nameIndexes: [UInt32] = []
+    public var linkNumbers: [UInt32] = []
     /// What the modules of `opportunities` could not see in the workbook, by the codes of their findings.
     public var warnings: Set<String> = []
     /// So many styles go that Excel saves the copy faster.
@@ -43,6 +46,9 @@ public struct SimpleQuestion: Sendable, Equatable, Identifiable {
         public var links: Int
         public var fixesOpening: Bool
         public var mightFixOpening: Bool
+        /// Which names, by their places in the workbook, and which links, by their numbers.
+        public var nameIndexes: [UInt32] = []
+        public var linkNumbers: [UInt32] = []
 
         public init(names: Int, links: Int, fixesOpening: Bool, mightFixOpening: Bool) {
             self.names = names
@@ -90,6 +96,8 @@ public struct SimpleQuestion: Sendable, Equatable, Identifiable {
         let removal = removals[state]
         question.count = removal?.names ?? 0
         question.links = removal?.links ?? 0
+        question.nameIndexes = removal?.nameIndexes ?? []
+        question.linkNumbers = removal?.linkNumbers ?? []
         question.fixesOpening = removal?.fixesOpening ?? false
         question.mightFixOpening = removal?.mightFixOpening ?? false
         return question

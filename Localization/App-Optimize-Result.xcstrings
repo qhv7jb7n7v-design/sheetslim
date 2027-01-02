@@ -2502,13 +2502,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No comparison of the sheets was needed: cells, rows, columns and rules were not changed."
+            "value": "The sheets did not change."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сравнение листов не требовалось: ячейки, строки, столбцы и правила не менялись."
+            "value": "Листы не менялись."
           }
         }
       }
@@ -2534,13 +2534,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No comparison of the sheets was needed: cells, rows, columns and rules were not changed, only the references to printer settings were removed from the sheets."
+            "value": "Cells, rows, columns and rules did not change. Only the references to printer settings were removed from the sheets."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сравнение листов не требовалось: ячейки, строки, столбцы и правила не менялись, из листов убраны только ссылки на параметры принтера."
+            "value": "Ячейки, строки, столбцы и правила не менялись. Из листов убраны только ссылки на параметры принтера."
           }
         }
       }

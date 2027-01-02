@@ -39,13 +39,13 @@ struct RepairListView: View {
             if let hint = list.hint {
                 Text(hint)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(list.rows) { RepairChangeView(row: $0) }
             if let more = list.more {
                 Text(more)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(list.moreConsequences, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
@@ -66,7 +66,7 @@ struct RepairSaveListButton: View {
                 .accessibilityHint(button.warning)
             Text(button.warning)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -84,7 +84,7 @@ private struct RepairChangeView: View {
                     pair(row.beforeTitle, row.before)
                     pair(row.afterTitle, row.after)
                 }
-                if let note = row.note { Text(note).foregroundStyle(.secondary) }
+                if let note = row.note { Text(note).foregroundStyle(Color.quietText) }
                 ForEach(row.consequences, id: \.self) { Text($0) }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +99,7 @@ private struct RepairChangeView: View {
     private func pair(_ title: String, _ value: String) -> some View {
         GridRow {
             Text(title)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .gridColumnAlignment(.leading)
             Text(value)
                 .textSelection(.enabled)

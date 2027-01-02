@@ -25,7 +25,7 @@ An optimized copy cannot be saved because:
 
 ### The workbook may not open
 
-- Warning: `A-01.noContentType` — Cases: 7
+- Warning: `A-01.noContentType` — Content of an unknown kind: 7
   - The file does not say what its part /xl/comments1.bin holds.
   - The file does not say what its part /xl/externalLinks/externalLink1.bin holds.
   - The file does not say what its part /xl/pivotCache/pivotCacheDefinition1.bin holds.
@@ -41,7 +41,7 @@ An optimized copy cannot be saved because:
 
 ### Links
 
-- `A-02.externalLinksPresent` — Links to other workbooks or sources: 1.
+- `A-02.externalLinksPresent` — Links to other workbooks or sources: 1
   - **Why it matters**
     - The workbook depends on other files; without them values may become stale.
   - **What to do**
@@ -50,13 +50,14 @@ An optimized copy cannot be saved because:
 
 ### Sheets
 
-- `A-02.hiddenSheets` — Hidden sheets: 1.
+- `A-02.hiddenSheets` — Hidden sheets: 1
   - **Why it matters**
     - Hidden sheets may hold data you do not expect to pass on.
   - **What to do**
     - Check them before sending the file.
   - Objects: /xl/worksheets/sheet2.bin
-- `A-02.veryHiddenSheets` — “Very hidden” sheets (not listed by Excel’s Unhide command): 1.
+- `A-02.veryHiddenSheets` — Very hidden sheets: 1
+  - “Very hidden” sheets (not listed by Excel’s Unhide command): 1.
   - **Why it matters**
     - Such sheets are not listed in Excel and may hold data you do not expect to pass on.
   - **What to do**

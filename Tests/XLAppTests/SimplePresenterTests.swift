@@ -196,7 +196,15 @@ private func jargon(in value: Any) throws -> [String] {
             card(chain, bytes: 900, language), card(cells, bytes: 10, language), card(styles, bytes: 20, language),
             card(pack, bytes: 5, language),
         ]
-        #expect(will(all) == lead(.simplePartStyles, .simplePartCells, .simplePartService))
+        #expect(
+            will(all)
+                == l.t(
+                    .simpleFoundWillPackLead,
+                    [
+                        .literal(
+                            [UIKey.simplePartStyles, .simplePartCells, .simplePartService].map { l.t($0) }
+                                .joined(separator: ", "))
+                    ]))
         #expect(will([card(cells, bytes: 0, language)]) == lead(.simplePartCells))
         // the preview goes without a word here: it is in the details
         let previewOnly = [card(pack, bytes: 5, language), card(preview, bytes: 7, language)]
@@ -356,11 +364,61 @@ private func jargon(in value: Any) throws -> [String] {
         for finding in [SimpleFinding.refused(.analysisOnly), .compact, .noPlan("words"), .optimizable] {
             let screen = SimplePresenter(language: language).found(
                 finding, plan: simplePlan(), screen: planScreen([]), report: report, hasMacros: false)
+            // nothing of it is offered here, so all of it is for the user, in sight
             let wrong = try #require(
-                screen.details.first { $0.title == l.t(.simpleFoundWhatWrong, [.integer(Int64(rows.count))]) })
+                screen.details.first { $0.title == l.t(.simpleFoundYours, [.integer(Int64(rows.count))]) })
+            #expect(wrong.isOpen && wrong.heading == report.problemsSummary)
             #expect(wrong.items.map(\.title) == rows.map(\.finding.message))
-            #expect(wrong.items.map(\.text) == rows.map { $0.advice?.value })
+            for (item, row) in zip(wrong.items, rows) {
+                if let advice = row.advice?.value { #expect(item.text?.hasSuffix(advice) == true) }
+            }
         }
+    }
+
+    /// One number in both views, and what the copy will be without is told by the plan of this very workbook.
+    @Test(arguments: languages)
+    func whatWeTakeAwayIsToldFromWhatTheUserHasToSee(language: ReportLanguage) async throws {
+        let l = Localizer(language: language)
+        var report = try await report("A-02/pos_sheet_states.xlsx", language)
+        func row(_ id: Int, _ code: String, wordings: [String] = []) -> ReportProblemRow {
+            ReportProblemRow(
+                finding: ReportFindingRow(
+                    id: id, severity: .warning, message: code, code: code, module: "", objects: []),
+                wordings: wordings, why: nil, advice: ReportFact(id: "advice", label: "", value: "advice"), fix: nil)
+        }
+        let topic = ReportProblemTopic(
+            topic: .formulas, title: "",
+            rows: [
+                row(1, "A-08.brokenReferences", wordings: ["B2 on Data"]), row(2, "RANGE-001.tail"),
+                row(3, "STYLE-003.unusedNamedStyles"), row(4, "RANGE-003.duplicateRules"),
+            ])
+        report = ReportScreen(
+            verdict: report.verdict, file: report.file, sections: report.sections, errorCount: 0, warningCount: 4,
+            noteCount: 2, findingsSummary: "", findingGroups: [], problems: [topic], noteGroups: [], heaviest: [],
+            weightMap: nil, structure: nil, images: nil, styles: nil)
+        report.problemsSummary = l.t(.simpleFoundWhatWrong, [.integer(Int64(report.problemCount))])
+        #expect(report.problemCount == 4)
+        let presenter = SimplePresenter(language: language)
+        let asked = SimpleQuestion(
+            id: "rules", kind: .rules, opportunities: [OpportunityID(rawValue: "RANGE-003")], grants: [],
+            savedBytes: 1, isRequired: false, fixesOpening: false)
+        func details(_ finding: SimpleFinding, isSelected: Bool = true) -> [SimpleDisclosure] {
+            presenter.found(
+                finding, plan: simplePlan([cells], [asked]),
+                screen: planScreen([card(cells, bytes: 9, isSelected: isSelected, language)]), report: report,
+                hasMacros: false
+            ).details.filter { $0.title != l.t(.simpleFoundWhatExactly) }
+        }
+        let both = details(.optimizable)
+        try #require(both.count == 2)
+        #expect(both[0].title == l.t(.simpleFoundYours, [.integer(2)]) && both[0].isOpen)
+        #expect(both[0].heading == report.problemsSummary && both[1].heading == nil)
+        #expect(both[0].items.first?.text == "B2 on Data\nadvice")
+        #expect(both[1].title == l.t(.simpleFoundOurs, [.integer(2)]) && !both[1].isOpen)
+        #expect(both[1].items.map(\.text) == [l.t(.simpleFoundOursAuto), l.t(.simpleFoundOursAsked)])
+        // turned off in the advanced view, or no copy at all: not promised
+        #expect(details(.optimizable, isSelected: false).first?.items.count == 3)
+        #expect(details(.compact).map(\.items.count) == [4])
     }
 
     @Test(arguments: languages)
@@ -867,6 +925,7 @@ private func jargon(in value: Any) throws -> [String] {
         let texts = saved.lines.map(\.text)
         #expect(!texts.contains(l.t(.simpleCopyDoneValues)))
         #expect(saved.lines.first?.kind == .passed && texts.contains(l.t(.simpleCopyDoneSource)))
+        #expect(saved.lines.contains(SimpleLine(kind: .passed, text: l.t(.simpleCopyDoneMacrosSame))))
         #expect(texts.contains(l.t(.optimizeResultNotExcel)) && texts.contains(l.t(.simpleCopyDoneMacros)))
         #expect(!texts.contains(l.t(.optimizeResultExcelTemplate)))
         #expect(saved.details.items.count == report.savings.count + 1)

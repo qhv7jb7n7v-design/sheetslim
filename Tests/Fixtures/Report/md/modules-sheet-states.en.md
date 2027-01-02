@@ -21,13 +21,14 @@
 
 ### Sheets
 
-- `A-02.hiddenSheets` — Hidden sheets: 1.
+- `A-02.hiddenSheets` — Hidden sheets: 1
   - **Why it matters**
     - Hidden sheets may hold data you do not expect to pass on.
   - **What to do**
     - Check them before sending the file.
   - Objects: /xl/worksheets/sheet3.xml
-- `A-02.veryHiddenSheets` — “Very hidden” sheets (not listed by Excel’s Unhide command): 1.
+- `A-02.veryHiddenSheets` — Very hidden sheets: 1
+  - “Very hidden” sheets (not listed by Excel’s Unhide command): 1.
   - **Why it matters**
     - Such sheets are not listed in Excel and may hold data you do not expect to pass on.
   - **What to do**

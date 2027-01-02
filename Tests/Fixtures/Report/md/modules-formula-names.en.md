@@ -21,13 +21,15 @@
 
 ### The workbook may not open
 
-- Warning: `A-08.lostColumns` — Names with a lost table column: 1.
+- Warning: `A-08.lostColumns` — Formulas with a deleted table column: 1
+  - Names with a lost table column: 1.
   - **What it can lead to**
     - A formula or a name refers to a deleted column of a table: Table\[\#REF!\]. In our check Excel did not open such a workbook.
   - **What to do**
     - If nothing uses these names, try the removal of unused names (it needs your confirmation) and check the copy in Excel. Otherwise take the workbook from a backup, or create it again in the program it came from.
   - Objects: /xl/workbook.xml
-- Warning: `A-08.lostLinks` — Names with a link the workbook does not have: 2.
+- Warning: `A-08.lostLinks` — Formulas with a link the workbook does not have: 2
+  - Names with a link the workbook does not have: 2.
   - **What it can lead to**
     - A formula or a name refers to a link to another workbook that is not in the file. In our check Excel did not open such a workbook.
   - **What to do**
@@ -36,13 +38,15 @@
 
 ### Formulas
 
-- Warning: `A-02.definedNamesWithRefError` — Defined names with \#REF! in their formula: 3.
+- Warning: `A-02.definedNamesWithRefError` — Broken names: 3
+  - Defined names with \#REF! in their formula: 3.
   - **What it can lead to**
     - Formulas that use such a name give an error.
   - **What to do**
-    - Delete the name or point it to the right cells.
+    - Such a name can be removed or pointed to the right cells.
   - Can be fixed by: Removal of broken names
-- Warning: `A-08.brokenNames` — Sheet Sheet1: formulas with a name that has lost its reference: 1. First addresses: A2.
+- Warning: `A-08.brokenNames` — Formulas with a name that has lost its cells: 1 – sheet “Sheet1”
+  - Sheet Sheet1: formulas with a name that has lost its reference: 1. First addresses: A2.
   - **What it can lead to**
     - The name the formula uses points to deleted cells.
   - **What to do**
@@ -51,32 +55,35 @@
 
 ### Links
 
-- `A-02.externalLinksPresent` — Links to other workbooks or sources: 3.
+- `A-02.externalLinksPresent` — Links to other workbooks or sources: 3
   - **Why it matters**
     - The workbook depends on other files; without them values may become stale.
   - **What to do**
     - Check that every link is still needed.
   - Objects: /xl/externalLinks/externalLink1.xml; /xl/externalLinks/externalLink2.xml; /xl/externalLinks/externalLink3.xml
-- `A-07.heldByNames` — External links held only by unused names: 1.
+- `A-07.heldByNames` — Links that only unneeded names use: 1
+  - External links held only by unused names: 1.
   - **Why it matters**
     - The links stay while the unused names refer to them.
   - **What to do**
-    - Remove the unused names first.
+    - They can be removed once the unused names are gone.
   - Can be fixed by: Removal of unused names
-- `A-07.unusedLinks` — External links that nothing refers to: 2 of 3 (902 B).
+- `A-07.unusedLinks` — Links the workbook does not use: 2
+  - External links that nothing refers to: 2 of 3 (902 B).
   - **Why it matters**
     - Excel may ask to update links when the workbook opens; saved data of other workbooks stays in the file.
   - **What to do**
-    - Remove the links that are not needed.
+    - The links you do not need can be removed.
   - Can be fixed by: Removal of unused external links
 
 ### Names
 
-- `A-06.unusedNames` — Defined names that nothing uses: 6 of 7.
+- `A-06.unusedNames` — Names the workbook does not use: 6
+  - Defined names that nothing uses: 6 of 7.
   - **Why it matters**
     - Unused names clutter the name manager and may hold links to other workbooks.
   - **What to do**
-    - Look through the list and remove what is not needed.
+    - Look through the list: the names you do not need can be removed.
   - Can be fixed by: Removal of unused names
 
 ## Modules

@@ -25,7 +25,8 @@ An optimized copy cannot be saved because:
 
 ### File
 
-- Warning: `F-01.extensionMismatch` — The file holds: macro-enabled Excel workbook (.xlsm), but its extension says otherwise. No optimized copy can be saved until the file is renamed.
+- Warning: `F-01.extensionMismatch` — The file name extension does not fit the content
+  - The file holds: macro-enabled Excel workbook (.xlsm), but its extension says otherwise. No optimized copy can be saved until the file is renamed.
 
 ## Modules
 

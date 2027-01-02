@@ -21,7 +21,8 @@
 
 ### The workbook may not open
 
-- Warning: `GSHEET-001.mayNotOpen` — Sheet “Sheet1”: formulas from Google Sheets that Excel does not accept: 6 (SORT or FILTER spelled the way Excel does not; LAMBDA or LET parameter name that looks like an address: r, c, r1c1; reference inside {…}). First addresses: A1, A2, A3, A10, A11.
+- Warning: `GSHEET-001.mayNotOpen` — Formulas from Google Sheets that Excel does not accept: 6 – sheet “Sheet1”
+  - Sheet “Sheet1”: formulas from Google Sheets that Excel does not accept: 6 (SORT or FILTER spelled the way Excel does not; LAMBDA or LET parameter name that looks like an address: r, c, r1c1; reference inside {…}). First addresses: A1, A2, A3, A10, A11.
   - **What it can lead to**
     - Google Sheets writes these formulas in a way Excel does not accept. In our check Excel did not open workbooks with such formulas.
   - **What to do**
@@ -30,13 +31,15 @@
 
 ### Compatibility
 
-- Warning: `GSHEET-001.unknownFunctions` — Sheet “Sheet1”: formulas with a newer Excel function spelled the way Excel does not: 4 (BYROW, LAMBDA, LET, MAP). The cells will show \#NAME?. First addresses: A4, A7, A8, A13.
+- Warning: `GSHEET-001.unknownFunctions` — Formulas with a function Excel may not recognize: 4 – sheet “Sheet1”
+  - Sheet “Sheet1”: formulas with a newer Excel function spelled the way Excel does not: 4 (BYROW, LAMBDA, LET, MAP). The cells will show \#NAME?. First addresses: A4, A7, A8, A13.
   - **What it can lead to**
     - After a recalculation Excel shows an error instead of the result, and a rule or a validation with such a function does not work.
   - **What to do**
     - Enter a newer function in the cell again, and Excel will spell it correctly. Replace a function only Google Sheets has with another formula.
   - Objects: /xl/worksheets/sheet1.xml
-- `GSHEET-001.origin` — The workbook was downloaded from Google Sheets.
+- `GSHEET-001.origin` — A workbook from Google Sheets
+  - The workbook was downloaded from Google Sheets.
   - **Why it matters**
     - Not every formula of Google Sheets works in Excel.
   - **What to do**
