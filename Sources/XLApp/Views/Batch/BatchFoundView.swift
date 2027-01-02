@@ -128,6 +128,7 @@ struct BatchListView: View {
     let rows: [BatchListRow]
     var isOpen = false
     var open: ((UUID) -> Void)?
+    var names: ((UUID) -> SimpleNamesAccess)?
 
     @Environment(\.opensSimpleDisclosures) private var opened
     /// nil until the user opens or closes it.
@@ -137,7 +138,7 @@ struct BatchListView: View {
         DisclosureGroup(isExpanded: Binding(get: { isExpanded ?? (isOpen || opened) }, set: { isExpanded = $0 })) {
             LazyVStack(alignment: .leading, spacing: 8) {
                 if let text { Text(text).fixedSize(horizontal: false, vertical: true) }
-                ForEach(rows) { BatchListRowView(row: $0, open: open) }
+                ForEach(rows) { BatchListRowView(row: $0, open: open, names: names) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
@@ -150,12 +151,17 @@ struct BatchListView: View {
 private struct BatchListRowView: View {
     let row: BatchListRow
     let open: ((UUID) -> Void)?
+    let names: ((UUID) -> SimpleNamesAccess)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             words
             if let button = row.open, let open {
                 Button(button.title) { open(row.id) }.accessibilityLabel(button.spoken)
+            }
+            if let list = row.names, let names {
+                // several workbooks may have as many names
+                SimpleNamesView(list: list, access: names(row.id)).accessibilityHint(row.name)
             }
         }
     }

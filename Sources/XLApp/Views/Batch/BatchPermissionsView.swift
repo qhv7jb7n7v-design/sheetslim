@@ -4,6 +4,8 @@ import XLReport
 /// Step 3: a card for each question, as in the simple view, with the list of its workbooks in it.
 struct BatchPermissionsView: View {
     let screen: BatchPermissionsScreen
+    /// For a workbook; nil: the lists of names are not offered.
+    var names: ((UUID) -> SimpleNamesAccess)?
     let tick: (SimpleQuestion.Kind, Bool) -> Void
 
     var body: some View {
@@ -37,7 +39,7 @@ struct BatchPermissionsView: View {
             }
             .toggleStyle(.checkbox)
             .accessibilityLabel(row.spoken)
-            BatchListView(title: row.booksTitle, rows: row.books)
+            BatchListView(title: row.booksTitle, rows: row.books, names: names)
                 .accessibilityHint(row.title)
                 .padding(.leading, 22)
         }

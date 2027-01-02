@@ -53,6 +53,8 @@ struct BatchListRow: Sendable, Equatable, Identifiable {
     var spokenFigure: String?
     /// It can be opened here by itself.
     var open: BatchOpenButton?
+    /// Under a question: what goes from this workbook.
+    var names: SimpleNamesList?
 }
 
 /// "Open in New Window"; the name of the workbook is only spoken, it stands over the button.

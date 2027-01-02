@@ -324,51 +324,15 @@
     "cli.compare.notes": {
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It has %1$lld note at the changed cells: what was there and what is there now"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It has %1$lld notes at the changed cells: what was there and what is there now"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes in it: %1$lld, at changed cells and at added or moved rows and columns; a group of equal changes side by side has one note"
           }
         },
         "ru": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "В ней %1$lld примечание у изменённых ячеек: что было и что стало"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "В ней %1$lld примечания у изменённых ячеек: что было и что стало"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "В ней %1$lld примечаний у изменённых ячеек: что было и что стало"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "В ней %1$lld примечания у изменённых ячеек: что было и что стало"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Примечаний в ней: %1$lld – у изменённых ячеек и у добавленных или переставленных строк и столбцов; на группу соседних одинаковых изменений – одно"
           }
         }
       }

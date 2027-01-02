@@ -17,10 +17,10 @@ struct BatchFinishedView: View {
                     .textSelection(.enabled)
             }
             // what needs the user comes before the good news
-            BatchListsView(lists: screen.lists.filter { $0.kind == .failed }, open: open)
+            BatchListsView(lists: screen.lists.filter(\.isOpen), open: open)
             if let cleanup = screen.cleanup { SimpleCleanupView(cleanup: cleanup) }
             lines(screen.lines)
-            BatchListsView(lists: screen.lists.filter { $0.kind != .failed }, open: open)
+            BatchListsView(lists: screen.lists.filter { !$0.isOpen }, open: open)
         }
     }
 

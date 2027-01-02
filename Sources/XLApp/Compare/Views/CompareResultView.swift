@@ -234,7 +234,7 @@ struct CompareLineView: View {
 
     @ViewBuilder private func values(_ limit: Int?) -> some View {
         if let before = line.before {
-            Text(before)
+            Text(Self.marked(before, line.difference?.before))
                 .strikethrough(line.after == nil)
                 .foregroundStyle(.compareQuiet)
                 .lineLimit(limit)
@@ -242,9 +242,21 @@ struct CompareLineView: View {
         if let after = line.after {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if line.before != nil { Text(verbatim: "→").foregroundStyle(.compareQuiet) }
-                Text(after).fontWeight(.medium).lineLimit(limit)
+                Text(Self.marked(after, line.difference?.after))
+                    // beside the bold part the rest has to be plain
+                    .fontWeight(line.difference == nil ? .medium : .regular)
+                    .lineLimit(limit)
             }
         }
+    }
+
+    /// The part that differs is bold, and in the quiet text darker too.
+    static func marked(_ text: String, _ part: Range<String.Index>?) -> AttributedString {
+        guard let part, !part.isEmpty else { return AttributedString(text) }
+        var middle = AttributedString(text[part])
+        middle.inlinePresentationIntent = .stronglyEmphasized
+        middle.foregroundColor = .primary
+        return AttributedString(text[..<part.lowerBound]) + middle + AttributedString(text[part.upperBound...])
     }
 
     /// The colours of the book with marks (`MarkStyles.color`): one meaning in both places.

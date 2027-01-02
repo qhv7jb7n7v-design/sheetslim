@@ -5,6 +5,25 @@ import XLReport
 
 @testable import XLApp
 
+/// Н-11: what differs in two long texts is bold, the rest of both is as it was.
+@Suite struct CompareMarkedTests {
+    @MainActor @Test func theMiddleIsBold() throws {
+        let long = String(repeating: "B2*", count: 20)
+        let (before, after) = (long + "G2", long + "G2+1")
+        let found = try #require(CompareDifference(before, after))
+        func bold(_ text: AttributedString) -> [String] {
+            text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+                .map { String(text[$0.range].characters) }
+        }
+        let (old, new) = (
+            CompareLineView.marked(before, found.before), CompareLineView.marked(after, found.after)
+        )
+        #expect(bold(old).isEmpty && bold(new) == ["+1"])
+        #expect(String(old.characters) == before && String(new.characters) == after)
+        #expect(bold(CompareLineView.marked(after, nil)).isEmpty)
+    }
+}
+
 @Suite struct CompareListingTests {
     private func listing(
         _ filter: CompareFilter = CompareFilter(), _ sections: [CompareSection] = CompareSamples.sections
@@ -168,13 +187,14 @@ import XLReport
         let russian = try await screen(saved, .ru).lines.map(\.text)
         #expect(
             russian[2...3] == [
-                "У изменённых ячеек 7 примечаний: что было и что стало.",
+                "Примечаний на листах: 7. Они стоят у изменённых ячеек и у добавленных или переставленных строк и столбцов; "
+                    + "на группу соседних одинаковых изменений – одно.",
                 "У 2 изменений нет примечаний: они есть в списке на первом листе и выделены цветом.",
             ])
         #expect(russian.count == 5 && russian[4].contains("«Удалить правила»"))
         #expect(russian[4].contains("«Рецензирование»") && russian[4].contains("только в этой копии"))
         let english = try await screen(saved, .en).lines.map(\.text)
-        #expect(english[2].hasPrefix("7 notes at the changed cells") && english[3].hasPrefix("2 changes have no notes"))
+        #expect(english[2].hasPrefix("Notes on the sheets: 7.") && english[3].hasPrefix("2 changes have no notes"))
     }
 
     /// The number of coloured cells is not that of the changes, and the line says why.

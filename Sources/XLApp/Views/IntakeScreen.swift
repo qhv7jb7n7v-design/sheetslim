@@ -183,7 +183,8 @@ struct IntakeScreen: View {
         } else if isBatch {
             BatchRootView(
                 snapshot: many.batch.snapshot, language: session.language,
-                openElsewhere: { many.openElsewhere($0) }, perform: { many.perform($0) })
+                openElsewhere: { many.openElsewhere($0) }, readNames: { await many.names($0, of: $1) },
+                perform: { many.perform($0) })
         } else {
             single
         }

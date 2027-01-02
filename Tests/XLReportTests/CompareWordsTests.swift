@@ -90,14 +90,68 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
     @Test func aLongTextShowsTheDifference() {
         let start = String(repeating: "а", count: 1_000)
         let pair = values().texts(start + "было" + start, start + "стало" + start)
-        #expect(pair.before.hasPrefix("…ааа") && pair.before.contains("было") && pair.before.hasSuffix("а…"))
+        let head = String(repeating: "а", count: 40)
+        #expect(pair.before.hasPrefix(head + "…" + head + "было") && pair.before.hasSuffix("а…"))
         #expect(pair.after.contains("стало") && pair.after.count == CompareValues.textLimit + 2)
         // a tail that was added
         let longer = values().texts(start, start + "хвост")
         #expect(longer.after.hasSuffix("хвост") && !longer.before.contains("х"))
-        #expect(longer.before == "…" + String(repeating: "а", count: 40))
+        #expect(longer.before == head + "…" + head)
         // near the beginning nothing is left out there
         #expect(values().texts("б" + start, "в" + start).after.hasPrefix("ваа"))
+    }
+
+    /// Н-11: both sides of every cut are whole characters, and no text is longer than before.
+    @Test func aCutDoesNotBreakACharacter() {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"
+        let accent = "е\u{301}"
+        let start = String(repeating: family + accent, count: 150)
+        let (before, after) = CompareValues.cut(start + "1" + start, start + "2" + start)
+        #expect(before != after && before.count == CompareValues.textLimit + 2 && after.count == before.count)
+        let whole: Set<Character> = [Character(family), Character(accent), "1", "2", "…"]
+        #expect(Set(before + after) == whole)
+        // the first of several differences is enough
+        let several = CompareValues.cut(start + "1" + start + "1", start + "2" + start + "2")
+        #expect(several == (before, after))
+    }
+
+    /// Н-11: on the screen what differs is marked, between the equal beginning and the equal end.
+    @Test func theDifferingPartOfLongTexts() throws {
+        let long = String(repeating: "Кабель 3×2,5 ", count: 4)
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"
+        let pair = "\u{1F468}\u{200D}\u{1F469}"
+        let cases = [
+            ("=" + long + "G2", "=" + long + "G2+1", "", "+1"), (long + "G2+1", long + "G2", "+1", ""),
+            (long + "a" + long + "b.", long + "x" + long + "y.", "a" + long + "b", "x" + long + "y"),
+            (long + "красный" + long, long + "красивый" + long, "н", "ив"),
+            (long + family + long, long + pair + long, family, pair), (long + "е", long + "е\u{301}", "е", "е\u{301}"),
+            // the added one is equal to its neighbour
+            (long + "11", long + "111", "", "1"), ("короткий", long, "короткий", long),
+        ]
+        for (before, after, old, new) in cases {
+            let found = try #require(CompareDifference(before, after))
+            #expect(before[found.before] == old && after[found.after] == new)
+        }
+        #expect(CompareDifference("было", "стало") == nil && CompareDifference(long, long) == nil)
+        let forty = String(repeating: "а", count: 39)
+        #expect(CompareDifference(forty + "б", forty + "в") == nil)
+        #expect(CompareDifference(forty + "бб", forty + "в") != nil)
+    }
+
+    @Test func theDifferencesAreOnlyForTheScreen() {
+        let long = (1...20).map { "A\($0)" }.joined(separator: "+")
+        var sheet = Sample.matched("S")
+        sheet.cells = [
+            Sample.cell(.value, 1, 1, Sample.text(long), Sample.text(long + "!")),
+            Sample.cell(.value, 2, 1, Sample.text("a"), Sample.text("b")),
+            Sample.cell(.filled, 3, 1, .empty, Sample.text(long)),
+        ]
+        let words = CompareWords.make(BookDiff(sheets: [sheet]), language: .ru)
+        #expect(words.sections[0].lines.allSatisfy { $0.difference == nil })
+        var marked = words.withDifferences()
+        #expect(marked.sections[0].lines.map { $0.difference != nil } == [true, false, false])
+        for line in marked.sections[0].lines.indices { marked.sections[0].lines[line].difference = nil }
+        #expect(marked == words)
     }
 
     @Test func aLongFormulaShowsTheDifference() {

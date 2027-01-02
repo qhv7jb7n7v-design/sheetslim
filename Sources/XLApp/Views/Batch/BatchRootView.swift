@@ -8,6 +8,8 @@ struct BatchRootView: View {
     let language: ReportLanguage
     /// Opens a workbook by itself and leaves the batch as it is; without it there are no buttons for that.
     var openElsewhere: (@MainActor (URL) -> Void)?
+    /// Reads the names a question takes from a workbook; without it there are no lists of them.
+    var readNames: (@MainActor (SimpleNamesList, UUID) async -> NamesListModel?)?
     let perform: (BatchAction) -> Void
 
     var body: some View {
@@ -34,9 +36,16 @@ struct BatchRootView: View {
         case .found(let found):
             BatchFoundView(screen: found, open: open) { perform(.includeBook($0, $1)) }
         case .permissions(let permissions):
-            BatchPermissionsView(screen: permissions) { perform(.tick($0, $1)) }
+            BatchPermissionsView(screen: permissions, names: names) { perform(.tick($0, $1)) }
         case .finished(let finished):
             BatchFinishedView(screen: finished, open: open)
+        }
+    }
+
+    private var names: ((UUID) -> SimpleNamesAccess)? {
+        guard let readNames else { return nil }
+        return { [language] id in
+            SimpleNamesAccess(text: ReportText(language: language)) { await readNames($0, id) }
         }
     }
 
