@@ -369,7 +369,8 @@ Excel, `formula-to-value` — последнее значение вместо �
 #### `xlopt compare`
 
 Показывает, что люди изменили между двумя версиями книги, и по желанию записывает копию новой версии, где изменения
-отмечены цветом и перечислены на отдельном листе. Обе книги только читаются:
+отмечены цветом и перечислены на отдельном листе, а в примечаниях к ячейкам сказано, что было и что стало. Обе книги
+только читаются:
 
 ```bash
 xlopt compare Смета-1.xlsx Смета-2.xlsx --lang ru                                    # отчёт — в стандартный вывод
@@ -377,14 +378,14 @@ xlopt compare Смета-1.xlsx Смета-2.xlsx --out отметки.xlsx --re
 xlopt compare Смета-1.xlsx Смета-2.xlsx --format json --key "Смета!B"                # строки — по столбцу B
 ```
 
-Вставленная строка не делает изменёнными строки под ней, а пересчитанные ячейки показаны отдельно от правок.
-`--formats` сравнивает и оформление ячеек. О диаграммах, картинках, сводных таблицах, макросах, гиперссылках, защите,
-колонтитулах и тому подобном сказано только, что они изменились. Чего команда не сравнивает (например, ширину столбцов и
-вид диаграмм), сказано в каждом отчёте. Книги `.xlsb` не сравниваются. Подпись в копии подписанной книги недействительна.
-Коды возврата: 0 — правок нет; 6 — есть; 2 — файл нельзя сравнить или правок не нашлось, но какой-то лист не прочитан;
-64 — неверные аргументы; 70 — внутренняя ошибка; 73 — копия или отчёт не записаны, в том числе если книгу нельзя безопасно
-изменить; 74 — копия записана, отчёт — нет; 130 — прервано. **В отчёте и на листе «Изменения» есть данные из книг:**
-значения, формулы и тексты.
+Вставленная строка не делает изменёнными строки под ней, а пересчитанные ячейки показаны отдельно от правок. `--formats`
+сравнивает и оформление ячеек, `--no-notes` пишет копию без примечаний. О диаграммах, картинках, сводных таблицах,
+макросах, гиперссылках, защите, колонтитулах и тому подобном сказано только, что они изменились. Чего команда не
+сравнивает (например, ширину столбцов и вид диаграмм), сказано в каждом отчёте. Книги `.xlsb` не сравниваются. Подпись в
+копии подписанной книги недействительна. Коды возврата: 0 — правок нет; 6 — есть; 2 — файл нельзя сравнить или правок не
+нашлось, но какой-то лист не прочитан; 64 — неверные аргументы; 70 — внутренняя ошибка; 73 — копия или отчёт не
+записаны, в том числе если книгу нельзя безопасно изменить; 74 — копия записана, отчёт — нет; 130 — прервано. **В
+отчёте, на листе «Изменения» и в примечаниях есть данные из книг:** значения, формулы и тексты.
 
 #### `xlopt validate`
 
@@ -417,7 +418,8 @@ Excel перенумеровывает стили и общие строки. К
 - **Отчёт об оптимизации содержит SHA-256 книги и имена листов.** Имени файла, пути и значений ячеек в нём нет.
 - **Список удалённых имён и связей содержит сами имена и их содержимое,** удалённые имена называет и отчёт
   `xlopt validate`. Адреса связей и URL в списке заменены хешами, остальной текст виден.
-- **Отчёт `xlopt compare` и лист «Изменения» содержат значения, формулы и тексты обеих книг** и имена файлов.
+- **Отчёт `xlopt compare`, лист «Изменения» и примечания в копии содержат значения, формулы и тексты обеих книг** и
+  имена файлов.
 - **Список изменений после починки содержит имена листов, формулы и тексты ячеек** до и после исправления.
 - Прежде чем отправлять любой отчёт другим, просмотрите его: имена файлов и листов сами могут раскрыть лишнее.
 
@@ -979,7 +981,8 @@ it. Name those that the first command lists; otherwise there is no copy (code 5)
 ##### `xlopt compare`
 
 Shows what people changed between two versions of a workbook and, if you want, writes a copy of the new version with the
-changes marked in color and listed on a sheet of their own. Both workbooks are only read:
+changes marked in color and listed on a sheet of their own; notes in the cells say what was there and what is there now.
+Both workbooks are only read:
 
 ```bash
 xlopt compare Budget-1.xlsx Budget-2.xlsx --lang en                                # the report goes to standard output
@@ -988,13 +991,14 @@ xlopt compare Budget-1.xlsx Budget-2.xlsx --format json --key "Budget!B"        
 ```
 
 An inserted row does not make the rows below it changed, and recalculated cells are shown apart from edits. `--formats`
-compares cell formatting too. Of charts, images, PivotTables, macros, hyperlinks, protection, headers and footers and the
-like it says only that they changed. Every report says what is not compared, such as column widths and the look of charts.
-`.xlsb` workbooks are not compared. The signature of a signed workbook is not valid in the copy. Exit codes: 0 — no edits;
-6 — there are some; 2 — a file cannot be compared, or no edits were found but some sheet could not be read; 64 — wrong
-arguments; 70 — internal error; 73 — the copy or the report was not written, also if the workbook cannot be changed
-safely; 74 — the copy is written, the report is not; 130 — interrupted. **The report and the sheet “Changes” hold data
-from the workbooks:** values, formulas and texts.
+compares cell formatting too, `--no-notes` writes the copy without notes. Of charts, images, PivotTables, macros,
+hyperlinks, protection, headers and footers and the like it says only that they changed. Every report says what is not
+compared, such as column widths and the look of charts. `.xlsb` workbooks are not compared. The signature of a signed
+workbook is not valid in the copy. Exit codes: 0 — no edits; 6 — there are some; 2 — a file cannot be compared, or no
+edits were found but some sheet could not be read; 64 — wrong arguments; 70 — internal error; 73 — the copy or the
+report was not written, also if the workbook cannot be changed safely; 74 — the copy is written, the report is not; 130
+— interrupted. **The report, the sheet “Changes” and the notes hold data from the workbooks:** values, formulas and
+texts.
 
 ##### `xlopt validate`
 
@@ -1029,8 +1033,8 @@ repair` or `xlopt adapt` says what was changed, and the full list is in the `--l
   and no cell values.
 - **The list of removed names and links contains the names and what they refer to,** and an `xlopt validate` report names
   them too. Link addresses and URLs in the list are replaced with hashes; other text stays readable.
-- **An `xlopt compare` report and the sheet “Changes” contain values, formulas and texts of both workbooks** and the
-  names of the files.
+- **An `xlopt compare` report, the sheet “Changes” and the notes in the copy contain values, formulas and texts of both
+  workbooks** and the names of the files.
 - **The list of changes after a repair contains sheet names, formulas and cell texts** before and after the fix.
 - Look any report over before you share it: the names of files and sheets may themselves reveal too much.
 

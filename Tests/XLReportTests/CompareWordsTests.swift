@@ -180,6 +180,7 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         #expect(lines[4].before?.hasSuffix("; и ещё 22 строки") == true, "\(lines[4].before ?? "")")
         #expect(lines[4].link == nil && lines[2].link?.address == CompareAddress(row: 30, column: 1))
         #expect(words.summary == "47 строк, 2 столбца")
+        #expect(lines[0].link?.address == CompareAddress(row: 14, column: 1))
     }
 
     @Test(arguments: [
@@ -284,6 +285,7 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
         let words = CompareWords.make(diff, language: language)
         let texts =
             [marked.name] + marked.intro + marked.headers + marked.legend.values + marked.rows.flatMap(\.cells)
+            + marked.notes.map(\.text)
             + [words.title, words.summary ?? "", words.recalculated ?? "", words.notCompared] + words.cautions
             + words.sections.flatMap {
                 [$0.title, $0.summary, $0.cut ?? ""] + $0.lines.flatMap { [$0.place, $0.what] }

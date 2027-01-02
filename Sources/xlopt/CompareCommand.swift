@@ -21,6 +21,8 @@ struct CompareOptions: Equatable {
     var comparesFormats = false
     /// By the name of the sheet, in the order given.
     var keys: [Key] = []
+    /// Of `out`: notes at the changed cells.
+    var writesNotes = true
     var overwrite = false
     var verbose = false
 
@@ -40,7 +42,7 @@ extension ArgumentParser {
     static func compare(_ arguments: [String]) throws(UsageError) -> CompareInvocation {
         let scanned = try scan(
             arguments, valued: ["--out", "--report", "--format", "--lang"],
-            flags: ["--formats", "--overwrite", "--verbose", "--help", "-h"], repeatable: ["--key"])
+            flags: ["--formats", "--no-notes", "--overwrite", "--verbose", "--help", "-h"], repeatable: ["--key"])
         let format = try reportFormat(scanned)
         var keys: [CompareOptions.Key] = []
         for text in scanned.repeated["--key"] ?? [] {
@@ -56,11 +58,14 @@ extension ArgumentParser {
         guard let old = files.first, !old.isEmpty else { throw UsageError("cli.error.missingFile") }
         guard files.count > 1, !files[1].isEmpty else { throw UsageError("cli.compare.error.missingNew") }
         if files.count > 2 { throw UsageError("cli.error.extraArgument", files[2]) }
+        let writesNotes = !scanned.seen.contains("--no-notes")
+        if !writesNotes, scanned.values["--out"] == nil { throw UsageError("cli.compare.error.notesWithoutOut") }
         return .run(
             CompareOptions(
                 old: old, new: files[1], out: scanned.values["--out"], report: scanned.values["--report"],
                 format: format, comparesFormats: scanned.seen.contains("--formats"), keys: keys,
-                overwrite: scanned.seen.contains("--overwrite"), verbose: scanned.seen.contains("--verbose")))
+                writesNotes: writesNotes, overwrite: scanned.seen.contains("--overwrite"),
+                verbose: scanned.seen.contains("--verbose")))
     }
 
     /// `Sheet!B`, `'My sheet'!$B` as Excel writes it; the name may hold a "!" itself. nil: neither.
@@ -94,14 +99,23 @@ struct CompareCommand {
                 try await BookCompare.run(old: old, new: new, options: options, progress: progress)
             }
     var blocker: @Sendable (PreflightResult) -> ExecutionError? = { MarkedBook.blocker(of: $0) }
-    /// Gives back what the copy could not take over from the new version.
+
+    /// What is said of a written copy.
+    struct Copy {
+        /// What it could not take over from the new version.
+        var losses: [ProtectionLoss] = []
+        var notes = 0
+        var notesSkipped = 0
+    }
+
     var write:
         @Sendable (BookDiff, MarkedSheet, PreflightResult, URL, OutputDestination, any ExecutionProgress)
-            async throws(ExecutionError) -> [ProtectionLoss] = {
+            async throws(ExecutionError) -> Copy = {
                 diff, sheet, new, source, destination, progress async throws(ExecutionError) in
-                try await MarkedBook.write(
-                    diff, sheet: sheet, new: new, source: source, to: destination, progress: progress
-                ).protectionLosses
+                let report = try await MarkedBook.write(
+                    diff, sheet: sheet, new: new, source: source, to: destination, progress: progress)
+                return Copy(
+                    losses: report.protectionLosses, notes: report.notes, notesSkipped: report.notesSkipped)
             }
 
     func run() async -> Outcome {
@@ -161,16 +175,16 @@ struct CompareCommand {
         }
         if Task.isCancelled { return interrupted }
 
-        var losses: [ProtectionLoss]?
+        var written: Copy?
         if let out = options.out, diff.hasEdits {
             let sheet = MarkedSheet.make(
                 diff, files: CompareFileNames(old: Self.name(options.old), new: Self.name(options.new)),
-                language: messages.localizer.language)
+                language: messages.localizer.language, withNotes: options.writesNotes)
             // once more, for the writer knows the new version only
             if let outcome = refused(copies, isReport: false) { return outcome }
             do throws(ExecutionError) {
                 log.phase(messages.text("cli.compare.phase.writing"))
-                losses = try await write(
+                written = try await write(
                     diff, sheet, new, source, .sibling(URL(filePath: out), overwrite: options.overwrite),
                     CompareLog.Writing())
             } catch {
@@ -180,15 +194,15 @@ struct CompareCommand {
         if options.verbose { diagnostics(messages.error("cli.verbose.total", [milliseconds(since: start)])) }
         let report = CompareReport(
             xloptVersion: xloptVersion, old: book(options.old, old), new: book(options.new, new), diff: diff)
-        guard let losses, let out = options.out else {
-            var outcome = deliver(report, diff, to: reports, hasCopy: false)
+        guard let written, let out = options.out else {
+            var outcome = deliver(report, diff, to: reports, copy: nil)
             if options.out != nil, outcome.exitCode != ExitCode.interrupted {
                 outcome.errors.append(messages.error("cli.compare.nothingToMark"))
             }
             return outcome
         }
         // the copy is there, and a signal that comes now does not undo it: a task of its own is not cancelled with this
-        var outcome = await Task { deliver(report, diff, to: reports, hasCopy: true) }.value
+        var outcome = await Task { deliver(report, diff, to: reports, copy: written) }.value
         let copy = messages.error("cli.copyIsWritten", [out])
         if outcome.exitCode != ExitCode.validationFailed {
             outcome.exitCode = ExitCode.reportLost
@@ -197,7 +211,7 @@ struct CompareCommand {
         outcome.outputErrors = [messages.error("cli.error.outputFailed"), copy]
         outcome.errors =
             (new.policy.writeConfirmations.contains(.signedPackage) ? [messages.error("cli.compare.signed")] : [])
-            + losses.map { messages.error("cli.warning.copy.\($0.rawValue)") } + outcome.errors
+            + written.losses.map { messages.error("cli.warning.copy.\($0.rawValue)") } + outcome.errors
         return outcome
     }
 
@@ -211,15 +225,15 @@ struct CompareCommand {
 
     // MARK: output
 
-    private func deliver(_ report: CompareReport, _ diff: BookDiff, to files: [OutputFile]?, hasCopy: Bool) -> Outcome {
+    private func deliver(_ report: CompareReport, _ diff: BookDiff, to files: [OutputFile]?, copy: Copy?) -> Outcome {
         let code =
             if diff.hasEdits {
                 ExitCode.validationFailed
             } else {
                 diff.cautions.contains(.sheetUnread) ? ExitCode.rejected : ExitCode.success
             }
-        if hasCopy, files == nil, options.format == nil {
-            return Outcome(exitCode: code, output: Data((short(diff) + "\n").utf8))
+        if let copy, files == nil, options.format == nil {
+            return Outcome(exitCode: code, output: Data((short(diff, copy) + "\n").utf8))
         }
         let data: Data
         switch options.format ?? .md {
@@ -246,16 +260,18 @@ struct CompareCommand {
             return Outcome(
                 exitCode: ExitCode.cannotCreate, errors: [messages.error("cli.error.reportWriteFailed", [file.path])])
         }
-        return Outcome(exitCode: code, output: hasCopy ? Data((short(diff) + "\n").utf8) : Data())
+        return Outcome(exitCode: code, output: copy.map { Data((short(diff, $0) + "\n").utf8) } ?? Data())
     }
 
     /// What is said of a written copy when the report does not go to standard output.
-    private func short(_ diff: BookDiff) -> String {
+    private func short(_ diff: BookDiff, _ copy: Copy) -> String {
         let words = CompareWords.make(diff, language: messages.localizer.language)
         let title = [words.title, words.summary].compactMap(\.self).joined(separator: ": ")
         return
             ([title, words.recalculated].compactMap(\.self) + words.cautions
-            + [words.notCompared, messages.text("cli.compare.written", [options.out ?? ""])])
+            + [words.notCompared, messages.text("cli.compare.written", [options.out ?? ""])]
+            + [("cli.compare.notes", copy.notes), ("compare.notes.skipped", copy.notesSkipped)]
+            .filter { $0.1 > 0 }.map { messages.localizer.string($0.0, [.integer(Int64($0.1))]) })
             .map { TextSafety.line($0) }.joined(separator: "\n")
     }
 

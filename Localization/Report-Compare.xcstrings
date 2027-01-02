@@ -209,6 +209,22 @@
         }
       }
     },
+    "cli.compare.error.notesWithoutOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "--no-notes is used with --out only"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "--no-notes используется только с --out"
+          }
+        }
+      }
+    },
     "cli.compare.error.outExtension": {
       "localizations": {
         "en": {
@@ -301,6 +317,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ не сравнивается. Можно сравнить книги .xlsx, .xlsm, .xltx и .xltm"
+          }
+        }
+      }
+    },
+    "cli.compare.notes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It has %1$lld note at the changed cells: what was there and what is there now"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It has %1$lld notes at the changed cells: what was there and what is there now"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В ней %1$lld примечание у изменённых ячеек: что было и что стало"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В ней %1$lld примечания у изменённых ячеек: что было и что стало"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В ней %1$lld примечаний у изменённых ячеек: что было и что стало"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "В ней %1$lld примечания у изменённых ячеек: что было и что стало"
+                }
+              }
+            }
           }
         }
       }
@@ -438,13 +506,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usage: xlopt compare <old> <new> [options]\n\nShows what changed between two versions of a workbook: values, formulas, rows,\ncolumns, sheets, notes, merged cells, names. An inserted row does not make the\nrows below it changed. Both files are only read. The report goes to standard\noutput or to --report. It holds data from the workbooks.\n\n  --out <path>        write a copy of the new version with the changes marked\n                      in color and a sheet with the list of them; the file must\n                      have the extension of the new version. If nothing was\n                      edited, there is no copy\n  --report <path>     write the report to a file. With --out and without\n                      --report and --format, only a short summary is printed\n  --format md|json    report format (default: md)\n  --lang ru|en        language of the report, the list and the messages\n                      (default: from locale)\n  --formats           compare cell formatting too: font, fill, borders,\n                      number format, alignment\n  --key \"Sheet!B\"     the column by which rows are matched, for example the\n                      one with item codes; the sheet is named as in the old\n                      version; may be given once for each sheet\n  --overwrite         replace --out and --report if they exist\n                      (otherwise code 73 before the work begins)\n  --verbose           stages and durations on standard error\n  -h, --help          this help\n\n.xlsb workbooks are not compared: save them as .xlsx first. To check a copy\nwritten by xlopt itself, use xlopt validate.\n\nExit codes: 0 no changes (cells that were only recalculated do not count);\n6 there are changes; 2 a file cannot be compared, or no changes were found but\nsome sheet could not be read; 64 wrong arguments; 70 internal error; 73 the copy\nor the report was not written; 74 the copy is written, the report is not;\n130 interrupted (143 and 129: by SIGTERM and SIGHUP)."
+            "value": "Usage: xlopt compare <old> <new> [options]\n\nShows what changed between two versions of a workbook: values, formulas, rows,\ncolumns, sheets, notes, merged cells, names. An inserted row does not make the\nrows below it changed. Both files are only read. The report goes to standard\noutput or to --report. It holds data from the workbooks.\n\n  --out <path>        write a copy of the new version with the changes marked\n                      in color, notes at the changed cells (what was there and\n                      what is there now) and a sheet with the list of changes;\n                      the file must have the extension of the new version. If\n                      nothing was edited, there is no copy\n  --no-notes          no notes in the copy; only with --out\n  --report <path>     write the report to a file. With --out and without\n                      --report and --format, only a short summary is printed\n  --format md|json    report format (default: md)\n  --lang ru|en        language of the report, the list and the messages\n                      (default: from locale)\n  --formats           compare cell formatting too: font, fill, borders,\n                      number format, alignment\n  --key \"Sheet!B\"     the column by which rows are matched, for example the\n                      one with item codes; the sheet is named as in the old\n                      version; may be given once for each sheet\n  --overwrite         replace --out and --report if they exist\n                      (otherwise code 73 before the work begins)\n  --verbose           stages and durations on standard error\n  -h, --help          this help\n\n.xlsb workbooks are not compared: save them as .xlsx first. To check a copy\nwritten by xlopt itself, use xlopt validate.\n\nExit codes: 0 no changes (cells that were only recalculated do not count);\n6 there are changes; 2 a file cannot be compared, or no changes were found but\nsome sheet could not be read; 64 wrong arguments; 70 internal error; 73 the copy\nor the report was not written; 74 the copy is written, the report is not;\n130 interrupted (143 and 129: by SIGTERM and SIGHUP)."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Использование: xlopt compare <старая> <новая> [опции]\n\nПоказывает, что изменилось между двумя версиями книги: значения, формулы,\nстроки, столбцы, листы, примечания, объединения, имена. Вставленная строка\nне делает изменёнными строки под ней. Обе книги только читаются. Отчёт\nвыводится в стандартный вывод или в --report. В нём есть данные из книг.\n\n  --out <путь>        записать копию новой версии, где изменения отмечены\n                      цветом, а на отдельном листе есть их список; расширение\n                      должно быть как у новой версии. Если правок нет,\n                      копии не будет\n  --report <путь>     записать отчёт в файл. Если есть --out, но нет --report\n                      и --format, выводится только краткий итог\n  --format md|json    формат отчёта (по умолчанию md)\n  --lang ru|en        язык отчёта, списка и сообщений (по умолчанию из локали)\n  --formats           сравнить и оформление ячеек: шрифт, заливку, границы,\n                      числовой формат, выравнивание\n  --key \"Лист!B\"      столбец, по которому сопоставляются строки, например\n                      столбец с артикулами; лист называется как в старой\n                      версии; можно указать по разу для каждого листа\n  --overwrite         заменить --out и --report, если они есть\n                      (иначе код 73 до начала работы)\n  --verbose           этапы и длительности в поток ошибок\n  -h, --help          эта справка\n\nКниги .xlsb не сравниваются: сначала сохраните их как .xlsx. Копию, которую\nзаписала сама xlopt, проверяет команда xlopt validate.\n\nКоды возврата: 0 изменений нет (ячейки, которые только пересчитались, не\nв счёт); 6 изменения есть; 2 файл нельзя сравнить или изменений не нашлось,\nно какой-то лист не прочитан; 64 неверные аргументы; 70 внутренняя ошибка;\n73 копия или отчёт не записаны; 74 копия записана, отчёт – нет; 130 прервано\n(143 и 129 – сигналом SIGTERM и SIGHUP)."
+            "value": "Использование: xlopt compare <старая> <новая> [опции]\n\nПоказывает, что изменилось между двумя версиями книги: значения, формулы,\nстроки, столбцы, листы, примечания, объединения, имена. Вставленная строка\nне делает изменёнными строки под ней. Обе книги только читаются. Отчёт\nвыводится в стандартный вывод или в --report. В нём есть данные из книг.\n\n  --out <путь>        записать копию новой версии, где изменения отмечены\n                      цветом, у изменённых ячеек есть примечания (что было и\n                      что стало), а на отдельном листе – список; расширение\n                      должно быть как у новой версии. Если правок нет,\n                      копии не будет\n  --no-notes          не добавлять примечания в копию; только с --out\n  --report <путь>     записать отчёт в файл. Если есть --out, но нет --report\n                      и --format, выводится только краткий итог\n  --format md|json    формат отчёта (по умолчанию md)\n  --lang ru|en        язык отчёта, списка и сообщений (по умолчанию из локали)\n  --formats           сравнить и оформление ячеек: шрифт, заливку, границы,\n                      числовой формат, выравнивание\n  --key \"Лист!B\"      столбец, по которому сопоставляются строки, например\n                      столбец с артикулами; лист называется как в старой\n                      версии; можно указать по разу для каждого листа\n  --overwrite         заменить --out и --report, если они есть\n                      (иначе код 73 до начала работы)\n  --verbose           этапы и длительности в поток ошибок\n  -h, --help          эта справка\n\nКниги .xlsb не сравниваются: сначала сохраните их как .xlsx. Копию, которую\nзаписала сама xlopt, проверяет команда xlopt validate.\n\nКоды возврата: 0 изменений нет (ячейки, которые только пересчитались, не\nв счёт); 6 изменения есть; 2 файл нельзя сравнить или изменений не нашлось,\nно какой-то лист не прочитан; 64 неверные аргументы; 70 внутренняя ошибка;\n73 копия или отчёт не записаны; 74 копия записана, отчёт – нет; 130 прервано\n(143 и 129 – сигналом SIGTERM и SIGHUP)."
           }
         }
       }
@@ -1241,6 +1309,234 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не сравнивали: оформление части текста внутри ячейки, ширину столбцов и высоту строк, поля и ориентацию страницы, вид и расположение диаграмм и картинок, какие именно строки и столбцы скрыты, места гиперссылок и фигур, на какую ячейку ведут ссылки внутри книги, размер областей с формулами массива, область автофильтра листа и условия фильтров внутри умных таблиц, подписи кнопок и других элементов управления, области условного форматирования и проверки данных."
+          }
+        }
+      }
+    },
+    "compare.note.after": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стало: %1$@"
+          }
+        }
+      }
+    },
+    "compare.note.before": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Было: %1$@"
+          }
+        }
+      }
+    },
+    "compare.note.column.place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was column %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше: столбец %1$@"
+          }
+        }
+      }
+    },
+    "compare.note.columns.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns %1$@–%2$@ added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлены столбцы %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.note.columns.moved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns %1$@–%2$@ moved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переставлены столбцы %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.note.columns.place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Were columns %1$@–%2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше: столбцы %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.note.place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was in cell %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше в ячейке %1$@"
+          }
+        }
+      }
+    },
+    "compare.note.row.place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was row %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше: строка %1$@"
+          }
+        }
+      }
+    },
+    "compare.note.rows.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows %1$@–%2$@ added"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлены строки %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.note.rows.moved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows %1$@–%2$@ moved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переставлены строки %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.note.rows.place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Were rows %1$@–%2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раньше: строки %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "compare.notes.skipped": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld change has no note: it is in the list on the first sheet, and its cell is highlighted."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld changes have no notes: they are in the list on the first sheet, and their cells are highlighted."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У %1$lld изменения нет примечания: оно есть в списке на первом листе и выделено цветом."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У %1$lld изменений нет примечаний: они есть в списке на первом листе и выделены цветом."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У %1$lld изменений нет примечаний: они есть в списке на первом листе и выделены цветом."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У %1$lld изменения нет примечаний: они есть в списке на первом листе и выделены цветом."
+                }
+              }
+            }
           }
         }
       }
@@ -2513,6 +2809,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменения"
+          }
+        }
+      }
+    },
+    "compare.sheet.notes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changed cells have notes: what was there and what is there now. To remove them from a sheet, select the whole sheet, then Review → Delete. Your own notes on the sheet go too, so do it in this copy only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У изменённых ячеек есть примечания: что было и что стало. Чтобы убрать их с листа, выделите его весь, затем «Рецензирование» → «Удалить». Уйдут и ваши примечания, поэтому делайте это только в этой копии."
           }
         }
       }

@@ -86,7 +86,8 @@ extension CompareEngine {
                         return .success(
                             CompareSaved(
                                 url: report.target, markedCells: report.markedCells, sheetName: report.sheetName,
-                                losses: report.protectionLosses, droppedLines: report.droppedRows))
+                                losses: report.protectionLosses, droppedLines: report.droppedRows,
+                                notes: report.notes, notesSkipped: report.notesSkipped))
                     } catch {
                         return .failure(error)
                     }

@@ -5,12 +5,16 @@ extension MarkedSheet {
     static let rowLimit = 100_000
 
     /// The sheet "Изменения" of the marked book.
-    public static func make(_ diff: BookDiff, files: CompareFileNames, language: ReportLanguage) -> MarkedSheet {
-        make(diff, files: files, language: language, limit: rowLimit)
+    ///
+    /// - Parameter withNotes: notes at the changed cells too.
+    public static func make(
+        _ diff: BookDiff, files: CompareFileNames, language: ReportLanguage, withNotes: Bool = true
+    ) -> MarkedSheet {
+        make(diff, files: files, language: language, withNotes: withNotes, limit: rowLimit)
     }
 
     static func make(
-        _ diff: BookDiff, files: CompareFileNames, language: ReportLanguage, limit: Int
+        _ diff: BookDiff, files: CompareFileNames, language: ReportLanguage, withNotes: Bool = true, limit: Int
     ) -> MarkedSheet {
         let wording = CompareWording(language)
         let words = wording.words(diff, foldsRemoved: false)
@@ -40,17 +44,18 @@ extension MarkedSheet {
             }
             if let cut = wording.cut(left) { rows.append(Row(cells: [name, "", cut, "", "", ""])) }
         }
+        let notes = withNotes ? wording.notes(diff, limit: limit) : []
         let tones = CompareTone.allCases.map { ($0, wording.string("sheet.legend.\($0.rawValue)")) }
         return MarkedSheet(
-            name: wording.string("sheet.name"), intro: intro(words, wording, files),
+            name: wording.string("sheet.name"), intro: intro(words, wording, files, hasNotes: !notes.isEmpty),
             legend: Dictionary(tones, uniquingKeysWith: { first, _ in first }),
             headers: ["sheet", "place", "what", "before", "after", "context"].map { wording.string("header.\($0)") },
-            rows: rows)
+            rows: rows, notes: notes, noteAuthor: "SheetSlim")
     }
 
     /// These lines stay on the screen when the table is scrolled, so there are at most `introLimit` of them.
     private static func intro(
-        _ words: CompareWords, _ wording: CompareWording, _ files: CompareFileNames
+        _ words: CompareWords, _ wording: CompareWording, _ files: CompareFileNames, hasNotes: Bool
     ) -> [String] {
         func line(_ parts: [String]) -> [String] { parts.isEmpty ? [] : [parts.joined(separator: " ")] }
         let hasGone = words.sections.contains { $0.lines.contains { $0.tone == .removed } }
@@ -60,17 +65,21 @@ extension MarkedSheet {
             wording.string("sheet.files", TextSafety.line(files.old), TextSafety.line(files.new)),
         ]
         let found = [words.title, words.summary].compactMap(\.self).joined(separator: ": ")
-        let notes =
+        let about =
             line(words.cautions)
             + line(
                 [
                     hasGone ? wording.string("sheet.gone") : nil,
                     showsFormulas ? wording.string("report.formulas") : nil,
                 ].compactMap(\.self))
-            + [wording.string("sheet.uncolor"), words.notCompared]
         let results = words.recalculated.map { [found, $0] } ?? [found]
-        if head.count + results.count + notes.count <= introLimit { return head + results + notes }
-        return head + [results.joined(separator: ". ")] + notes
+        let hints = (hasNotes ? [wording.string("sheet.notes")] : []) + [wording.string("sheet.uncolor")]
+        let others = head.count + about.count + 1
+        if others + results.count + hints.count <= introLimit {
+            return head + results + about + hints + [words.notCompared]
+        }
+        return head + [results.joined(separator: ". ")] + about
+            + (others + 1 + hints.count <= introLimit ? hints : line(hints)) + [words.notCompared]
     }
 
     /// With an empty row and that of the colours, nine rows above the table.

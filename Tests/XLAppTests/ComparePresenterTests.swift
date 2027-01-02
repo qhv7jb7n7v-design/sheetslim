@@ -129,11 +129,32 @@ import XLReport
         #expect(CompareSamples.compared().unchanged == ["Notes", "Totals"])
     }
 
-    @Test func theSavedWorkbookTellsWhatItLacks() async {
+    @Test func theSavedWorkbookTellsWhatItLacks() async throws {
+        let screen = try await screen(
+            CompareSaved(
+                url: CompareSamples.file("x.xlsx"), markedCells: 1, sheetName: "Changes",
+                losses: [.permissions, .quarantine], droppedLines: 5), .en)
+        #expect(screen.lines.count == 6 && screen.lines[3].text.hasPrefix("5 more lines"))
+        #expect(screen.lines.suffix(2).allSatisfy { $0.kind == .warning })
+        #expect(!screen.lines.contains { $0.text.contains("note") })
+    }
+
+    @Test func theNotesOfTheSavedWorkbookAreSaid() async throws {
         let saved = CompareSaved(
-            url: CompareSamples.file("x.xlsx"), markedCells: 1, sheetName: "Changes",
-            losses: [.permissions, .quarantine],
-            droppedLines: 5)
+            url: CompareSamples.file("x.xlsx"), markedCells: 9, sheetName: "Изменения", notes: 7, notesSkipped: 2)
+        let russian = try await screen(saved, .ru).lines.map(\.text)
+        #expect(
+            russian[2...3] == [
+                "У изменённых ячеек 7 примечаний: что было и что стало.",
+                "У 2 изменений нет примечаний: они есть в списке на первом листе и выделены цветом.",
+            ])
+        #expect(russian.count == 5 && russian[4].contains("«Удалить правила»"))
+        #expect(russian[4].contains("«Рецензирование»") && russian[4].contains("только в этой копии"))
+        let english = try await screen(saved, .en).lines.map(\.text)
+        #expect(english[2].hasPrefix("7 notes at the changed cells") && english[3].hasPrefix("2 changes have no notes"))
+    }
+
+    private func screen(_ saved: CompareSaved, _ language: ReportLanguage) async throws -> CompareSavedScreen {
         let model = CompareStandIn(.success(CompareSamples.compared(write: { _, _ in .success(saved) }))).model()
         model.start()
         model.put(CompareSamples.pair, into: nil)
@@ -142,12 +163,8 @@ import XLReport
         await model.task?.value
         model.write(to: saved.url)
         await model.task?.value
-        guard case .saved(let screen) = ComparePresenter(language: .en).screen(model) else {
-            Issue.record("not saved")
-            return
-        }
-        #expect(screen.lines.count == 6 && screen.lines[3].text.hasPrefix("5 more lines"))
-        #expect(screen.lines.suffix(2).allSatisfy { $0.kind == .warning })
+        guard case .saved(let screen) = ComparePresenter(language: language).screen(model) else { throw Missing() }
+        return screen
     }
 
     private func frame(_ model: CompareModel) -> CompareFrame? { words.frame(model, hasExcel: true) }

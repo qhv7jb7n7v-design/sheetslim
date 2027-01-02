@@ -1401,6 +1401,58 @@
         }
       }
     },
+    "ui.compare.saved.notes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld note at the changed cells says what was there and what is there now."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld notes at the changed cells say what was there and what is there now."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У изменённых ячеек %1$lld примечание: что было и что стало."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У изменённых ячеек %1$lld примечания: что было и что стало."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У изменённых ячеек %1$lld примечаний: что было и что стало."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "У изменённых ячеек %1$lld примечания: что было и что стало."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "ui.compare.saved.permissions": {
       "localizations": {
         "en": {
@@ -1445,6 +1497,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Убрать выделение в Excel: вкладка «Главная», кнопка «Условное форматирование», «Удалить правила». Вместе с ним уйдут и ваши правила, поэтому делайте это только в этой копии."
+          }
+        }
+      }
+    },
+    "ui.compare.saved.remove.notes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To remove the colours in Excel, open Home, Conditional Formatting and choose Clear Rules. To remove the notes, select the whole sheet, open Review and choose Delete. Your own rules and notes go with them, so do it in this copy only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать выделение в Excel: вкладка «Главная», кнопка «Условное форматирование», «Удалить правила». Убрать примечания: выделите весь лист, вкладка «Рецензирование», кнопка «Удалить». Уйдут и ваши правила и примечания, поэтому делайте это только в этой копии."
           }
         }
       }

@@ -55,7 +55,8 @@ private final class Asked: Sendable {
 
 private func run(
     _ arguments: [String], answer: Result<BookDiff, BookCompareError> = .success(diff(.value)),
-    blocker: ExecutionError? = nil, writing: ExecutionError? = nil, language: ReportLanguage = .ru,
+    blocker: ExecutionError? = nil, copy: CompareCommand.Copy = .init(losses: [.quarantine]),
+    writing: ExecutionError? = nil, language: ReportLanguage = .ru,
     asked: Asked = Asked()
 ) async throws -> Outcome {
     guard case .run(let options) = try ArgumentParser.compare(arguments) else {
@@ -81,7 +82,7 @@ private func run(
         } catch {
             throw .io(errno: 5)
         }
-        return [.quarantine]
+        return copy
     }
     return await command.run()
 }
@@ -99,13 +100,14 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         #expect(plain == CompareOptions(old: "a.xlsx", new: "b.xlsx"))
         let all = try options(
             "a.xlsx", "--out", "m.xlsx", "b.xlsx", "--report=r.json", "--format", "json", "--formats", "--overwrite",
-            "--verbose", "--lang", "ru", "--key", "Смета!b", "--key=Прайс!$AA")
+            "--verbose", "--no-notes", "--lang", "ru", "--key", "Смета!b", "--key=Прайс!$AA")
         #expect(
             all
                 == CompareOptions(
                     old: "a.xlsx", new: "b.xlsx", out: "m.xlsx", report: "r.json", format: .json, comparesFormats: true,
-                    keys: [.init(sheet: "Смета", column: 2), .init(sheet: "Прайс", column: 27)], overwrite: true,
-                    verbose: true))
+                    keys: [.init(sheet: "Смета", column: 2), .init(sheet: "Прайс", column: 27)], writesNotes: false,
+                    overwrite: true, verbose: true))
+        #expect(plain.writesNotes)
     }
 
     @Test(arguments: [
@@ -128,6 +130,8 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
             (["a", "b", "--format", "csv"], "cli.error.badFormat"),
             (["a", "b", "--accept", "x"], "cli.error.unknownOption"),
             (["a", "b", "--out"], "cli.error.missingValue"),
+            (["a", "b", "--no-notes"], "cli.compare.error.notesWithoutOut"),
+            (["a", "b", "--no-notes", "--report", "r.md"], "cli.compare.error.notesWithoutOut"),
         ] as [([String], String)])
     func usage(arguments: [String], key: String) {
         #expect(throws: UsageError.self) { try ArgumentParser.compare(arguments) }
@@ -209,6 +213,24 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         #expect(text(report).hasPrefix("# Сравнение"))
         let both = try await run([oldBook, newBook, "--out", folder.path("p.xlsx"), "--report", folder.path("p.md")])
         #expect(both.exitCode == 6 && text(both).contains("Копия с отметками") && folder.text("p.md").hasPrefix("# "))
+    }
+
+    @Test func theNotesOfTheCopyAreSaid() async throws {
+        let folder = try Folder()
+        let asked = Asked()
+        let arguments = [oldBook, newBook, "--overwrite", "--out", folder.path("m.xlsx")]
+        let copy = CompareCommand.Copy(notes: 2, notesSkipped: 5)
+        let outcome = try await run(arguments, copy: copy, asked: asked)
+        #expect(
+            text(outcome).split(separator: "\n").suffix(2) == [
+                "В ней 2 примечания у изменённых ячеек: что было и что стало",
+                "У 5 изменений нет примечаний: они есть в списке на первом листе и выделены цветом.",
+            ])
+        #expect(asked.sheet.withLock { $0?.notes.map(\.text) } == ["Изменено значение\nБыло: 1\nСтало: 2"])
+        let plain = try await run(arguments + ["--no-notes"], asked: asked)
+        #expect(plain.exitCode == 6 && !text(plain).contains("римечани"))
+        #expect(asked.sheet.withLock { $0?.notes } == [])
+        #expect(asked.sheet.withLock { $0?.intro.contains { $0.contains("Рецензирование") } } == false)
     }
 
     @Test(arguments: [nil, CellDiff.Kind.recalculated])
@@ -323,7 +345,7 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         let sub = folder.path("sub")
         command.write = { _, _, _, _, _, _ async throws(ExecutionError) in
             try? FileManager.default.removeItem(atPath: sub)
-            return []
+            return .init()
         }
         let outcome = await command.run()
         #expect(outcome.exitCode == 74 && outcome.errors.last == "xlopt: копия записана: \(folder.path("m.xlsx"))")
@@ -371,7 +393,7 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         command.blocker = { _ in nil }
         command.write = { _, _, _, _, _, _ async throws(ExecutionError) in
             withUnsafeCurrentTask { $0?.cancel() }
-            return []
+            return .init()
         }
         let work = command
         let outcome = await Task { await work.run() }.value

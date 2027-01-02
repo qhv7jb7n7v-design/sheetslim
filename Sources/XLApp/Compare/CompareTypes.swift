@@ -160,6 +160,9 @@ struct CompareSaved: Sendable, Equatable {
     var losses: [ProtectionLoss] = []
     /// Lines past the end of the sheet of changes.
     var droppedLines = 0
+    /// Notes at the changed cells, and the changes that have none.
+    var notes = 0
+    var notesSkipped = 0
 }
 
 /// What the comparison needs from the core; tests hand in answers of their own.

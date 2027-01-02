@@ -899,7 +899,7 @@ Look a report through before you send it: the names of files and sheets may them
 | Optimization report | the SHA-256; the sizes; what was done and what was not; the names of sheets | the file name and path; cell values; the removed names themselves, only their number |
 | List of names and links (“Save the list…”, `--removed-list`) | the names, their sheets and what they contain; link addresses and URLs are replaced by hashes | cell values. But what a name contains stays readable: it may be a number, a text, a server name or an e-mail address |
 | List of changes after a [repair](#repairing-a-workbook) or an [adaptation](#a-workbook-from-google-sheets) (“Save the Whole List…”) | the names of sheets and tables, addresses, formulas and texts before and after the fix, the full text of shortened cells | what was not changed |
-| `xlopt compare` report and the sheet “Changes” in the copy with marks | the names of both files and of the sheets, addresses, defined names; values, formulas and texts of changed cells, the content of added and removed rows, labels of rows and columns | what did not change, except those labels |
+| `xlopt compare` report, the sheet “Changes” and the notes in the copy with marks | the names of both files and of the sheets, addresses, defined names; values, formulas and texts of changed cells, the content of added and removed rows, labels of rows and columns | what did not change, except those labels |
 | `xlopt validate` report | the names of both files, the names of the sheets that differ, the removed names | cell values |
 
 The SHA-256 is a fingerprint of the file. The workbook cannot be restored from it, but it can show that two people have
@@ -1150,15 +1150,17 @@ as column widths and the look of charts.
 
 - Both workbooks are only read. `.xlsx`, `.xlsm`, `.xltx` and `.xltm` will do; save an `.xlsb` in Excel as `.xlsx` first.
 - In the copy that `--out` writes, the changes are marked in color, and the first sheet, “Changes”, lists them. Removed rows
-  are only on that sheet. It also says how to remove the color. If nothing was edited, there is no copy.
+  are only on that sheet. It also says how to remove the color and the notes. If nothing was edited, there is no copy.
+- The changed cells of the copy have Excel notes: what was there and what is there now. A cell that already has a note of
+  its own keeps it and gets no second one. For a copy without notes, use `--no-notes`.
 - If the new version is signed, the signature is not valid in the copy. If the workbook cannot be changed safely, there is
   no copy (code 73), but you can have the report without `--out`.
 - `--formats` compares cell formatting too. `--key "Sheet!B"` names the column by which rows are matched, for example the
   one with item codes: it helps when the rows were sorted anew or are very much alike.
 - Code 6 means that there are changes, code 0 that there are none.
 
-**The report and the sheet “Changes” hold values, formulas and texts of both workbooks.** Look through them before you send
-them to anyone.
+**The report, the sheet “Changes” and the notes hold values, formulas and texts of both workbooks.** Look through them
+before you send them to anyone.
 
 To check a copy written by the program against the original file:
 

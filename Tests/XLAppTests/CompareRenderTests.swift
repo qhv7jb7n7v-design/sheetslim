@@ -211,7 +211,8 @@ private struct Estimate {
                 progress.report(.writing, done: 1, total: 2)
                 return .success(
                     CompareSaved(
-                        url: url, markedCells: 10, sheetName: Localizer(language: language).t(.compareStepChanges)))
+                        url: url, markedCells: 10, sheetName: Localizer(language: language).t(.compareStepChanges),
+                        notes: 8, notesSkipped: 2))
             })
     }
 

@@ -241,7 +241,8 @@ struct CompareWording {
 
     // MARK: cells
 
-    private func add(_ cell: CellDiff, _ sheet: String?, _ lines: inout Lines) {
+    /// What happened to a cell, for its line and for its note. Never a line break in it.
+    func told(_ cell: CellDiff) -> (what: String, before: String?, after: String?) {
         var what = cell.kind.rawValue
         var before: String?
         var after: String?
@@ -280,6 +281,11 @@ struct CompareWording {
         case .cleared: before = values.full(cell.before)
         case .format: break
         }
+        return (string("what." + what), before, after)
+    }
+
+    private func add(_ cell: CellDiff, _ sheet: String?, _ lines: inout Lines) {
+        let (what, before, after) = told(cell)
         let group: CompareLine.Group =
             switch cell.kind {
             case .recalculated: .recalculated
@@ -289,7 +295,7 @@ struct CompareWording {
         let place =
             cell.old == cell.new ? cell.new.text : string("place.cell.moved", cell.new.text, cell.old.text)
         lines.add(
-            group, cell.kind == .recalculated ? .recalculated : .edited, place, string("what." + what),
+            group, cell.kind == .recalculated ? .recalculated : .edited, place, what,
             context: context(cell), before: before, after: after,
             link: sheet.map { MarkedSheet.Link(sheet: $0, address: cell.new) })
     }
@@ -313,17 +319,31 @@ struct CompareWording {
     private func add(
         _ differences: [LineDiff], isRow: Bool, _ sheet: String?, _ foldsRemoved: Bool, _ lines: inout Lines
     ) {
+        for run in Self.runs(differences, foldsRemoved: foldsRemoved) { add(run: run, isRow: isRow, sheet, &lines) }
+    }
+
+    /// Lines that stand together and are told together.
+    static func runs(_ differences: [LineDiff], foldsRemoved: Bool) -> [ArraySlice<LineDiff>] {
+        var runs: [ArraySlice<LineDiff>] = []
         var start = 0
         while start < differences.count {
             var end = start + 1
             while end < differences.count, foldsRemoved || differences[start].kind != .removed,
-                Self.follows(differences[end], differences[end - 1])
+                follows(differences[end], differences[end - 1])
             {
                 end += 1
             }
-            add(run: differences[start..<end], isRow: isRow, sheet, &lines)
+            runs.append(differences[start..<end])
             start = end
         }
+        return runs
+    }
+
+    /// The first cell of the new sheet with something in it, or the first one of all; nil: the lines are gone.
+    static func firstCell(of run: ArraySlice<LineDiff>, isRow: Bool) -> CompareAddress? {
+        guard let first = run.first, let number = first.new else { return nil }
+        return run.lazy.compactMap { $0.preview.first?.address }.first
+            ?? (isRow ? CompareAddress(row: number, column: 1) : CompareAddress(row: 1, column: number))
     }
 
     private static func follows(_ next: LineDiff, _ last: LineDiff) -> Bool {
@@ -348,7 +368,7 @@ struct CompareWording {
         let place = localizer.string(
             "compare.place." + form + (kind == .added ? "" : "." + kind.rawValue), places.map { .literal($0) })
         let content = content(of: run, isRow: isRow)
-        let address = first.new.map { isRow ? CompareAddress(row: $0, column: 1) : CompareAddress(row: 1, column: $0) }
+        let address = Self.firstCell(of: run, isRow: isRow)
         let tone: CompareTone =
             switch kind {
             case .added: .added

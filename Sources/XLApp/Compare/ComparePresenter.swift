@@ -250,7 +250,17 @@ struct ComparePresenter {
         var lines = [SimpleLine(text: string(.compareSavedSheet, literal(saved.sheetName)))]
         if saved.markedCells > 0 {
             lines.append(SimpleLine(text: string(.compareSavedMarks, .integer(Int64(saved.markedCells)))))
-            lines.append(SimpleLine(text: string(.compareSavedRemove)))
+        }
+        if saved.notes > 0 {
+            lines.append(SimpleLine(text: string(.compareSavedNotes, .integer(Int64(saved.notes)))))
+        }
+        if saved.notesSkipped > 0 {
+            // the command says the same
+            lines.append(
+                SimpleLine(text: localizer.string("compare.notes.skipped", [.integer(Int64(saved.notesSkipped))])))
+        }
+        if saved.markedCells > 0 || saved.notes > 0 {
+            lines.append(SimpleLine(text: string(saved.notes > 0 ? .compareSavedRemoveNotes : .compareSavedRemove)))
         }
         if saved.droppedLines > 0 {
             lines.append(SimpleLine(text: string(.compareSavedDropped, .integer(Int64(saved.droppedLines)))))
