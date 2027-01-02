@@ -71,10 +71,7 @@ struct MarkWorkbook {
     func patches(sheet title: String, relationship id: String) throws(ExecutionError) -> MarkPatches {
         var patches = MarkPatches()
         guard let escaped = XMLEscape.attribute(MarkText.escaped(title)) else { throw .unwritable(reason: "sheetName") }
-        let namespace =
-            conformance == .strict
-            ? "http://purl.oclc.org/ooxml/officeDocument/relationships"
-            : "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let namespace = MarkRelationships.namespace(isStrict: conformance == .strict)
         patches.insert(
             """
             <\(outline.prefix)sheet xmlns:r="\(namespace)" name="\(String(decoding: escaped, as: UTF8.self))" \
@@ -98,7 +95,7 @@ struct MarkWorkbook {
     }
 }
 
-/// The `.rels` of the workbook.
+/// The `.rels` of the workbook or of a sheet.
 struct MarkRelationships {
     private static let element = XMLName(.packageRelationships, "Relationship")
     private static let attributes = ["Id", "Type", "Target", "TargetMode"].map(plain)
@@ -114,7 +111,10 @@ struct MarkRelationships {
     private var next: Int
     private let ids: Set<String>
 
-    init(of owner: PartName, isStrict: Bool, _ package: ZipPackage, _ limits: ReadLimits) throws(ExecutionError) {
+    /// - Parameter mayBeEmpty: a sheet may have a list of nothing; a workbook without sheets is none.
+    init(
+        of owner: PartName, isStrict: Bool, mayBeEmpty: Bool = false, _ package: ZipPackage, _ limits: ReadLimits
+    ) throws(ExecutionError) {
         // as the archive spells it
         let wanted = owner.relationshipsPart
         guard let part = package.index.entry(for: wanted)?.part else { throw .sourcePartUnreadable(wanted) }
@@ -124,7 +124,7 @@ struct MarkRelationships {
         outline = try MarkOutline.read(
             part, from: package, limits: limits, vocabulary: Self.vocabulary, elements: [Self.element],
             attributes: Self.attributes)
-        guard outline.rootName == Self.vocabulary.id(of: Self.root), !outline.isRootEmpty else {
+        guard outline.rootName == Self.vocabulary.id(of: Self.root), mayBeEmpty || !outline.isRootEmpty else {
             throw .sourcePartUnreadable(part)
         }
         let keys = Keys(vocabulary: Self.vocabulary)
@@ -133,7 +133,19 @@ struct MarkRelationships {
         next = (numbers.filter { $0 < 1_000_000 }.max() ?? 0) + 1
     }
 
-    /// Returns the id. `target` stands in the folder of the owner, or below.
+    /// For an owner that has none yet.
+    init(newFor owner: PartName, isStrict: Bool) {
+        self.owner = owner
+        self.isStrict = isStrict
+        part = owner.relationshipsPart
+        outline = MarkOutline()
+        ids = []
+        next = 1
+    }
+
+    var isEmpty: Bool { added.isEmpty && removed.isEmpty }
+
+    /// Returns the id. `target` is as seen from the folder of the owner.
     mutating func add(_ kind: String, to target: String, isTaken: (String) -> Bool = { _ in false }) -> String {
         while ids.contains("rid\(next)") || isTaken("rId\(next)") { next += 1 }
         let id = "rId\(next)"
@@ -153,22 +165,47 @@ struct MarkRelationships {
         }
     }
 
+    static func namespace(isStrict: Bool) -> String {
+        isStrict
+            ? "http://purl.oclc.org/ooxml/officeDocument/relationships"
+            : "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    }
+
+    /// VML is no part of Strict (ECMA-376 Part 4), and Excel keeps the old type of it in a Strict book.
     static func type(_ kind: String, isStrict: Bool) -> String {
-        (isStrict
-            ? "http://purl.oclc.org/ooxml/officeDocument/relationships/"
-            : "http://schemas.openxmlformats.org/officeDocument/2006/relationships/") + kind
+        namespace(isStrict: isStrict && kind != "vmlDrawing") + "/" + kind
+    }
+
+    private func element(_ id: String, _ kind: String, _ target: String) throws(ExecutionError) -> String {
+        guard let target = XMLEscape.attribute(target) else { throw .unwritable(reason: "partName") }
+        return """
+            <\(outline.prefix)Relationship Id="\(id)" Type="\(Self.type(kind, isStrict: isStrict))" \
+            Target="\(String(decoding: target, as: UTF8.self))"/>
+            """
+    }
+
+    /// A whole part, for an owner without one.
+    func newPart() throws(ExecutionError) -> [UInt8] {
+        var markup =
+            MarkText.declaration
+            + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        for item in added { markup += try element(item.id, item.kind, item.target) }
+        return Array((markup + "</Relationships>").utf8)
     }
 
     func patches() throws(ExecutionError) -> MarkPatches {
         var patches = MarkPatches()
+        if let root = outline.emptyRoot {
+            var markup = ""
+            for item in added { markup += try element(item.id, item.kind, item.target) }
+            patches.replace(root.span, with: MarkNode.opened(root.tag, with: markup))
+            return patches
+        }
         for range in removed { patches.cut(range) }
         for item in added {
-            guard let target = XMLEscape.attribute(item.target) else { throw .unwritable(reason: "partName") }
             patches.insert(
-                """
-                <\(outline.prefix)Relationship Id="\(item.id)" Type="\(Self.type(item.kind, isStrict: isStrict))" \
-                Target="\(String(decoding: target, as: UTF8.self))"/>
-                """, at: outline.nodes.last?.span.upperBound ?? outline.contentStart)
+                try element(item.id, item.kind, item.target),
+                at: outline.nodes.last?.span.upperBound ?? outline.contentStart)
         }
         return patches
     }
@@ -185,6 +222,7 @@ struct MarkTypes {
     private let outline: MarkOutline
     private let named: Set<String>
     private var added: [(part: PartName, type: String)] = []
+    private var defaults: [(fileExtension: String, type: String)] = []
     private var removed: Set<String> = []
 
     init(_ package: ZipPackage, _ limits: ReadLimits) throws(ExecutionError) {
@@ -209,6 +247,11 @@ struct MarkTypes {
 
     mutating func add(_ part: PartName, type: String) { added.append((part, type)) }
 
+    /// For every part with this extension; the book has no such line yet.
+    mutating func add(fileExtension: String, type: String) {
+        if !defaults.contains(where: { $0.fileExtension == fileExtension }) { defaults.append((fileExtension, type)) }
+    }
+
     mutating func remove(_ part: PartName) { removed.insert(part.asciiLowercased) }
 
     func patches() throws(ExecutionError) -> MarkPatches {
@@ -219,6 +262,11 @@ struct MarkTypes {
                 removed.contains(PartName(rawValue: text).asciiLowercased)
             else { continue }
             patches.cut(node.span)
+        }
+        for item in defaults {
+            patches.insert(
+                "<\(outline.prefix)Default Extension=\"\(item.fileExtension)\" ContentType=\"\(item.type)\"/>",
+                at: outline.contentStart)
         }
         for item in added {
             guard let target = XMLEscape.attribute(item.part.rawValue) else { throw .unwritable(reason: "partName") }

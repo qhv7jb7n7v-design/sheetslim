@@ -30,6 +30,8 @@ struct MarkOutline {
     /// Of the root.
     fileprivate(set) var contentStart: Int64 = 0
     fileprivate(set) var isRootEmpty = false
+    /// `<Relationships/>` as it is written, and where.
+    fileprivate(set) var emptyRoot: (span: Range<Int64>, tag: [UInt8])?
     fileprivate(set) var nodes: [MarkNode] = []
 
     /// - Parameters:
@@ -95,6 +97,7 @@ struct MarkOutline {
                 outline.conformance = element.conformance
                 outline.contentStart = tag.end
                 outline.isRootEmpty = tag.kind == .empty
+                if tag.kind == .empty { outline.emptyRoot = window.bytes(tag.range).map { (tag.range, $0) } }
                 outline.prefix = window.bytes(tag.range).map(MarkOutline.prefix(ofTag:)) ?? ""
                 return .proceed
             }
@@ -134,7 +137,19 @@ struct MarkOutline {
     }
 }
 
+extension MarkNode {
+    /// `<fonts/>` → `<fonts>content</fonts>`, with the tag as it was; nil: it is no empty tag.
+    func opened(with content: String) -> [UInt8]? { emptyTag.map { Self.opened($0, with: content) } }
+
+    static func opened(_ tag: [UInt8], with content: String) -> [UInt8] {
+        let own = Array(tag.dropFirst().prefix { !SplicePatchBytes.endsName($0) })
+        return Array(tag.dropLast(2)) + Array((">" + content + "</").utf8) + own + [UInt8(ascii: ">")]
+    }
+}
+
 enum SplicePatchBytes {
+    static func isQuote(_ byte: UInt8) -> Bool { byte == UInt8(ascii: "\"") || byte == UInt8(ascii: "'") }
+
     static func endsName(_ byte: UInt8) -> Bool {
         byte <= 0x20 || byte == UInt8(ascii: "/") || byte == UInt8(ascii: ">")
     }
@@ -154,8 +169,11 @@ struct MarkPatches {
 
     mutating func set(_ value: MarkNode.Value, to number: Int) { set(value.place, to: number) }
 
-    mutating func set(_ place: Range<Int64>, to number: Int) {
-        changes.append(SplicePatch(.value, place, replacement: Array(String(number).utf8)))
+    mutating func set(_ place: Range<Int64>, to number: Int) { set(place, to: String(number)) }
+
+    /// Nothing that needs escaping.
+    mutating func set(_ place: Range<Int64>, to value: String) {
+        changes.append(SplicePatch(.value, place, replacement: Array(value.utf8)))
     }
 
     mutating func cut(_ element: Range<Int64>) { changes.append(SplicePatch(.element, element)) }

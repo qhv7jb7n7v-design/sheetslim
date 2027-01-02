@@ -7,6 +7,8 @@ import XLPackage
 /// - the bytes: a changed part is the source with the announced insertions and numbers (`MarkReplay`, not `PatchedSource`);
 /// - the meaning: sheets, workbook, styles and the new sheet are parsed by libxml2 alone and held against the book and
 ///   the list of differences (`MarkFacts.swift`), so a change that was announced and is wrong is found too;
+/// - the notes: those of the book are as they were, the new ones are the announced ones, each with a shape of its own
+///   (`MarkNoteProof.swift`);
 /// - the package: kind, relationships, content types.
 struct MarkProof {
     let source: PreflightResult
@@ -39,6 +41,7 @@ struct MarkProof {
 private final class MarkProofRun {
     private let proof: MarkProof
     private var plan: MarkPlan { proof.plan }
+    private var sheets: [PartName: MarkSheetFacts] = [:]
     private(set) var failures: [L1Failure] = []
     private(set) var partsChecked = 0
 
@@ -86,6 +89,12 @@ private final class MarkProofRun {
         let styles = try checkStyles(context, opened, copy)
         try checkSheets(context, copy)
         try checkList(copy, styleCount: styles)
+        if !plan.notes.isEmpty || !plan.wantedNotes.isEmpty, let graph = opened.context?.graph {
+            let notes = MarkNoteProof(
+                plan: plan, sheets: sheets, before: proof.reader, after: copy, graph: graph,
+                names: opened.context?.sheets, limits: proof.limits)
+            for (reason, part) in try notes.failures() { fail(.editedParts, reason, part) }
+        }
     }
 
     // MARK: the archive
@@ -118,6 +127,11 @@ private final class MarkProofRun {
                 || before.flags != after.flags
             {
                 fail(.untouchedBytes, .bytesDiffer, before.part)
+            }
+        }
+        for (part, entry) in zip(plan.added, index.entries.dropFirst(kept.count)) {
+            if entry.uncompressedSize != Int64(part.content.count) || entry.crc32 != PartChecksum.crc32(part.content) {
+                fail(.editedParts, .bytesDiffer, part.part)
             }
         }
     }
@@ -158,11 +172,20 @@ private final class MarkProofRun {
             if !isChain { fail(.opcIntegrity, .declarationLost) }
         }
         let new = after.filter { before[$0.key, default: 0] < $0.value }.keys
-        let main = proof.source.format.mainPart?.asciiLowercased ?? ""
-        let ids = Dictionary(
-            graph.relationships(from: proof.source.format.mainPart).map { (Array($0.id.utf8), 1) }, uniquingKeysWith: +)
-        if Set(new.map(\.target)) != Set(plan.added.map { .part($0.part) }) || new.count != plan.added.count
-            || !new.allSatisfy({ $0.source == main && ids[$0.id] == 1 })
+        // each new part, but for the lists of relationships, is led to once: by the workbook, or by its sheet
+        let main = proof.source.format.mainPart
+        let expected = plan.added.filter { $0.part.relationshipsSource == nil }.map { part in
+            [(part.owner ?? main)?.asciiLowercased ?? "", part.part.rawValue]
+        }
+        let found = new.map { [$0.source, $0.target.partName?.rawValue ?? ""] }
+        let owners = [main] + plan.notes.keys.sorted().map(Optional.some)
+        let areUnique = owners.allSatisfy { owner in
+            let ids = graph.relationships(from: owner).map { Array($0.id.utf8) }
+            let fresh = Set(new.filter { $0.source == owner?.asciiLowercased ?? "" }.map(\.id))
+            return ids.count(where: fresh.contains) == fresh.count
+        }
+        if Set(found) != Set(expected) || found.count != expected.count || !areUnique
+            || new.contains(where: { after[$0] != 1 })
         {
             fail(.opcIntegrity, .modelDiffers)
         }
@@ -250,8 +273,10 @@ private final class MarkProofRun {
         let formats = plan.formatBase..<plan.formatBase + plan.tones.count
         for part in Set(context.sheets.entries.compactMap(\.part)).sorted() {
             try Task.checkCancellation()
-            let after = MarkSheetFacts(formats: formats, isWhole: plan.changed[part] != nil)
+            let notes = plan.notes[part]
+            let after = MarkSheetFacts(formats: formats, isWhole: plan.changed[part] != nil || notes != nil)
             try parse(after, MarkSheetFacts.vocabulary, part, of: copy)
+            if notes != nil { sheets[part] = after }
             // two selected sheets are a group in Excel: what is typed into one goes into both
             if after.isSelected { fail(.editedParts, .modelDiffers, part) }
             guard plan.changed[part] != nil else { continue }
@@ -259,6 +284,11 @@ private final class MarkProofRun {
             try parse(before, MarkSheetFacts.vocabulary, part, of: proof.reader)
             if before.digest != after.digest || before.cellCount != after.cellCount {
                 fail(.editedParts, .contentChanged, part)
+            }
+            if after.drawings != before.drawings + (notes?.legacyDrawing.map { [$0] } ?? [])
+                || notes?.legacyDrawing != nil && !after.isDrawingInPlace
+            {
+                fail(.editedParts, .modelDiffers, part)
             }
             if !after.keepsRules(of: before) || !marksFit(after.marks, plan.diffs[part]) {
                 fail(.editedParts, .modelDiffers, part)

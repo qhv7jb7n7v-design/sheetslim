@@ -6,11 +6,12 @@ import Testing
 
 /// Every open book there is gets marks on each of its sheets: it is written and passes the check, or `blocker` has said
 /// why not. Every tenth of them here; with `MARK_OUT` all, and the copies and a list of refusals stay in that folder, to
-/// be read by other programs.
+/// be read by other programs. `MARK_BOOKS` names one more folder of books.
 @Suite struct MarkCorpusTests {
-    private static let roots = [
-        Fixtures.root, Fixtures.root.deletingLastPathComponent().appending(path: "Corpus/public"),
-    ]
+    private static let roots =
+        [
+            Fixtures.root, Fixtures.root.deletingLastPathComponent().appending(path: "Corpus/public"),
+        ] + (ProcessInfo.processInfo.environment["MARK_BOOKS"].map { [URL(filePath: $0)] } ?? [])
 
     private static var books: [(name: String, url: URL)] {
         roots.flatMap { root -> [(String, URL)] in
@@ -40,6 +41,18 @@ import Testing
             })
     }
 
+    /// At two of its changed cells, at one that is none, and with a text of more than one line.
+    private static func notes(_ diff: BookDiff) -> [MarkedSheet.Note] {
+        diff.sheets.flatMap { sheet in
+            [(1, 1), (5, 4), (300, 40)].map { row, column in
+                MarkedSheet.Note(
+                    link: MarkedSheet.Link(
+                        sheet: sheet.newName ?? "", address: CompareAddress(row: row, column: column)),
+                    text: "Было: <1>\nСтало: \(row)")
+            }
+        }
+    }
+
     @Test func everyOpenBook() async throws {
         let all = ProcessInfo.processInfo.environment["MARK_OUT"] != nil
         let books = Self.books.enumerated().filter { all || $0.offset % 10 == 0 }.map(\.element)
@@ -47,6 +60,7 @@ import Testing
         let space = try MarkWorkspace()
         let kept = ProcessInfo.processInfo.environment["MARK_OUT"].map { URL(filePath: $0) }
         var written = 0
+        var noted = 0
         var refusals: [String] = []
         var copies: [String] = []
         for (number, (name, source)) in books.enumerated() {
@@ -60,10 +74,14 @@ import Testing
             let target = (kept ?? space.folder).appending(path: "\(number)_\(source.lastPathComponent)")
             do throws(ExecutionError) {
                 let diff = new.context.map(Self.diff) ?? BookDiff(sheets: [])
-                _ = try await MarkedBook.write(
-                    diff, sheet: MarkTest.list, new: new, source: source, to: .sibling(target, overwrite: true))
+                var list = MarkTest.list
+                list.notes = Self.notes(diff)
+                let report = try await MarkedBook.write(
+                    diff, sheet: list, new: new, source: source, to: .sibling(target, overwrite: true))
                 written += 1
-                copies.append("\(target.lastPathComponent)\t\(source.path)")
+                copies.append("\(target.lastPathComponent)\t\(source.path)\t\(report.notes)\t\(report.notesSkipped)")
+                #expect(report.notes + report.notesSkipped == list.notes.count, "\(name)")
+                noted += report.notes > 0 ? 1 : 0
                 #expect(blocker == nil, "\(name)")
                 let copy = await MarkTest.open(target)
                 #expect(copy.policy.writeBlockers.isEmpty, "\(name)")
@@ -81,5 +99,6 @@ import Testing
                 .write(to: kept.appending(path: "list.txt"), atomically: true, encoding: .utf8)
         }
         #expect(written > books.count / 2)
+        #expect(noted > written * 9 / 10)
     }
 }
