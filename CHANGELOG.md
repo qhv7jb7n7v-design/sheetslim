@@ -5,6 +5,54 @@
 
 All notable changes by version. Full release notes (RU/EN) are in [docs/release-notes/](docs/release-notes/).
 
+## [Unreleased]
+
+Сравнение двух версий книги и более понятные экраны. / Comparing two versions of a workbook, and clearer screens.
+
+### Сравнение двух версий / Comparing two versions
+
+- «Файл → Сравнить книги…» показывает, чем новая версия отличается от старой: значения, формулы, строки, столбцы, листы,
+  примечания, объединения, имена. Вставленная строка не делает изменённым всё, что ниже. Обе книги только читаются. /
+  “File → Compare Workbooks…” shows how the new version differs from the old one: values, formulas, rows, columns, sheets,
+  notes, merged cells, names. An inserted row does not make everything below it changed. Both workbooks are only read.
+- Одинаковые правки подряд – одна строка списка, например «A2:A3799». Сначала идут листы с изменениями в ячейках. / The
+  same edit in cells one after another is one line of the list, for example “A2:A3799”. Sheets with changes in cells come
+  first.
+- Книга с отметками: копия новой версии, где изменения выделены цветом, в примечаниях сказано, что было и что стало, а
+  первый лист перечисляет всё. Сами ячейки не меняются, ваши примечания остаются. / A workbook with marks: a copy of the
+  new version where the changes are highlighted, notes say what was there and what is there now, and the first sheet lists
+  everything. The cells themselves do not change, and your notes stay.
+- Отчёт о сравнении сохраняется в PDF. / The comparison report is saved as a PDF.
+
+### Приложение / The app
+
+- Отчёты сохраняются в PDF (⇧⌘E); Markdown и JSON остались в том же меню. / Reports are saved as PDF (⇧⌘E); Markdown and
+  JSON are still in the same menu.
+- Пакет показывает точный размер копий до записи, а не примерный. Книги, с которыми нужно разобраться, собраны в разделе
+  «Требуют внимания», их можно открыть в новом окне. / A batch shows the exact size of the copies before writing, not an
+  estimate. Workbooks to deal with are gathered under “Need your attention” and can be opened in a new window.
+- Файл из Finder больше не занимает окно, где уже начата работа: он открывается в другом. Появилось меню «Открыть
+  недавние». / A file from Finder no longer takes a window where work has begun: it opens in another one. There is an “Open
+  Recent” menu.
+- Если закрыть окно или выйти, не сохранив исправленную копию, программа спросит. / If you close the window or quit without
+  saving a repaired copy, the app asks first.
+- Починка говорит, что проверить в копии, а итог начинается с исправленного. Для книги, которую починить нельзя, есть
+  шаги: что попробовать самому. / The repair says what to check in the copy, and its result begins with what was fixed. For
+  a workbook that cannot be repaired there are steps to try yourself.
+- Простой вид делит проблемы на «Проверьте сами» и «Это уберём мы», а под вопросом об именах показывает сами имена. / The
+  simple view divides the problems into “Check yourself” and “We take care of these”, and shows the names themselves under
+  a question about names.
+- «Цепочка вычислений» на экранах теперь называется «служебные записи о порядке вычислений». / On the screens the
+  “calculation chain” is now called “service records of the calculation order”.
+- Окно «Справка SheetSlim» (⌘?) с короткими ответами. / The “SheetSlim Help” window (⌘?) with short answers.
+
+### xlopt
+
+- Новая команда `xlopt compare`: показывает изменения между двумя версиями, отчёт – Markdown или JSON, а с `--out`
+  записывает копию с отметками. `--no-notes` – без примечаний. / A new command, `xlopt compare`: it shows the changes
+  between two versions, with a Markdown or JSON report, and with `--out` writes a copy with marks. `--no-notes` leaves the
+  notes out.
+
 ## [1.4.0]
 
 «Пакет»: много книг сразу. Один ответ на все книги, копии – в новой папке. / “Batch”: many workbooks at once. One answer

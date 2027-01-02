@@ -65,7 +65,7 @@ What it cannot do:
 | Format | What is available |
 | --- | --- |
 | .xlsx, .xlsm, .xltx, .xltm | analysis, all operations, repair and adaptation. Strict files: no repair or adaptation |
-| .xlsb | analysis without the content of sheets; recompression, calculation chain, thumbnail |
+| .xlsb | analysis without the content of sheets; recompression, service records of the calculation order, thumbnail |
 | .xlam (add-in) | analysis only |
 | .xls (Excel 97–2003) | not supported: save the workbook as .xlsx in Excel |
 | with a password to open | not supported: remove the password in Excel |
@@ -107,9 +107,10 @@ bottom of the screen says that the original file is not changed.
    takes a few seconds. “Cancel” returns to this step. You can also give
    [several workbooks or a folder](#several-workbooks-at-once).
 2. **Findings.** How much the workbook weighs now and how much the copy will weigh, what the app removes and what stays
-   the same. The details are under “What exactly we remove” and “What is wrong with the workbook”. While it says “≈ …,
-   refining…”, the size is still being calculated; you can click “Next” already. If something could not be worked out, a
-   yellow line says what: the app does not offer it.
+   the same. The details are under “What exactly we remove”. If the workbook has problems, they are listed under
+   “Problems found: …”: “Check yourself” is what only you can correct, “We take care of these” is what the copy will not
+   have. While it says “≈ …, refining…”, the size is still being calculated; you can click “Next” already. If something
+   could not be worked out, a yellow line says what: the app does not offer it.
 3. **Permissions.** Questions about what may be removed only with your consent. No checkbox is ticked in advance, and you
    may tick nothing; in a signed workbook the line under the heading says: “The first line is required, the rest is up to
    you.” If there is nothing to save without a tick, the app says: “There is nothing to save yet: tick what
@@ -120,6 +121,17 @@ bottom of the screen says that the original file is not changed.
    and compares it with the original workbook. “Cancel” stops the writing and returns to the previous step. Open the
    finished copy with “Open in Excel” or find it with “Show in Finder”. “Another workbook” starts again. The app did not
    open the copy in Excel: look at the main sheets before you replace the original with it.
+
+### Other ways to open a workbook
+
+- **From Finder.** Open the workbook with “Open With” or drag it onto the SheetSlim icon in the Dock. If the window
+  already has work in it (ticks, a comparison, a repair or a finished result), the app opens the workbook in another
+  window, and what you began stays where it is. Several files opened at once come as [one
+  batch](#several-workbooks-at-once).
+- **“File → Open Recent”.** macOS keeps this list; its item “Clear Menu” empties it.
+
+If you drag a workbook onto the window itself or click “Choose…”, it takes the place of what is in that window. If there
+is a repaired copy that you have not saved, the app asks first, see [Repairing a workbook](#repairing-a-workbook).
 
 ### What the app does by itself
 
@@ -138,14 +150,17 @@ rules is asked only if at least 100 of them would go.
 
 | Question | When to leave it off |
 | --- | --- |
-| “Reset the format of empty rows and columns past the data.” The sheet will look the same | If you will add data below or to the right: you will have to set the format there again, and 00123 may turn into 123 |
+| “Reset the format of empty rows and columns past the data”. The sheet will look the same | If you will add data below or to the right: you will have to set the format there again, and 00123 may turn into 123 |
 | “Remove unused names” (and links to other workbooks). These are cell names that the workbook itself does not use | If another workbook, a Word document or a query refers to them: it will show an error |
 | “Remove unused names that still work”. They often come with sheets copied from old workbooks | If you use these names yourself, or if another workbook, a Word document or a query refers to them. Hidden names may keep the settings of add-ins |
 | The question about sheets without data: empty cells that show nothing are removed | If there are blank forms to fill in among them: the format of the empty cells will be lost, and 00123 may turn into 123 |
 | The question about merging identical cell styles. Cells will look the same | If you plan to change these styles separately: an edit will change all their cells at once |
-| “Merge identical conditional formatting rules.” Cells will look the same | If you plan to change colors in separate areas: they will share one rule |
+| “Merge identical conditional formatting rules”. Cells will look the same | If you plan to change colors in separate areas: they will share one rule |
 | “Reset printer settings on sheets”. Paper, orientation and margins stay | If you print from a special tray or on both sides: you will have to set that again. We have not tested printing |
-| “Clean sheets and styles.” (in workbooks with macros). Unneeded empty cells are removed: a macro that looks for the last row, or reads the format of empty cells, may work differently. Styles that the workbook does not use are removed: a macro that refers to one of them by name will stop with an error | If you cannot check the macros on the copy |
+| “Clean sheets and styles” (in workbooks with macros). Unneeded empty cells are removed: a macro that looks for the last row, or reads the format of empty cells, may work differently. Styles that the workbook does not use are removed: a macro that refers to one of them by name will stop with an error | If you cannot check the macros on the copy |
+
+Under a question about names there is a line “Show the names: …”, “Show the links: …” or one with both: click it to see
+what exactly will go from the workbook.
 
 A question may carry extra sentences: about macros, Power Query queries, ActiveX buttons and fields, formulas, or that the
 macros could not be read. Read them before you tick. If you chose only a part of what the question is about in the
@@ -157,9 +172,9 @@ Everything else is not turned into a question. A signed workbook also needs your
 
 ### What it does not do
 
-In the simple view the app does not offer to remove the calculation chain in a workbook with iterative calculation. You
-can do this in the advanced view. If there is something to gain there, the “Permissions” step says under “Details”: “Up
-to … more can be removed in the advanced view.”
+In the simple view the app does not offer to remove the service records of the calculation order in a workbook with
+iterative calculation. You can do this in the advanced view. If there is something to gain there, the “Permissions” step
+says under “Details”: “Up to … more can be removed in the advanced view.”
 
 ### Simple and advanced view
 
@@ -183,7 +198,8 @@ the copies. The original workbooks are not changed.
 
 - Drop several files, a folder, or both onto the window.
 - Or click “Choose…” (⌘O) and select them there.
-- Or select several workbooks in Finder and open them in SheetSlim with “Open With”.
+- Or select several workbooks in Finder and open them in SheetSlim with “Open With”. They come as one batch. If the
+  window already has other work in it, the batch opens in a new window.
 
 From a folder the app takes the Excel workbooks that lie directly in it. It does not look into folders inside, it only
 says how many there are: open their workbooks separately. It skips hidden and service files. A single file opens in the
@@ -192,10 +208,12 @@ usual [simple view](#simple-view).
 ### Four steps
 
 1. **Workbooks.** “Checking workbooks: …”, two at a time. “Cancel” returns to the empty window.
-2. **Findings.** How many workbooks can be made smaller or optimized and how much they weigh. Below are the workbooks
-   with checkboxes, the heaviest first. Clear the tick of the workbooks that should be left alone. Workbooks with
-   “(optimized)”, “(оптимизировано)” or “(fixed)” in the name look like finished copies and are not ticked. Under the
-   list are “We will skip: …” and “Already compact: …”; click the line to see the names and the reasons.
+2. **Findings.** The screen says how many workbooks the app received, how many can be made smaller, how many need
+   your attention and how many are already compact. Below are what the app will remove and the workbooks with
+   checkboxes, the heaviest first. Clear the tick of the workbooks that should be left alone. Workbooks with
+   “(optimized)”, “(оптимизировано)” or “(fixed)” in the name look like finished copies and are not ticked. Above the
+   list is the section [“Need your attention”](#workbooks-that-need-your-attention), below it “Already compact: …”:
+   click that line to see the names.
 3. **Permissions.** One answer for all the ticked workbooks. The questions are the same as
    [for one workbook](#what-it-asks-about). Under a question you see how many workbooks have it, and “Show the workbooks”
    lists them. Each workbook gets only what was asked about it. Nothing is ticked in advance. If there is nothing to
@@ -204,21 +222,30 @@ usual [simple view](#simple-view).
    2026-12-27 10.45”, and saves the copies into it. The copies are named as for one workbook. If two names are the same,
    the second gets a number. Existing files are not replaced.
 
-Sizes with “≈” are an estimate. For workbooks that are already packed well it may be too high. The exact sizes are shown
-at the end.
+**The sizes are exact, not approximate.** The app packs every workbook beforehand without writing anything, so “before”
+and “after” appear one by one. While it counts, the line “Working out the exact size: 1 of 3” stands in place of the
+total. You do not have to wait: “Next” and “Save Copies…” work earlier too. After a new tick the sizes are counted
+again. If the size of a workbook could not be worked out, the app says so and leaves it out of the sum. If a copy would
+not be smaller, the app says so next to the workbook and does not save a copy.
 
 Before writing, each workbook is opened again. If it has changed since the check, no copy is saved. A copy is the same as
 the one you would get if you opened that workbook by itself in the simple view and ticked the same.
 
-### What is skipped
+### Workbooks that need your attention
 
-- Files that cannot be optimized: for example, the old .xls format, a workbook with a password, a damaged workbook, an
-  add-in.
-- **Workbooks that Excel may not open and that the app can repair.** Open such a workbook by itself: the app will offer a
-  [repair](#repairing-a-workbook).
-- Files that could not be read, and workbooks for which no plan could be made.
+“Need your attention” lists what the batch cannot handle. The reason is next to each file.
 
-The reason is shown next to each. `.xlsb` workbooks are only compressed.
+- **Workbooks that Excel may not open.** The app will show the cause and what it can [repair](#repairing-a-workbook) or
+  [adapt](#a-workbook-from-google-sheets).
+- **Workbooks for which no plan could be made,** workbooks that can only be inspected, add-ins and files with the wrong
+  extension.
+- **Files that the app does not work with:** the old .xls format, a workbook with a password, a damaged file, a file
+  that is not an Excel workbook.
+
+The first two kinds have the button “Open in New Window”: you can deal with such a workbook there, and the batch stays
+where it is. The other workbooks of the batch do not wait for it. At the end these files are in the list “Skipped”.
+
+`.xlsb` workbooks are only compressed.
 
 Signed workbooks are written only if you tick “Save copies of signed workbooks without a valid signature”. Without the
 tick the other copies are saved as usual.
@@ -241,8 +268,8 @@ macros and compare the results.
 - Folders inside folders are not looked into.
 - The app does not check whether the workbooks refer to each other. When you remove names, remember that another workbook
   may rely on them.
-- Workbooks are only made smaller. There is no repair and no adaptation of workbooks from Google Sheets here: open such a
-  workbook by itself.
+- Workbooks are only made smaller. There is no repair and no adaptation of workbooks from Google Sheets here: click
+  “Open in New Window” next to such a workbook.
 - There is no advanced view and no saving of reports: to get a report, open the workbook by itself.
 
 ## Analyzing a workbook
@@ -283,9 +310,9 @@ To save a report, choose “File → Export Report”:
 - **Markdown** — the same text for editors and systems that understand it;
 - **JSON** — for other programs.
 
-A very long report does not go into the PDF whole: then its beginning and its end say how many lines are missing. The
-Markdown has all of it. A report contains the names of the file and the sheets: before you send it to anyone, see [what
-saved reports contain](#what-saved-reports-contain).
+A very long report does not go into the PDF whole: the limit is 20,000 lines or about 6 MB of text. Then its beginning
+and its end say how many lines are missing. The Markdown and the JSON have all of it. A report contains the names of the
+file and the sheets: before you send it to anyone, see [what saved reports contain](#what-saved-reports-contain).
 
 ## Problems
 
@@ -340,47 +367,52 @@ in the strict Open XML format (Strict).
 1. **Workbook.** Open the file. If there is a cause, the next screen is called “Excel may not open this workbook” and lists
    what is in the way. In the advanced view, click “Repair the Workbook” in the “Problems” or “Optimization” section.
    If the workbook cannot be repaired, the button there is “Show the Reason”.
-2. **Repair.** Under the heading “What we will fix” there are checkboxes. One is for all the fixes that do not change the
-   data, formulas or look of the sheets, and there is one for each kind of noticeable change. The text under a checkbox says
-   what will change and when to leave it off, and “Show the changes” opens a list: the place, before, after, what is lost.
-   Nothing is ticked in advance.
+2. **Repair.** Under the heading “What we will fix” there are checkboxes. One is for all the fixes that do not change
+   the data, formulas or look of the sheets, and there is one for each kind of noticeable change. The text under a
+   checkbox says what will change and what to check in the copy, and “Show the changes” opens a list: the place, before,
+   after, what is lost. Nothing is ticked in advance.
 3. Tick every line and click “Repair the Workbook”. **Every line has to be ticked:** one cause left may keep Excel from
-   opening the workbook. Until then the button is not available. If you do not agree with a fix, correct that place in the
-   program that made the workbook and open the file here again.
+   opening the workbook. Until then the button is not available, and the line at the bottom says “Changes left to agree
+   to: …”. If you do not agree with a fix, correct that place in the program that made the workbook and open the file
+   here again.
 4. **Permissions.** The repaired workbook can be made smaller at once: the app asks what else to remove, as in the
    [simple view](#simple-view). You do not have to tick anything. If there is nothing to ask, you see “Now save the copy”
    instead of this step.
-5. **Copy.** Click “Save the Copy…”. You get one file, both repaired and made smaller. The app suggests the name
-   “Book (fixed).xlsx”, the same in the Russian and the English interface.
+5. **Copy.** Click “Save the Copy…”. You get one file, both repaired and made smaller. The app suggests the name “Book
+   (fixed).xlsx”, the same in the Russian and the English interface. The result begins with “Causes fixed: …”; below it
+   you see what was checked and what was changed.
 
-**Until you click “Save the Copy…”, there is no copy.** The app keeps the fixes in a temporary file and removes it after
-saving, when you quit and when you open another workbook. “Cancel” stops the repair, and your ticks stay.
+**Until you click “Save the Copy…”, there is no copy.** The app keeps the fixes in a temporary file. If you close the
+window, quit the app or open another workbook in this window, it asks, for example: “The repaired copy is not saved.
+Close?” “Go Back to the Workbook” leaves everything as it is. “Close without Saving” removes the fixes, and later you
+will have to repair the workbook again. Either way the original file stays as it was. “Cancel” during the repair stops
+it, and your ticks stay.
 
 ### What the app repairs
 
 The table lists the names of the checkboxes. On the screen you see only those that your workbook needs.
 
-| Checkbox | What changes | When to leave it off |
+| Checkbox | What changes | What to check in the copy |
 | --- | --- | --- |
-| “Fix errors in how the file was written” | Data, formulas and the look of the sheets stay the same | There is no reason to leave it off |
-| “Fix places where something is already gone” | Places that point to drawings, colors, texts or sheets that are not in the file. The app cannot bring back what is gone | You have an earlier copy with everything in place |
-| “Fix an extra quote in a number format” | Only the format is corrected, the numbers stay the same | You cannot check on the copy how these numbers look |
-| “Put a lost sheet back in place” | A sheet that is in the file, but that the workbook does not refer to, appears again | The sheet was deleted on purpose |
-| “Fix drop-down lists” | The lists hold the same values. The function `INDIRECT` takes the place of a direct reference to a table: Excel does not follow the name inside it | You plan to rename the table: the list would stop working |
-| “Cut headers and footers to 255 characters” | The end of the text will not be printed | You need the whole header or footer |
-| “Replace a wrong font name” | The text may become a little wider or narrower | The print layout matters |
-| “Calculate again the cells that hold something other than a number” | Excel calculates the whole workbook when it opens: today’s date and random numbers will be updated | You need the numbers calculated earlier |
-| “Replace a wrong font size” | The main font size of the workbook is used | You know the right size |
-| “Write the error #NUM! in place of values that are not numbers” | Formulas that use these cells will show an error too | You know the right numbers |
-| “Use the standard colors and fonts” | Some cells may look different: the workbook’s own set is no longer in the file | You have an earlier copy of the workbook |
-| “Shorten sheet names to 31 characters” | You can enter a name of your own. The app corrects the references to the sheet inside the workbook, but not in macros, queries and formulas that build the name from text | Another workbook refers to the sheet |
-| “Give the names to each sheet separately” | On each sheet a name points to that sheet’s own cells | A name should point to one common sheet |
-| “Shorten text that is too long for a cell” | The cell keeps the start, 32,767 characters. The full text stays in the original workbook | The workbook itself needs all of the text |
-| “Replace the rounding function” | A similar function that Excel understands is used; the result may change | The number and the rounding step may have different signs |
-| “Keep the numbers instead of formulas with a wrong address” | The cell keeps its last value, but it will not be calculated again | You know the right address |
-| “Fill in empty table headings” | The headings get the names of the table columns | A heading should be different |
-| “Replace the text in table headings” | The name of the table column replaces the text in the cell | The text in the cell is right |
-| “Use the ordinary font where none is described” | Some cells may look different | You have an earlier copy with the right fonts |
+| “Fix errors in how the file was written” | Data, formulas and the look of the sheets stay the same | Nothing. Without this Excel may not open the copy |
+| “Fix places where something is already gone” | Places that point to drawings, colors, texts or sheets that are not in the file. The app cannot bring back what is gone | What is missing on the sheets. If you have an earlier copy with everything in place, better use that one |
+| “Fix an extra quote in a number format” | Only the format is corrected, the numbers stay the same | How these numbers look |
+| “Put a lost sheet back in place” | A sheet that is in the file, but that the workbook does not refer to, appears again | What is on this sheet. If you do not need it, you can delete it there |
+| “Fix drop-down lists” | The lists hold the same values. The function `INDIRECT` takes the place of a direct reference to a table: Excel does not follow the name inside it | Open one of the lists: is everything there? If you rename the table later, you will have to correct the lists by hand |
+| “Cut headers and footers to 255 characters” | The end of the text will not be printed | How the headers and footers look before printing |
+| “Replace a wrong font name” | The text may become a little wider or narrower | Whether the text fits in the cells and on the printed pages |
+| “Calculate again the cells that hold something other than a number” | Excel calculates the whole workbook when it opens: today’s date and random numbers will be updated | Whether the totals are right |
+| “Replace a wrong font size” | The main font size of the workbook is used | Whether the size suits you. You can change it there |
+| “Write the error #NUM! in place of values that are not numbers” | Formulas that use these cells will show an error too | The cells with `#NUM!`. If you know the right numbers, enter them there |
+| “Use the standard colors and fonts” | Some cells may look different: the workbook’s own set is no longer in the file | The colors and fonts on the sheets. An earlier copy of the workbook may still have them |
+| “Shorten sheet names to 31 characters” | You can enter a name of your own. The app corrects the references to the sheet inside the workbook, but not in macros, queries and formulas that build the name from text | Other workbooks that take data from this sheet: you will have to correct the name there by hand |
+| “Give the names to each sheet separately” | On each sheet a name points to that sheet’s own cells | Whether the results of the formulas with these names are right |
+| “Shorten text that is too long for a cell” | The cell keeps the start, 32,767 characters. The full text stays in the original workbook | Whether you need the end of the text there |
+| “Replace the rounding function” | A similar function that Excel understands is used; the result may change | Whether the numbers are right. If the number and the rounding step have different signs, the result may change |
+| “Keep the numbers instead of formulas with a wrong address” | The cell keeps its last value, but it will not be calculated again | Whether the numbers are right. If you know the address, enter the formula there again |
+| “Fill in empty table headings” | The headings get the names of the table columns | Whether the headings suit you. You can correct them there |
+| “Replace the text in table headings” | The name of the table column replaces the text in the cell | Whether the headings suit you. You can correct them there |
+| “Use the ordinary font where none is described” | Some cells may look different | How the text looks. You can choose the font again there |
 
 In a signed workbook one more required line comes first: the signature of the copy will no longer be valid, see
 [Signed workbooks](#signed-workbooks).
@@ -388,7 +420,8 @@ In a signed workbook one more required line comes first: the signature of the co
 ### What the app only names
 
 If even one cause cannot be fixed, there is no repair: Excel might not open such a copy either. The screen is called “We
-cannot repair this workbook” and shows where the cause is and what you can do yourself. This happens if:
+cannot repair this workbook” and shows where the cause is and [what you can try](#what-you-can-try-yourself). This
+happens if:
 
 - cells use formatting that is not in the file;
 - the file still has a list of formulas that are no longer on the sheets;
@@ -404,8 +437,20 @@ cannot repair this workbook” and shows where the cause is and what you can do 
 - there is more than one way to correct it, and the app does not know the right one;
 - more than 500,000 places need a fix.
 
-Correct these places in the program that made the workbook and open the file here again: SheetSlim will repair the rest, if
-anything is left.
+### What you can try yourself
+
+On the same screen, under “What you can try”, there are steps to take in order:
+
+1. Try opening the workbook in Excel. If Excel offers to repair it, agree and save the workbook under a new name.
+2. If that does not work, open it in another program: Google Sheets, Numbers or LibreOffice. Google Sheets will receive
+   your workbook for this: if it holds anything you may not share, take a program on your own Mac.
+3. Correct there the places that SheetSlim named, and save the workbook as .xlsx.
+4. Open the saved file here again.
+
+What SheetSlim will then fix itself is written below on the same screen. It does not know whether another program will
+open the workbook: that depends on the file. If it is about a Google formula, the steps are different: correct it in the
+Google spreadsheet, download the spreadsheet again and open it here. If there are more than 500,000 places, there are no
+steps.
 
 ### What the app does not promise
 
@@ -464,11 +509,12 @@ can adapt the workbook: write a copy where such formulas are changed. The origin
    “Findings” step, and in the advanced view in “Problems”. If there is no button, there is nothing to
    change, or the app cannot do it.
 3. **Changes.** Under the heading “What we will change” there are checkboxes, one for each kind of change. “Show the
-   changes” opens a list: the place, before, after. Nothing is ticked in advance. Tick every line and click “Adapt for
-   Excel”: you cannot make only some of the changes.
+   changes” opens a list: the place, before, after. The text under a checkbox says what to check in the copy. Nothing is
+   ticked in advance. Tick every line and click “Adapt for Excel”: you cannot make only some of the changes.
 4. **Permissions.** The workbook can be made smaller at once, as in the [simple view](#simple-view). You do not have
    to tick anything.
-5. **Copy.** Click “Save the Copy…”. The app suggests the name itself: “Book (fixed).xlsx”.
+5. **Copy.** Click “Save the Copy…”. The app suggests the name itself: “Book (fixed).xlsx”. If you close the workbook
+   earlier, the app [asks about the unsaved copy](#how-to-repair).
 
 If Excel can open the workbook as it is, you do not have to adapt it. “Back” returns to making it smaller; in the advanced
 view, “Go Back to the Workbook without the Changes” does.
@@ -477,13 +523,13 @@ view, “Go Back to the Workbook without the Changes” does.
 
 On the screen you see only the checkboxes that your workbook needs.
 
-| Checkbox | What changes | When to leave it off |
+| Checkbox | What changes | What to check in the copy |
 | --- | --- | --- |
-| “Write cells the way Excel reads them” | The values and the meaning of the formulas stay the same. `MINIFS`, `IFS` and `LAMBDA` belong here, for example | There is no reason to leave it off |
-| “Make formulas work again, though the answers may differ from Google” | Formulas such as `SORT` and `UNIQUE` calculate again. Each place says how the answer may differ | The answers have to be the same, and you cannot compare them with the Google spreadsheet |
-| “Replace formulas with similar Excel formulas” | Descending sorts, ranges in `{…}` and some other formulas are written in another way | You cannot compare these cells with the Google spreadsheet |
-| “Keep the last values instead of formulas” | The numbers and texts are the same but will not follow the data | You need the formulas in the copy: they stay only in the original workbook |
-| “Bring back errors that became plain text” | A text such as `#N/A` becomes a real error, and sums with it show an error too | You need the sums without errors: correct the cells in Google first |
+| “Write cells the way Excel reads them” | The values and the meaning of the formulas stay the same. `MINIFS`, `IFS` and `LAMBDA` belong here, for example | Nothing: only the way they are written changes |
+| “Make formulas work again, though the answers may differ from Google” | Formulas such as `SORT` and `UNIQUE` calculate again. Each place says how the answer may differ | Whether these cells match the Google spreadsheet |
+| “Replace formulas with similar Excel formulas” | Descending sorts, ranges in `{…}` and some other formulas are written in another way | Whether these cells match the Google spreadsheet |
+| “Keep the last values instead of formulas” | The numbers and texts are the same but will not follow the data | Whether the values are right. The formulas themselves stay only in the original workbook |
+| “Bring back errors that became plain text” | A text such as `#N/A` becomes a real error, and sums with it show an error too | The sums that take these cells |
 
 How the answer may differ:
 
@@ -561,10 +607,15 @@ only reads both versions.
    press “Swap”.
 3. Press “Compare”. The changes are shown sheet by sheet; you can search them and filter them by kind.
 
+First come the sheets where cells, formatting, rows or columns changed, in the order of the workbook. After them come
+the others: new, removed and renamed ones and those where Excel only recalculated formulas. The changes of the whole
+workbook, such as names, are at the end.
+
 An inserted row or column does not make every cell below it or to its right changed: the app first finds which rows and
 columns correspond. If the table has a column whose values do not repeat, for example an item code, choose it in “Match
-the rows by a column…”: this is more exact. The same edit in neighboring cells of one column or row is one entry. Cells
-that nobody edited and Excel only recalculated are shown apart.
+the rows by a column…”: this is more exact. If three or more neighboring cells of one column or row have the same
+edit, the list has one line for them: for example, “A2:A3799”. The counts still include every cell. Cells that nobody
+edited and Excel only recalculated are shown apart.
 
 Values, formulas, rows, columns, sheets, notes, merged cells and defined names are compared. Of charts, images, macros and
 links the app only says that they changed. Cell formatting is compared if you tick “Compare the formatting too”. What
@@ -577,12 +628,15 @@ this is added:
 
 - **The sheet “Changes”** comes first. It lists everything that changed. Removed rows, columns and sheets are only there.
 - **Color.** Changed, added and moved cells are highlighted by conditional formatting.
-- **Notes.** They say what was there and what is there now. Neighboring cells with the same edit have one note, at the
-  first of them; an added row or column has it at its first filled cell. If a cell already has a note of yours, it stays and
-  no second one is added. When there are very many changes, not all of them get notes: the app says how many have none.
-  What was removed cannot have a note: the new version does not have those cells.
+- **Notes.** They say what was there and what is there now. If three or more neighboring cells of one column or row have
+  the same edit, there is one note, at the first of them, and it names all these cells. An added row or column has it at
+  its first filled cell. If a cell already has a note of yours, it stays and no second one is added. When there are very
+  many changes, not all of them get notes: the app says how many have none. What was removed cannot have a note: the new
+  version does not have those cells.
 
-If you need no more than the list, “Save a Report…” writes it to a file of its own.
+If you do not need a workbook with marks, “Save a Report…” writes the same list to a PDF. A very long list does not go
+into it whole, just like [the analysis report](#analyzing-a-workbook). The command `xlopt compare` with `--report`
+writes all of it.
 
 ### How to remove the marks
 
@@ -629,7 +683,7 @@ checkboxes on the “Permissions” step instead of the window. In `xlopt` you w
 | In the window | When it is asked | What you risk | Name for `--confirm` |
 | --- | --- | --- | --- |
 | Digital signature | the workbook is signed, with any operation | the signature of the copy becomes invalid | `signedPackage` |
-| Iterative calculation | the calculation chain is removed, and iterative calculation is on or could not be determined | the result may change after a recalculation | `iterativeCalculation` |
+| Iterative calculation | the service records of the calculation order are removed, and iterative calculation is on or could not be determined | the result may change after a recalculation | `iterativeCalculation` |
 | Printer settings | printer settings are removed | the tray, two-sided printing and other driver settings are reset | `printerSettingsReset` |
 | Used range | empty cells or formats are removed in a workbook with macros | a macro may go through fewer rows | `usedRangeChange` |
 | Format for future input | formats of rows and columns past the data are removed | the format has to be set again, and 00123 entered later may turn into 123 | `futureInputFormat` |
@@ -658,11 +712,10 @@ Card: “Pack the file more tightly”.
 
 **When not to select it:** we know of no such case.
 
-### Removal of the calculation chain (calcChain)
+### Removal of the service records of the calculation order (calcChain)
 
-Card: “Remove the calculation chain”.
-`PKG-003`, low risk. Removes an internal list with the order of calculation. Excel builds it again when it recalculates.
-Formulas and values stay.
+Card: “Remove the service records of the calculation order”. `PKG-003`, low risk. Removes the list of the order in which
+Excel calculated the formulas. Excel builds it again when it recalculates. Formulas and values stay.
 
 **When not to select it:** iterative calculation is on in the workbook and the result depends on the order of
 recalculation. If such calculation is on, or this could not be determined, the risk is medium and the confirmation
@@ -815,9 +868,9 @@ Names and external links are searched for in the text of the macros too. A name 
 found, and the same goes for a style name. If the text of the macros cannot be read, the only names removed are the
 broken ones and those that point to other workbooks.
 
-In the simple view the “Findings” step says: “This workbook has macros. We copy them unchanged and never run them.”
-Everything that needs your consent only because of macros is gathered in one question, “Clean sheets and styles”. The
-other questions stay separate, with a sentence added:
+In the simple view the “Findings” step says: “The macros stay as they are. We do not run them.” Everything that needs
+your consent only because of macros is gathered in one question, “Clean sheets and styles”. The other questions stay
+separate, with a sentence added:
 
 - resetting the format of empty rows and columns: “A macro that looks for the last row, or reads the format of empty
   cells, may work differently”;
@@ -878,9 +931,9 @@ can only be inspected in the advanced view.
 
 ### When the workbook is already compact
 
-“This workbook is already compact. Nothing unneeded was found. There is no reason to save a copy.” This is not an error:
-the app has nothing to remove in this workbook, or removing it would not make the file smaller. No copy is created, and
-“Another workbook” starts again.
+The screen says “This workbook is already compact”, and below: “Nothing unneeded was found. There is no reason to save a
+copy.” This is not an error: the app has nothing to remove in this workbook, or removing it would not make the file
+smaller. No copy is created, and “Another workbook” starts again.
 
 The app says the same if the copy would be only slightly smaller: by less than 10 KB and less than 1%. Then, or if there
 is still something to remove in the advanced view, the second line is different: “It can hardly be made any smaller. There
@@ -1311,7 +1364,8 @@ Expand “What stays as it is, and why” below the cards. Common reasons:
 - a formula reads cell formats through `CELL`, or the workbook has Excel 4.0 macros;
 - the workbook holds too many ranges, rules or formulas, or has unusually large tags: reading has limits;
 - the sheet is not in UTF-8 or has unexpected markup: usually only that sheet is skipped;
-- the calculation chain, the thumbnail or the printer settings are only called that in the file, but are another part;
+- the service records of the calculation order, the thumbnail or the printer settings are only called that in the file,
+  but are another part;
 - it is an `.xlsb` file: its sheets are neither checked nor changed;
 - the name is used in the workbook, in a macro or a query, or it is a built-in name of Excel;
 - a formula, a chart or a rule holds the external link, or a link that stays would get a new number in a place that is not
@@ -1342,7 +1396,13 @@ it cannot be read.
 
 **The app says “We cannot repair this workbook”.**
 There is at least one cause that it cannot fix, and with it Excel might not open the copy either. The screen says what is in
-the way and what to do; more in [What the app only names](#what-the-app-only-names).
+the way and what to do; more in [What you can try yourself](#what-you-can-try-yourself).
+
+**I opened a workbook from Finder, and it appeared in another window.**
+This is on purpose: the earlier window has work that you began. Nothing is lost; use the “Window” menu to switch.
+
+**The PDF does not have the whole report.**
+It is longer than 20,000 lines or about 6 MB of text. Save it as Markdown or JSON: “File → Export Report”.
 
 **The repaired copy did not open in Excel.**
 There is a cause that the app does not know of. Let Excel repair the copy and compare the result with the original workbook.

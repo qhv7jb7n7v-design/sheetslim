@@ -33,8 +33,8 @@
 
 Создаёт уменьшенную копию книги:
 
-- **упаковка:** пересжимает части файла, удаляет цепочку вычислений, миниатюру и — с вашего согласия — настройки
-  принтера;
+- **упаковка:** пересжимает части файла, удаляет служебные записи о порядке вычислений, миниатюру и – с вашего согласия –
+  настройки принтера;
 - **пустые ячейки за данными**, в которых ничего не видно, удаляет; в книгах с макросами — только с подтверждением;
 - **формат, заранее заданный для пустых строк за данными,** убирает — только с подтверждением. У пустых столбцов —
   лишь если от него не зависит высота строк, поэтому формат столбцов часто остаётся;
@@ -184,9 +184,13 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 Подробная справка: что делает каждая операция, чем рискуете и что значат отказы — [docs/help/ru.md](docs/help/ru.md).
 
-**Приложение.** Перетащите в окно книгу, несколько книг или папку – или нажмите «Выбрать…» (⌘O). Одну книгу можно также открыть книгу в Finder через
-«Открыть в программе → SheetSlim». Дальше нажимайте «Далее» и в конце «Сохранить копию…». Анализ можно отменить клавишей Esc. Каждое окно
-показывает свой файл, новое окно — ⌘N.
+**Приложение.** Перетащите в окно книгу, несколько книг или папку – или нажмите «Выбрать…» (⌘O). Книги можно открыть
+и из Finder через «Открыть в программе → SheetSlim», а недавние – через «Файл → Открыть недавние». Дальше нажимайте
+«Далее» и в конце «Сохранить копию…». Анализ можно отменить клавишей Esc. Каждое окно показывает свой файл или свои
+несколько книг, новое окно – ⌘N. Если в окне уже начата работа, файл из Finder откроется в другом.
+
+Сравнить две версии книги: «Файл → Сравнить книги…» (⇧⌘D). Короткие ответы на вопросы – «Справка → Справка SheetSlim»
+(⌘?).
 
 Расширенный вид — ⌘2, обратно в простой — ⌘1. В расширенном к операциям ведёт кнопка «Оптимизировать книгу…» на «Обзоре»
 (⇧⌘O), копию сохраняет ⌘S. Сохранить отчёт анализа: «Файл → Экспорт отчёта → PDF…» (⇧⌘E), «Markdown…» или «JSON…». Отчёт об
@@ -644,8 +648,8 @@ that Excel will open it. Details are in the [help](docs/help/en.md#repairing-a-w
 
 It makes a smaller copy of a workbook:
 
-- **packaging:** it recompresses the parts of the file and removes the calculation chain, the thumbnail and, with your
-  consent, the printer settings;
+- **packaging:** it recompresses the parts of the file and removes the service records of the calculation order, the
+  thumbnail and, with your consent, the printer settings;
 - **empty cells past the data** that show nothing are removed; in workbooks with macros, only with confirmation;
 - **the format set in advance for empty rows past the data** is removed, only with confirmation. For empty columns, only
   if the row heights do not depend on it, so column formats often stay;
@@ -793,10 +797,12 @@ example with `curl -LO <file address from the Releases page>`.
 
 Full help — what each operation does, what you risk and what a refusal means: [docs/help/en.md](docs/help/en.md).
 
-**The app.** Drag a workbook, several workbooks or a folder into the window, or click “Choose…” (⌘O). For one workbook
-you can also use Open With → SheetSlim in
-Finder. Then click
-“Next” and, at the end, “Save the Copy…”. Esc cancels the analysis. Each window shows its own file; ⌘N opens a new one.
+**The app.** Drag a workbook, several workbooks or a folder into the window, or click “Choose…” (⌘O). You can also open
+workbooks from Finder with Open With → SheetSlim, and recent ones with File → Open Recent. Then click “Next” and, at
+the end, “Save the Copy…”. Esc cancels the analysis. Each window shows its own file or its own batch; ⌘N opens a new one. If work has begun in a window, a file from Finder opens in another.
+
+To compare two versions of a workbook: File → Compare Workbooks… (⇧⌘D). Short answers to questions: Help → SheetSlim Help
+(⌘?).
 
 ⌘2 opens the advanced view, ⌘1 returns to the simple one. In the advanced view, “Optimize the Workbook…” on the
 “Overview” (⇧⌘O) leads to the operations, and ⌘S saves the copy. To save the analysis report: File → Export Report →
