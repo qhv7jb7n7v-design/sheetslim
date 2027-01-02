@@ -66,7 +66,7 @@ struct RepairListSaving: ViewModifier {
             _ = QuitGuard.shared.guarded(cleans: true) {
                 let outcome = await OffMain.run {
                     // the list may have half a million lines
-                    let list = ContentPresenter(language: language).listFile(input)
+                    let list = ContentPresenter(language: language).listFile(input, isSaved: copy != nil)
                     return Result { try RepairListWriter.write(list, to: target, sparing: books) }
                 }
                 if case .failure(let error)? = outcome {

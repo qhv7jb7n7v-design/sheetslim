@@ -309,6 +309,18 @@ public final class SimpleFlow {
         request(plan.questions, model: model)
     }
 
+    /// "Save…" of the question before the window closes: the copy with what is ticked now. The questions that are not on
+    /// the screen count for nothing, and the sheet of the model asks what is still to be agreed to.
+    func saveAsTicked(plan: SimplePlan, model: OptimizationModel) {
+        guard model.canSave else { return }
+        let seen = step(plan: plan, model: model) == .permissions ? plan.questions : []
+        remember(model) {
+            $0.showsSignatureHint = false
+            $0.asked = Asked(selection: model.selection, questions: Set(seen.map(\.id)))
+        }
+        request(seen, model: model)
+    }
+
     /// Whether the step 3 has been on the screen for long enough. A press that came too early starts the wait again, so
     /// a key that is held does not get through.
     private func isRead(_ model: OptimizationModel) -> Bool {

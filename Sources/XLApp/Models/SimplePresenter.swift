@@ -161,7 +161,7 @@ struct SimplePresenter: Sendable {
     private func ofSize(
         _ finding: SimpleFinding, plan: SimplePlan?, screen: PlanScreen?, report: ReportScreen, hasMacros: Bool
     ) -> SimpleFoundScreen {
-        let problems = problems(report, finding == .optimizable ? plan : nil, screen)
+        let problems = problems(report, finding == .optimizable ? plan : nil, screen, known: plan)
         switch finding {
         case .loading:
             return SimpleFoundScreen(title: string(.optimizeLoading), lines: [])
@@ -283,7 +283,10 @@ struct SimplePresenter: Sendable {
 
     /// What the user has to look at, open, and what the copy of this very workbook will be without, closed. Without a
     /// plan everything is for the user.
-    private func problems(_ report: ReportScreen, _ plan: SimplePlan?, _ screen: PlanScreen?) -> [SimpleDisclosure] {
+    /// `known`: the plan also when no copy is offered, for why we leave something alone.
+    private func problems(
+        _ report: ReportScreen, _ plan: SimplePlan?, _ screen: PlanScreen?, known: SimplePlan?
+    ) -> [SimpleDisclosure] {
         // why it may not open stands above, open
         let rows = report.problems.filter { $0.topic != .opening }.flatMap(\.rows)
         guard !rows.isEmpty else { return [] }
@@ -292,7 +295,7 @@ struct SimplePresenter: Sendable {
             if let words = plan.flatMap({ ourWords(row, plan: $0, screen: screen) }) {
                 ours.append(SimpleItem(id: index, title: row.finding.message, text: string(words)))
             } else {
-                yours.append(SimpleItem(id: index, title: row.finding.message, text: Self.yourWords(row)))
+                yours.append(SimpleItem(id: index, title: row.finding.message, text: yourWords(row, known, screen)))
             }
         }
         func number(_ items: [SimpleItem]) -> TextArgument { .integer(Int64(items.count)) }
@@ -306,6 +309,70 @@ struct SimplePresenter: Sendable {
         }
         found[0].heading = report.problemsSummary
         return found
+    }
+
+    /// What there is to say of something the person might expect from us.
+    private struct Why {
+        let text: String
+        /// "They can be deleted" next to why we do not do that is no advice.
+        var replacesAdvice = true
+    }
+
+    /// Why we do not do this ourselves, from the plan of this very workbook. nil: not work for us, or not known.
+    private func why(_ row: ReportProblemRow, _ plan: SimplePlan?, _ screen: PlanScreen?) -> Why? {
+        let code = row.finding.code
+        func isSaid(_ note: String) -> Bool { screen?.notDone.contains { $0.code == note } == true }
+        if code == "A-02.externalLinksPresent" {
+            let asked = plan.map(linksAsked) ?? 0
+            if asked == 0 {
+                return isSaid("LINK-001.nothingUnused")
+                    ? Why(text: string(.simpleFoundWhyLinksUsed), replacesAdvice: false) : nil
+            }
+            let words = string(.simpleFoundLinksAsked, .integer(Int64(asked)))
+            return Why(text: asked < row.finding.objects.count ? words + " " + string(.simpleFoundLinksRest) : words)
+        }
+        guard let operation = ProblemCatalog.kind(of: FindingCode(rawValue: code))?.operation?.rawValue else {
+            return nil
+        }
+        if code == "A-02.definedNamesWithRefError", isSaid("NAME-001.nothingUnused") {
+            return Why(text: string(.simpleFoundWhyNamesUsed), replacesAdvice: false)
+        }
+        func isIts(_ id: String) -> Bool { id == operation || id.hasPrefix(operation + ".") }
+        if plan?.advancedOnly.contains(where: { isIts($0.rawValue) }) == true {
+            return Why(text: string(.simpleFoundWhyLittle))
+        }
+        if screen?.cards.contains(where: { isIts($0.id.rawValue) }) == true { return nil }
+        if screen?.notOffered.contains(where: { isIts($0.code) }) == true {
+            return Why(text: string(.simpleFoundWhyUseless))
+        }
+        return refusal(of: operation, screen)
+    }
+
+    /// The operation was not offered at all, and its module has said why.
+    private func refusal(of operation: String, _ screen: PlanScreen?) -> Why? {
+        let module = operation.prefix { $0 != "." } + "."
+        let notes = screen?.notDone.filter { $0.code.hasPrefix(module) } ?? []
+        var kept: [String] = []
+        for words in notes.compactMap(\.kept) where !kept.contains(words) { kept.append(words) }
+        if !kept.isEmpty {
+            return Why(text: string(.simpleFoundWhyKept, .literal(kept.joined(separator: ", "))))
+        }
+        return notes.first { note in
+            // the others are of one sheet, maybe of another one, or about what is removed
+            Self.wholeRefusals.contains(String(note.code.dropFirst(module.count)))
+        }.map { Why(text: $0.text) }
+    }
+
+    private static let wholeRefusals: Set<String> = [
+        "unexpectedMarkup", "unsupportedEncoding", "invalidReference", "unreadableTable", "macroFunction",
+        "linkListBroken", "sharedWorkbookHistory", "tooManyLinks", "tooManyMentions", "tooManyNames", "unreadablePart",
+    ]
+
+    /// How many links the questions of the next step take away, all ticked: the numbers in their titles.
+    private func linksAsked(_ plan: SimplePlan) -> Int {
+        let asked = plan.questions.filter { $0.kind == .names || $0.kind == .plainNames }
+        let all = asked.reduce(into: Set<OpportunityID>()) { $0.formUnion($1.opportunities) }
+        return asked.reduce(0) { $0 + $1.shown(for: all).links }
     }
 
     /// nil: nothing that is offered for this workbook takes the problem away.
@@ -323,11 +390,13 @@ struct SimplePresenter: Sendable {
         return isAsked ? .simpleFoundOursAsked : nil
     }
 
-    /// The sheets and the cells, when the heading does not have them, and what can be done.
-    private static func yourWords(_ row: ReportProblemRow) -> String? {
-        var lines = Array(row.wordings.prefix(wordingLimit))
-        if row.wordings.count > wordingLimit { lines.append("\u{2026}") }
-        if let advice = row.advice?.value { lines.append(advice) }
+    /// The sheets and the cells, when the heading does not have them, and what can be done or why we do not do it.
+    private func yourWords(_ row: ReportProblemRow, _ plan: SimplePlan?, _ screen: PlanScreen?) -> String? {
+        var lines = Array(row.wordings.prefix(Self.wordingLimit))
+        if row.wordings.count > Self.wordingLimit { lines.append("\u{2026}") }
+        let why = why(row, plan, screen)
+        if why?.replacesAdvice != true, let advice = row.advice?.value { lines.append(advice) }
+        if let why { lines.append(why.text) }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 

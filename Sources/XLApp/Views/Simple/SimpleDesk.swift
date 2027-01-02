@@ -79,6 +79,29 @@ final class SimpleDesk {
     /// The repair whose ticks the question on the screen is about.
     private var leavingRepair: UUID?
 
+    /// Asks about the repaired copy that is not saved, and goes on if the person says so; given by the window.
+    @ObservationIgnored var askToLeave: (@MainActor (_ goOn: @escaping @MainActor () -> Void) -> Void)?
+
+    /// What goes with the ticks is named only when it is there.
+    func leaveText(_ session: AnalysisSession) -> UIKey {
+        session.repair?.answers.sheetNames.isEmpty == false ? .repairLeaveTextNames : .repairLeaveText
+    }
+
+    /// Begins to save the repaired copy from wherever the person is; the panel comes by itself. nil: it cannot be saved.
+    func saveRepaired(of session: AnalysisSession) -> OptimizationModel? {
+        guard let model = session.savableRepair else { return nil }
+        // back at the checkboxes with the same answers: the corrected file is there already
+        if case .choosing = session.repair?.state { session.repair?.repair() }
+        if case .failed = model.phase { model.backToPlan() }
+        guard session.optimization === model, model.canSave else { return nil }
+        if mode == .simple, let plan = plan(for: model) {
+            flow.saveAsTicked(plan: plan, model: model)
+        } else {
+            model.requestSave()
+        }
+        return model
+    }
+
     /// "Go to another workbook?" is asked: also the answer to Esc, which is that button.
     func asksToLeave(_ session: AnalysisSession) -> Bool {
         leavingRepair != nil && leavingRepair == session.repair?.id
@@ -210,11 +233,15 @@ final class SimpleDesk {
     /// Every button of the frame, ⌘S and Esc.
     func perform(_ action: SimpleAction, session: AnalysisSession) {
         let model = session.optimization
-        if action == .anotherBook, let repair = session.repair,
-            repair.hasAnswersToLose || session.hasUnsavedRepair
-        {
-            leavingRepair = repair.id
-            return
+        if action == .anotherBook, let repair = session.repair {
+            if session.hasUnsavedRepair, let askToLeave {
+                // the copy is more than the ticks it was made with: the question is about it alone
+                return askToLeave { [weak session] in session?.close() }
+            }
+            if repair.hasAnswersToLose || session.hasUnsavedRepair {
+                leavingRepair = repair.id
+                return
+            }
         }
         switch action {
         case .openInExcel: openInExcel(model, language: session.language)

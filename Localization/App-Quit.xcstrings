@@ -224,6 +224,22 @@
           }
         }
       }
+    },
+    "ui.quit.unsaved.save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

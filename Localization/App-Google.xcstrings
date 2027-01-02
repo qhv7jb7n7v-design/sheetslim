@@ -454,13 +454,45 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changes made: %1$lld"
+            "value": "Places changed: %1$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сделано замен: %1$lld"
+            "value": "Изменено мест: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.google.done.changesCells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was changed – cells: %1$lld, lines in the list: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что изменено – ячеек: %1$lld, строк в списке: %2$lld"
+          }
+        }
+      }
+    },
+    "ui.google.done.changesPlaces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was changed – places: %1$lld, lines in the list: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что изменено – мест: %1$lld, строк в списке: %2$lld"
           }
         }
       }
@@ -1053,6 +1085,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Приставки _xlfn., _xlws. и _xlpm. – служебные: так Excel хранит в файле новые функции и имена. В самом Excel вы их не увидите."
+          }
+        }
+      }
+    },
+    "ui.google.list.showCells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the changes – cells: %1$lld, lines in the list: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать изменения – ячеек: %1$lld, строк в списке: %2$lld"
+          }
+        }
+      }
+    },
+    "ui.google.list.showPlaces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the changes – places: %1$lld, lines in the list: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать изменения – мест: %1$lld, строк в списке: %2$lld"
           }
         }
       }
@@ -1841,6 +1905,22 @@
         }
       }
     },
+    "ui.google.spokenPlaces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@ Places: %3$lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@ Мест: %3$lld."
+          }
+        }
+      }
+    },
     "ui.google.start": {
       "localizations": {
         "en": {
@@ -1885,6 +1965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эта книга – из Google Таблиц"
+          }
+        }
+      }
+    },
+    "ui.google.title.cells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, cells: %2$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, ячеек: %2$lld"
           }
         }
       }

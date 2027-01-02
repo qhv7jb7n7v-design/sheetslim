@@ -11,21 +11,29 @@ import XLReport
         case another
     }
 
+    enum Answer: Equatable {
+        case stay, leave
+        /// The copy first; then what was begun goes on.
+        case save
+    }
+
     private let session: AnalysisSession
     private let many: BatchDesk
     private let compare: CompareDesk
     private let simple: SimpleDesk
     private let book: BookWindow
-    private let ask: @MainActor (Leaving, _ fileName: String) async -> Bool
+    private let ask: @MainActor (Leaving, _ fileName: String, _ canSave: Bool) async -> Answer
     /// "New Window"; given by the screen, which has the action.
     var bringWindow: @MainActor () -> Void = {}
     private var isAsking = false
     /// Tests wait for it.
     private(set) var question: Task<Void, Never>?
+    /// "Save…" of the question before the program quits; tests wait for it.
+    private(set) var saving: Task<Void, Never>?
 
     init(
         session: AnalysisSession, many: BatchDesk, compare: CompareDesk, simple: SimpleDesk, book: BookWindow,
-        ask: (@MainActor (Leaving, String) async -> Bool)? = nil
+        ask: (@MainActor (Leaving, String, Bool) async -> Answer)? = nil
     ) {
         self.session = session
         self.many = many
@@ -33,7 +41,7 @@ import XLReport
         self.simple = simple
         self.book = book
         let localizer = Localizer(language: session.language)
-        self.ask = ask ?? { await Self.alert($0, fileName: $1, localizer: localizer, in: book) }
+        self.ask = ask ?? { await Self.alert($0, fileName: $1, canSave: $2, localizer: localizer, in: book) }
     }
 
     // MARK: What is there
@@ -120,7 +128,7 @@ import XLReport
     private var isWriting: Bool { session.optimization?.isWriting == true }
 
     /// At once when there is nothing to lose. A file that comes during a write is refused by the desk with words.
-    private func leave(_ action: @escaping @MainActor () -> Void) {
+    func leave(_ action: @escaping @MainActor () -> Void) {
         guard session.hasUnsavedRepair, !isWriting else { return action() }
         question = Task {
             if await mayLose(.another) { action() }
@@ -132,27 +140,66 @@ import XLReport
         guard !isAsking else { return false }
         isAsking = true
         defer { isAsking = false }
-        let mayGo = await ask(leaving, session.given?.lastPathComponent ?? "")
+        switch await ask(leaving, session.given?.lastPathComponent ?? "", session.savableRepair != nil) {
+        case .leave: return true
         // saved meanwhile, or the window is gone: there is nothing to keep
-        return mayGo || !session.hasUnsavedRepair
+        case .stay: return !session.hasUnsavedRepair
+        case .save where leaving == .quit:
+            saveAfterQuit()
+            return false
+        case .save: return await save()
+        }
+    }
+
+    /// The system waits for the answer and shows no panel meanwhile: the program stays, and the window comes forward
+    /// with the panel.
+    private func saveAfterQuit() {
+        saving = Task {
+            await book.comeForward()
+            // another question may be there by now: the panel would be under it
+            guard !isAsking else { return }
+            isAsking = true
+            defer { isAsking = false }
+            _ = await save()
+        }
+    }
+
+    /// True: the copy is saved. Cancelled or failed, the window stays and shows what it was.
+    private func save() async -> Bool {
+        guard session.hasUnsavedRepair else { return true }
+        guard let model = simple.saveRepaired(of: session) else { return false }
+        // the panel, the sheet before it and the write belong to the screen; here only their end is awaited
+        while !book.isGone, model.isChoosing || model.isWriting {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        if case .result = model.phase { return true }
+        return false
     }
 
     private static func alert(
-        _ leaving: Leaving, fileName: String, localizer: Localizer, in book: BookWindow
-    ) async -> Bool {
+        _ leaving: Leaving, fileName: String, canSave: Bool, localizer: Localizer, in book: BookWindow
+    ) async -> Answer {
         let alert = NSAlert()
         alert.alertStyle = .warning
         let words = words(leaving, fileName: fileName, localizer: localizer)
         alert.messageText = words.title
         alert.informativeText = words.message
-        // the default button: the safe one
-        alert.addButton(withTitle: words.stay)
+        // the first one is the default button: nothing is lost with it
+        var answers: [Answer] = [.stay, .leave]
+        if canSave {
+            answers.insert(.save, at: 0)
+            alert.addButton(withTitle: words.save)
+        }
+        let stay = alert.addButton(withTitle: words.stay)
+        if canSave { stay.keyEquivalent = "\u{1b}" }
         alert.addButton(withTitle: words.leave).hasDestructiveAction = true
-        return await book.present(HostedPanel(alert)) == .alertSecondButtonReturn
+        let response = await book.present(HostedPanel(alert))
+        let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        return answers.indices.contains(index) ? answers[index] : .stay
     }
 
     static func words(_ leaving: Leaving, fileName: String, localizer: Localizer) -> (
-        title: String, message: String, stay: String, leave: String
+        title: String, message: String, save: String, stay: String, leave: String
     ) {
         let (title, button): (UIKey, UIKey) =
             switch leaving {
@@ -162,7 +209,7 @@ import XLReport
             }
         return (
             localizer.t(title), localizer.t(.quitUnsavedMessage, [.literal(TextSafety.line(fileName))]),
-            localizer.t(.quitUnsavedStay), localizer.t(button)
+            localizer.t(.quitUnsavedSave), localizer.t(.quitUnsavedStay), localizer.t(button)
         )
     }
 }

@@ -400,14 +400,15 @@ public struct RepairNotes: Sendable, Equatable {
 public struct RepairCannotScreen: Sendable, Equatable {
     public let title: String
     public let lead: String
-    /// One for each cause that stays: what it is with its places, and the advice.
+    /// One for each cause that stays: what it is with its places, and why we leave it; with the advice when there are
+    /// no steps.
     public let obstacles: [SimpleItem]
     /// "What you can try", and one step after another; empty when the next line says it all.
     public var stepsTitle: String?
     public var steps: [String] = []
-    /// "After that we will fix the rest: 1", or of Google Sheets what to do; nil when the steps are all.
+    /// Of Google Sheets, what to do; nil when there are steps.
     public let next: String?
-    /// "We can fix these ourselves: 5"
+    /// "After that we will fix the rest: 5"
     public let ours: SimpleDisclosure?
 }
 
@@ -568,6 +569,27 @@ extension ContentLeftover {
             ("A-09.lostFormatPart", _):
             false
         default: !cause.rawValue.hasPrefix("A-01.")
+        }
+    }
+
+    /// Why we cannot correct it, without what to do: the screen has steps for that. nil: the title says it all.
+    var reasonWords: UIKey? {
+        let advice = words.advice
+        switch advice {
+        case .repairCantAddressAdvice: return .repairCantAddressReason
+        case .repairCantCalcChainAdvice: return .repairCantCalcChainReason
+        case .repairCantCellAddressAdvice: return .repairCantCellAddressReason
+        case .repairCantCellFormatAdvice: return .repairCantCellFormatReason
+        case .repairCantChainUnknownAdvice: return .repairCantChainUnknownReason
+        case .repairCantDamagedAdvice: return .repairCantDamagedReason
+        case .repairCantLinksAdvice: return .repairCantLinksReason
+        case .repairCantMissingArgumentAdvice: return .repairCantMissingArgumentReason
+        case .repairCantNotLinkedAdvice: return .repairCantNotLinkedReason
+        case .repairCantSameSheetsAdvice: return .repairCantSameSheetsReason
+        case .repairCantSharedFormulaAdvice: return .repairCantSharedFormulaReason
+        case .repairCantTableNameAdvice: return .repairCantTableNameReason
+        case .repairCantSheetNameAdvice: return nil
+        default: return advice  // a reason already
         }
     }
 

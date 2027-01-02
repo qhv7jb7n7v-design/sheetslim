@@ -135,7 +135,7 @@ public struct PlanScreen: Sendable {
     /// The one list under the cards: what will not be done, then what is not offered, numbered anew.
     var kept: [PlanNote] {
         (notDone + notOffered).enumerated().map { index, note in
-            PlanNote(id: index + 1, text: note.text, code: note.code, objects: note.objects)
+            PlanNote(id: index + 1, text: note.text, code: note.code, objects: note.objects, kept: note.kept)
         }
     }
 }
@@ -225,6 +225,8 @@ public struct PlanNote: Sendable, Equatable, Identifiable {
     public let text: String
     public let code: String
     public let objects: [String]
+    /// What keeps the cells or formats past the data: "merged cells"; nil for any other note.
+    public var kept: String?
 }
 
 public struct PlanTotal: Sendable, Equatable {

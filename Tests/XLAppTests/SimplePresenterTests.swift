@@ -421,6 +421,65 @@ private func jargon(in value: Any) throws -> [String] {
         #expect(details(.compact).map(\.items.count) == [4])
     }
 
+    /// What looks like work for the program says why it is not done, from the plan of this workbook.
+    @Test(arguments: languages)
+    func whyWeLeaveItIsSaid(language: ReportLanguage) async throws {
+        let l = Localizer(language: language)
+        let base = try await report("A-02/pos_sheet_states.xlsx", language)
+        func text(
+            _ code: String, objects: [String] = [], plan: SimplePlan? = simplePlan(), notDone: [PlanNote] = [],
+            notOffered: [PlanNote] = [], finding: SimpleFinding = .optimizable
+        ) throws -> String? {
+            let row = ReportProblemRow(
+                finding: ReportFindingRow(
+                    id: 1, severity: .warning, message: "head", code: code, module: "", objects: objects),
+                wordings: [], why: nil, advice: ReportFact(id: "advice", label: "", value: "advice"), fix: nil)
+            let report = ReportScreen(
+                verdict: base.verdict, file: base.file, sections: [], errorCount: 0, warningCount: 1, noteCount: 0,
+                findingsSummary: "", findingGroups: [],
+                problems: [ReportProblemTopic(topic: .formulas, title: "", rows: [row])], noteGroups: [],
+                heaviest: [], weightMap: nil, structure: nil, images: nil, styles: nil)
+            let screen = PlanScreen(
+                availability: .plan, sourceLine: "", banners: [], signedNote: nil, cards: [], notOffered: notOffered,
+                notDone: notDone, total: nil, risk: nil, riskText: nil, isLocked: false, canSave: true, saveHint: nil)
+            let found = SimplePresenter(language: language).found(
+                finding, plan: plan, screen: screen, report: report, hasMacros: false)
+            let yours = found.details.first { $0.title == l.t(.simpleFoundYours, [.integer(1)]) }
+            return try #require(yours?.items.first).text
+        }
+        func note(_ code: String, _ text: String = "", kept: String? = nil) -> PlanNote {
+            PlanNote(id: 1, text: text, code: code, objects: [], kept: kept)
+        }
+        // not known: only the advice
+        #expect(try text("RANGE-001.tail") == "advice" && text("RANGE-001.tail", plan: nil) == "advice")
+        let little = SimplePlan(
+            automatic: [pack], questions: [], advancedOnly: [opportunityID("RANGE-001")], advancedOnlyBytes: 9)
+        #expect(try text("RANGE-001.tail", plan: little) == l.t(.simpleFoundWhyLittle))
+        #expect(try text("RANGE-001.tail", plan: little, finding: .compact) == l.t(.simpleFoundWhyLittle))
+        #expect(try text("RANGE-001.tail", notOffered: [note("RANGE-001")]) == l.t(.simpleFoundWhyUseless))
+        let kept = [
+            note("RANGE-001.keptVisible", kept: "a"), note("RANGE-001.keptProtected", kept: "b"),
+            note("RANGE-001.keptVisible", kept: "a"), note("RANGE-002.keptVisible", kept: "c"),
+        ]
+        #expect(try text("RANGE-001.tail", notDone: kept) == l.t(.simpleFoundWhyKept, [.literal("a, b")]))
+        // of the whole workbook it is the reason; of one sheet it may be another sheet
+        let broken = [note("STYLE-003.unexpectedMarkup", "own words")]
+        #expect(try text("A-04.unusedNamedStyles", notDone: broken) == "own words")
+        #expect(try text("RANGE-001.tail", notDone: [note("RANGE-001.sheetSkipped", "x")]) == "advice")
+
+        // the links: how many of them the next step asks about
+        let code = "A-02.externalLinksPresent"
+        func asked(_ count: Int) -> SimplePlan { simplePlan([pack], [question(.names, [links], links: count)]) }
+        let some = l.t(.simpleFoundLinksAsked, [.integer(2)])
+        #expect(
+            try text(code, objects: ["1", "2", "3"], plan: asked(2)) == some + " " + l.t(.simpleFoundLinksRest))
+        #expect(try text(code, objects: ["1", "2"], plan: asked(2)) == some)
+        #expect(try text(code, objects: ["1"]) == "advice")
+        #expect(
+            try text(code, objects: ["1"], notDone: [note("LINK-001.nothingUnused")])
+                == "advice\n" + l.t(.simpleFoundWhyLinksUsed))
+    }
+
     @Test(arguments: languages)
     func theOtherStatesHaveTheirWords(language: ReportLanguage) async throws {
         let l = Localizer(language: language)

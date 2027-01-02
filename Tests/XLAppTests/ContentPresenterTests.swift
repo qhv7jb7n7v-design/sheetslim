@@ -201,6 +201,53 @@ import XLCore
             try shown([], kind: .badAddress, after: "46382").hint?.hasSuffix(words(.googleListNumbers, .ru)) == true)
     }
 
+    /// One number: those of the checkboxes add up to that of the result, and where a list is shorter, it says so.
+    @Test(arguments: ReportLanguage.allCases)
+    func theNumbersOfGoogleAddUp(language: ReportLanguage) throws {
+        func screens(_ fixes: [ContentFix]) throws -> (rows: [RepairRow], saved: RepairSavedPart) {
+            let input = try RepairSamples.input(
+                .choosing(ContentProposal(fixes: fixes, leftovers: [])), language: language)
+            let presenter = ContentPresenter(language: language, mode: .adapt)
+            guard case .choice(let screen)? = presenter.screen(input) else { throw Missing.screen }
+            return (screen.rows, presenter.savedPart(input))
+        }
+        let rewritten = RepairSamples.fix(.functionPrefix, at: RepairSamples.cell(2, 3, to: 11))
+        let frozen = RepairSamples.fix(.frozenFormula, at: RepairSamples.cell(20, 3))
+        let again = RepairSamples.fix(
+            .unsupportedFormula, at: RepairSamples.cell(30, 3), alsoAt: [RepairSamples.cell(40, 3, to: 42)])
+        let many = try screens([rewritten, frozen, again])
+        let cells = many.rows.reduce(0) { sum, row in
+            sum + (Int(row.title.split(separator: " ").last ?? "") ?? 0)
+        }
+        #expect(cells == 15 && many.saved.done == words(.googleDoneFixed, language, .integer(15)))
+        #expect(many.saved.list.title == words(.googleDoneChangesCells, language, .integer(15), .integer(3)))
+        #expect(
+            many.rows.contains { $0.list.title == words(.googleListShowCells, language, .integer(10), .integer(1)) })
+        // one line for one cell: the second number would say the same
+        let plain = try screens([frozen])
+        #expect(plain.rows[0].list.title == words(.repairListShow, language, .integer(1)))
+        #expect(plain.saved.list.title == words(.repairDoneChanges, language, .integer(1)))
+    }
+
+    /// The copy is there: the list says what is, on the screen, aloud and in the file.
+    @Test(arguments: ReportLanguage.allCases)
+    func aSavedListSaysNow(language: ReportLanguage) throws {
+        let input = try RepairSamples.input(
+            .repaired(RepairSamples.many, RepairSamples.report(RepairSamples.many)), language: language)
+        let presenter = ContentPresenter(language: language)
+        let now = words(.repairListNow, language)
+        let saved = presenter.savedPart(input).list.rows
+        #expect(!saved.isEmpty && saved.allSatisfy { $0.afterTitle == now && $0.spoken.contains(now + ": ") })
+        #expect(presenter.listFile(input, isSaved: true).header[2] == now)
+        let before = try RepairSamples.input(.choosing(RepairSamples.many), language: language)
+        guard case .choice(let screen)? = presenter.screen(before) else { throw Missing.screen }
+        let will = words(.repairListWill, language)
+        let rows = screen.rows.flatMap(\.list.rows)
+        #expect(!rows.isEmpty && rows.allSatisfy { $0.afterTitle == will && $0.spoken.contains(will + ": ") })
+        #expect(presenter.listFile(before).header[2] == will)
+        #expect([now, will] == (language == .ru ? ["Стало", "Станет"] : ["Now", "Will be"]))
+    }
+
     @Test func aTextOnSeveralSheetsNamesThemAll() throws {
         let input = try RepairSamples.input(.choosing(RepairSamples.spread))
         let rows = try choice(input).rows
@@ -318,7 +365,8 @@ import XLCore
         #expect(screen.obstacles.count == 2 && screen.ours?.items.count == 1)
         #expect(screen.obstacles[0].title == "Имя таблицы похоже на адрес ячейки: Таблица «T1»")
         #expect(screen.obstacles[1].title.hasSuffix("Лист «Prices», D2:D40, ячеек: 39; Лист «Prices», E2"))
-        #expect(screen.next == words(.repairCantAfterwards, .ru, .integer(1)))
+        #expect(screen.obstacles[0].text == words(.repairCantTableNameReason, .ru))
+        #expect(screen.ours?.title == words(.repairCantAfterwards, .ru, .integer(1)) && screen.next == nil)
         // first what may help with any workbook, then the places to correct by hand
         #expect(screen.steps.count == 4 && screen.stepsTitle == words(.repairCantSteps, .ru))
         #expect(screen.steps[0] == words(.repairCantStepExcel, .ru))
@@ -340,7 +388,8 @@ import XLCore
             ("A-09.damagedPart", ContentLeftover.Reason.unreadable), ("A-09.calcChain", .ambiguous),
         ] {
             let records = try steps(cause, reason, .workbook)
-            #expect(records.count == 4 && records[2] == words(.repairCantStepSave, .ru))
+            #expect(records[2] == words(.repairCantStepSave, .ru))
+            #expect(records.count == (reason == .unreadable ? 5 : 4))
         }
         #expect(
             try steps("A-09.fontSize", .notSupported, .workbook)[2] == words(.repairCantStepFixAbove, .ru))
@@ -375,7 +424,25 @@ import XLCore
         #expect(shown[1].title.contains("D2:D9") && shown[1].text == words(.googleCantCellsAdvice, language))
     }
 
-    /// A cause the screens have no words for: those of "Problems", with our reason before its advice.
+    /// The steps say what to do; above them is only why, or the two would argue.
+    @Test(arguments: ReportLanguage.allCases)
+    func theReasonHasNoAdviceOfItsOwn(language: ReportLanguage) throws {
+        let program = language == .ru ? "создана книга" : "made the workbook"
+        for cause in [
+            "A-09.badAddress", "A-09.calcChain", "A-09.cellAddress", "A-09.damagedPart", "A-09.longSheetName",
+            "A-09.lostCellFormat", "A-09.lostString", "A-09.missingArgument", "A-09.sharedFormula", "A-09.tableName",
+            "A-02.duplicateSheetName", "A-01.brokenRelationship", "A-09.cause2",
+        ] {
+            for reason in ContentLeftover.Reason.allCases {
+                let list = ContentProposal(
+                    fixes: [], leftovers: [RepairSamples.leftover(cause, reason, at: RepairSamples.cell(1, 1))])
+                let screen = try cannot(RepairSamples.input(.blocked(list)), language)
+                #expect(!screen.steps.isEmpty && screen.obstacles[0].text?.contains(program) != true, "\(cause)")
+            }
+        }
+    }
+
+    /// A cause the screens have no words for: those of "Problems", with our reason.
     @Test func aCauseWithoutWordsOfItsOwn() throws {
         func screen(_ code: String) throws -> SimpleItem {
             let list = ContentProposal(fixes: [], leftovers: [RepairSamples.leftover(code, .ambiguous)])
@@ -383,8 +450,7 @@ import XLCore
         }
         let known = try screen("A-09.cause2")
         #expect(known.title == "Cause number 3 on the sheet “Prices”.")
-        #expect(
-            known.text == words(.repairCantAmbiguousAdvice, .en) + " Correct it in the program that made the workbook.")
+        #expect(known.text == words(.repairCantAmbiguousAdvice, .en))
         #expect(try screen("A-09.unheard").title == words(.repairTitle, .en))
     }
 

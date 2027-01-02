@@ -168,14 +168,14 @@ private func codes(_ url: URL) async -> [AuditFailure] {
             #expect(await run([twoCauses, "--list", list.path]).exitCode == 0)
             func content() throws -> String { String(decoding: try Data(contentsOf: list).dropFirst(3), as: UTF8.self) }
             let shown = try content()
-            #expect(shown.hasPrefix("\"Place\",\"Before\",\"After\",\"What is lost\"\r\n"))
+            #expect(shown.hasPrefix("\"Place\",\"Before\",\"Will be\",\"What is lost\"\r\n"))
             #expect(shown.split(separator: "\r\n").count == 3)
             let out = folder.appending(path: "out.xlsx")
             let arguments = [twoCauses, "--accept", "all", "--out", out.path, "--list", list.path]
             let refused = await run(arguments)
             #expect(refused.exitCode == 73 && names(in: folder) == ["list.csv"])
             #expect(await run(arguments + ["--overwrite", "--lang", "ru"]).exitCode == 0)
-            #expect(try content().hasPrefix("\"Место\";\"Было\";"))
+            #expect(try content().hasPrefix("\"Место\";\"Было\";\"Стало\";"))
             let same = await run([twoCauses, "--accept", "all", "--out", out.path, "--list", out.path, "--overwrite"])
             #expect(same.errors == ["xlopt: --list points to the workbook that the command writes"])
             #expect(await run([twoCauses, "--list", twoCauses, "--overwrite"]).exitCode == 73)

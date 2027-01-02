@@ -90,6 +90,16 @@ public final class ContentModel {
         }
     }
 
+    /// The answers on the screen are those of the corrected file: nothing has to be repaired before it is saved.
+    var isBookReady: Bool {
+        guard book != nil else { return false }
+        return switch state {
+        case .repaired: true
+        case .choosing: canRepair && bookAnswers == ContentAnswers(sheetNames: answers.sheetNames)
+        case .listing, .blocked, .working, .failed: false
+        }
+    }
+
     public func input(fileName: String, causes: [RepairCause]) -> RepairInput {
         RepairInput(
             fileName: fileName, state: state, answers: answers, causes: causes, questions: questions,

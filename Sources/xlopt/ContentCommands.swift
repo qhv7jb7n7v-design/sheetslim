@@ -337,7 +337,7 @@ struct RepairCommand {
         var outcome = Outcome(
             exitCode: ExitCode.success,
             errors: executed.protectionLosses.map { messages.error("cli.warning.copy.\($0.rawValue)") })
-        if let list, let refused = write(proposal, to: list) {
+        if let list, let refused = write(proposal, to: list, isSaved: true) {
             outcome.exitCode = ExitCode.reportLost
             outcome.errors += refused.errors
         }
@@ -413,13 +413,14 @@ struct RepairCommand {
     }
 
     /// `--list`: the only file with the texts of the workbook. nil: written.
-    private func write(_ proposal: ContentProposal, to file: OutputFile) -> Outcome? {
+    private func write(_ proposal: ContentProposal, to file: OutputFile, isSaved: Bool = false) -> Outcome? {
         let language = messages.localizer.language
         let name = URL(filePath: options.file).lastPathComponent
         let table =
             !proposal.notes.isEmpty || proposal.fixes.contains { $0.kind.mode == .adapt }
-            ? ContentListFile(adapting: proposal, of: name, language: language)
-            : ContentListFile(proposal.fixes.map(ContentListRow.init), of: name, language: language)
+            ? ContentListFile(adapting: proposal, of: name, isSaved: isSaved, language: language)
+            : ContentListFile(
+                proposal.fixes.map(ContentListRow.init), of: name, isSaved: isSaved, language: language)
         do {
             // the separator goes with the language of the report: Excel splits a CSV by the region
             try file.write(ContentListCSV.data(table, separator: language == .ru ? ";" : ","))

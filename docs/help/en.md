@@ -108,9 +108,10 @@ bottom of the screen says that the original file is not changed.
    [several workbooks or a folder](#several-workbooks-at-once).
 2. **Findings.** How much the workbook weighs now and how much the copy will weigh, what the app removes and what stays
    the same. The details are under “What exactly we remove”. If the workbook has problems, they are listed under
-   “Problems found: …”: “For you to check” is what only you can correct, “We take care of these” is what the copy will not
-   have. While it says “≈ …, refining…”, the size is still being calculated; you can click “Next” already. If something
-   could not be worked out, a yellow line says what: the app does not offer it.
+   “Problems found: …”: “For you to check” is what stays in the copy, with advice or with the reason why the app leaves
+   it alone; “We take care of these” is what the copy will not have. While it says “≈ …, refining…”, the size is still
+   being calculated; you can click “Next” already. If something could not be worked out, a yellow line says what: the
+   app does not offer it.
 3. **Permissions.** Questions about what may be removed only with your consent. No checkbox is ticked in advance, and you
    may tick nothing; in a signed workbook the line under the heading says: “The first line is required, the rest is up to
    you.” If there is nothing to save without a tick, the app says: “There is nothing to save yet: tick what
@@ -369,8 +370,8 @@ in the strict Open XML format (Strict).
    If the workbook cannot be repaired, the button there is “Show the Reason”.
 2. **Repair.** Under the heading “What we will fix” there are checkboxes. One is for all the fixes that do not change
    the data, formulas or look of the sheets, and there is one for each kind of noticeable change. The text under a
-   checkbox says what will change and what to check in the copy, and “Show the changes” opens a list: the place, before,
-   after, what is lost. Nothing is ticked in advance.
+   checkbox says what will change and what to check in the copy, and “Show the changes” opens a list: the place, what is
+   there, what will be, what is lost. Nothing is ticked in advance.
 3. Tick every line and click “Repair the Workbook”. **Every line has to be ticked:** one cause left may keep Excel from
    opening the workbook. Until then the button is not available, and the line at the bottom says “Changes left to agree
    to: …”. If you do not agree with a fix, correct that place in the program that made the workbook and open the file
@@ -384,9 +385,11 @@ in the strict Open XML format (Strict).
 
 **Until you click “Save the Copy…”, there is no copy.** The app keeps the fixes in a temporary file. If you close the
 window, quit the app or open another workbook in this window, it asks, for example: “The repaired copy is not saved.
-Close?” “Go Back to the Workbook” leaves everything as it is. “Close without Saving” removes the fixes, and later you
-will have to repair the workbook again. Either way the original file stays as it was. “Cancel” during the repair stops
-it, and your ticks stay.
+Close?” “Save…” opens the panel where you choose a place for the copy; once the copy is written, the window closes or
+the other workbook opens. If you were quitting the app, it stays open: save the copy and quit again. “Go Back to the
+Workbook” leaves everything as it is. “Close without Saving” removes the fixes, and later you will have to repair the
+workbook again. If the copy cannot be saved right now, the question has no “Save…” button. Either way the original file
+stays as it was. “Cancel” during the repair stops it, and your ticks stay.
 
 ### What the app repairs
 
@@ -439,7 +442,7 @@ happens if:
 
 ### What you can try yourself
 
-On the same screen, under “What you can try”, there are steps to take in order:
+On the same screen, below the causes, there is the heading “What you can try” with steps to take in order:
 
 1. Try opening the workbook in Excel. If Excel offers to repair it, agree and save the workbook under a new name.
 2. If that does not work, open it in another program: Google Sheets, Numbers or LibreOffice. Google Sheets will receive
@@ -447,10 +450,10 @@ On the same screen, under “What you can try”, there are steps to take in ord
 3. Correct there the places that SheetSlim named, and save the workbook as .xlsx.
 4. Open the saved file here again.
 
-What SheetSlim will then fix itself is written below on the same screen. It does not know whether another program will
-open the workbook: that depends on the file. If it is about a Google formula, the steps are different: correct it in the
-Google spreadsheet, download the spreadsheet again and open it here. If there are more than 500,000 places, there are no
-steps.
+What SheetSlim will then fix itself is written below: “After that we will fix the rest: …”. It does not know whether
+another program will open the workbook: that depends on the file. If it is about a Google formula, the steps are
+different: correct it in the Google spreadsheet, download the spreadsheet again and open it here. If there are more than
+500,000 places, there are no steps.
 
 ### What the app does not promise
 
@@ -466,10 +469,10 @@ result with the original workbook.
 
 ### The list of changes
 
-It is the same for a repair and an adaptation. After saving, “What was changed” lists every fix: the place, before,
-after, what is lost. The button “Save the Whole List…” writes it to a CSV file. If the list is long or holds the
-shortened text of a cell, you can save it before the repair too. You do not have to: the copy does not depend on the
-list.
+It is the same for a repair and an adaptation. After saving, “What was changed” lists every fix: “Place”, “Before”,
+“Now”, “What is lost”. Until the copy is saved the third column is called “Will be”. The button “Save the Whole List…”
+writes it to a CSV file. If the list is long or holds the shortened text of a cell, you can save it before the repair
+too. You do not have to: the copy does not depend on the list.
 
 **The file will hold sheet names, formulas and texts from the workbook**, including the full text of the long cells. Look
 through it before you send it.
@@ -509,8 +512,9 @@ can adapt the workbook: write a copy where such formulas are changed. The origin
    “Findings” step, and in the advanced view in “Problems”. If there is no button, there is nothing to
    change, or the app cannot do it.
 3. **Changes.** Under the heading “What we will change” there are checkboxes, one for each kind of change. “Show the
-   changes” opens a list: the place, before, after. The text under a checkbox says what to check in the copy. Nothing is
-   ticked in advance. Tick every line and click “Adapt for Excel”: you cannot make only some of the changes.
+   changes” opens a list: the place, what is there and what will be. If one line of the list is about many cells, both
+   numbers are shown: how many cells and how many lines. The text under a checkbox says what to check in the copy.
+   Nothing is ticked in advance. Tick every line and click “Adapt for Excel”: you cannot make only some of the changes.
 4. **Permissions.** The workbook can be made smaller at once, as in the [simple view](#simple-view). You do not have
    to tick anything.
 5. **Copy.** Click “Save the Copy…”. The app suggests the name itself: “Book (fixed).xlsx”. If you close the workbook

@@ -721,6 +721,38 @@
         }
       }
     },
+    "ui.simple.found.links.asked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used: %1$lld of them. We will ask about those on the next step."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из них не используются: %1$lld. О них спросим на следующем шаге."
+          }
+        }
+      }
+    },
+    "ui.simple.found.links.rest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the others yourself."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остальные проверьте сами."
+          }
+        }
+      }
+    },
     "ui.simple.found.macros": {
       "localizations": {
         "en": {
@@ -957,6 +989,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нашли проблем: %1$lld"
+          }
+        }
+      }
+    },
+    "ui.simple.found.why.kept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We leave this as it is so that the sheet looks and works as before. What stands in the way: %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы это оставляем, чтобы лист выглядел и работал как раньше. Что мешает: %1$@."
+          }
+        }
+      }
+    },
+    "ui.simple.found.why.linksUsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not remove them: the workbook refers to them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы их не убираем: книга на них ссылается."
+          }
+        }
+      }
+    },
+    "ui.simple.found.why.little": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not ask about this: the workbook would hardly get smaller or faster. The advanced view shows what of it can be removed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы об этом не спрашиваем: книга почти не уменьшится и не ускорится. Что из этого можно убрать, видно в расширенном виде."
+          }
+        }
+      }
+    },
+    "ui.simple.found.why.namesUsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not remove these names: the workbook uses them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы эти имена не убираем: книга ими пользуется."
+          }
+        }
+      }
+    },
+    "ui.simple.found.why.useless": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not offer this: by the exact figures the workbook would not get smaller."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы этого не предлагаем: по точному расчёту книга от этого не уменьшится."
           }
         }
       }

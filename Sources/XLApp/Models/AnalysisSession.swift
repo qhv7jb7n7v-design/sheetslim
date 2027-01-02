@@ -341,6 +341,12 @@ public final class AnalysisSession {
     /// The corrected workbook is ready and no copy of it is saved.
     var hasUnsavedRepair: Bool { repair?.book != nil }
 
+    /// What saves that copy, when it can be saved right now.
+    var savableRepair: OptimizationModel? {
+        guard repair?.isBookReady == true, let corrected, corrected.canSaveRepaired else { return nil }
+        return corrected
+    }
+
     /// The window keeps what it has, and nobody else took the files.
     func tellWaiting(_ files: [URL]) { refused = .fileWaits(files.map(\.lastPathComponent)) }
 
