@@ -69,7 +69,9 @@ struct IntakeScreen: View {
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
             .onOpenURL { opened($0) }
             // this window may be the one a file waits for
-            .onAppear { OpenedTogether.shared.take(to: many) }
+            .onAppear {
+                if OpenedTogether.shared.take(to: many) { Task { await book.comeForward() } }
+            }
             // a file from Finder or the Dock comes to this window, not to a new one
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .focusedSceneValue(\.intakeOpen, openAction)

@@ -163,6 +163,23 @@ enum CompareSamples {
         #expect(stand.state.withLock { $0.said }.last?.contains("new.xlsx") == true)
     }
 
+    @Test(arguments: [(59.0, false), (60, true)]) func secondsDoNotSwapTheVersions(later: Double, swapped: Bool) async {
+        let engine = CompareStandIn(.success(CompareSamples.compared())).engine
+        let model = CompareModel(
+            engine: engine, language: .en,
+            look: { url in
+                let time = url.lastPathComponent == "old.xlsx" ? later : 0
+                return CompareFile.Facts(modified: Date(timeIntervalSince1970: time), size: 1, mark: SourceMark(url))
+            },
+            access: { _ in {} })
+        model.start()
+        model.put([CompareSamples.pair[0]], into: .old)
+        await model.looking?.value
+        model.put([CompareSamples.pair[1]], into: .new)
+        await model.looking?.value
+        #expect(model.canCompare && model.looksSwapped == swapped)
+    }
+
     @Test func aFileGoesToTheFreePlaceOrWhereItIsDropped() async {
         let stand = CompareStandIn(.success(CompareSamples.compared()))
         let model = stand.model()

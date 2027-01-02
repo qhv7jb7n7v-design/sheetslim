@@ -40,12 +40,13 @@ import Foundation
         makeWindow()
     }
 
-    /// A new window is there.
-    func take(to desk: BatchDesk) {
-        guard !waiting.isEmpty else { return }
+    /// A new window is there. True: it is the one that was waited for.
+    @discardableResult func take(to desk: BatchDesk) -> Bool {
+        guard !waiting.isEmpty else { return false }
         let files = waiting
         stopWaiting()
         give(files, to: desk)
+        return true
     }
 
     func openRest(_ urls: [URL]) {

@@ -119,12 +119,13 @@ final class CompareModel {
         }
     }
 
-    /// The names say "before" and "after", and the dates of the files say the opposite.
+    /// The names say "before" and "after", and the dates of the files say the opposite. Not for seconds: the places
+    /// show the minute, and two files with the same time in them would be called different.
     var looksSwapped: Bool {
         guard let before = old.file?.facts.modified, let after = new.file?.facts.modified, need == nil else {
             return false
         }
-        return before > after
+        return before.timeIntervalSince(after) >= 60
     }
 
     /// Files of one drop or panel. `side`: the place they were given to; nil: the window around the places. Two files

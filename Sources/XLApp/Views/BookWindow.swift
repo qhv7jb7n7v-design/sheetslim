@@ -63,6 +63,14 @@ import SwiftUI
         }
     }
 
+    /// A new window with a file from Finder. The system brings the window that got the address to the front after the
+    /// new one is there, and the file would open unseen behind it (live check, 02.01.2027).
+    func comeForward(after pause: Duration = .milliseconds(300)) async {
+        try? await Task.sleep(for: pause)
+        guard !isGone else { return }
+        window?.makeKeyAndOrderFront(nil)
+    }
+
     // MARK: Panels
 
     /// Shows `panel` on this window and returns the answer. `.cancel` without showing it when the task is cancelled or
