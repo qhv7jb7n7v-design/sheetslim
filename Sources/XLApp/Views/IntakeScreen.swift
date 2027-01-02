@@ -13,6 +13,9 @@ struct IntakeScreen: View {
     @State private var many: BatchDesk
     /// Two versions of a workbook; over the workbook and the batch while it is active.
     @State private var compare: CompareDesk
+    /// All of this as one: for the files from outside, and for what must not be lost.
+    @State private var place: WindowPlace
+    private let recent: RecentBooks?
     @AppStorage private var mode: ViewMode
     @State private var isChoosing = false
     @State private var isTargeted = false
@@ -20,15 +23,20 @@ struct IntakeScreen: View {
 
     init(
         session: AnalysisSession? = nil, desk: SimpleDesk? = nil, many: BatchDesk? = nil,
-        compare: CompareDesk? = nil, defaults: UserDefaults = .standard
+        compare: CompareDesk? = nil, recent: RecentBooks? = nil, defaults: UserDefaults = .standard
     ) {
         let session = session ?? AnalysisSession(language: Localizer.app.language)
         let book = BookWindow()
         _session = State(initialValue: session)
         let many = many ?? BatchDesk(session: session, in: book)
         _many = State(initialValue: many)
-        _compare = State(initialValue: compare ?? CompareDesk(session: session, batch: many, in: book))
-        _desk = State(initialValue: desk ?? SimpleDesk())
+        let compare = compare ?? CompareDesk(session: session, batch: many, in: book)
+        _compare = State(initialValue: compare)
+        let desk = desk ?? SimpleDesk()
+        _desk = State(initialValue: desk)
+        _place = State(
+            initialValue: WindowPlace(session: session, many: many, compare: compare, simple: desk, book: book))
+        self.recent = recent
         _book = State(initialValue: book)
         _mode = AppStorage(wrappedValue: ViewMode.initial, ViewMode.key, store: defaults)
     }
@@ -58,24 +66,22 @@ struct IntakeScreen: View {
                 }
             }
             // the whole window takes files, also during an analysis and over a report
-            .acceptsDroppedFiles(isTargeted: $isTargeted) { take($0) }
+            .acceptsDroppedFiles(isTargeted: $isTargeted) { [place] in place.take($0) }
             // any data: Preflight tells the type, not the extension
             .fileImporter(
                 isPresented: $isChoosing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true
             ) { choice in
                 // a failure of the panel leaves the window as it was
-                if case .success(let files) = choice { take(files) }
+                if case .success(let files) = choice { place.take(files) }
             }
             // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { opened($0) }
+            .onOpenURL { OpenedTogether.shared.open($0, at: place) }
             // this window may be the one a file waits for
-            .onAppear {
-                if OpenedTogether.shared.take(to: many) { Task { await book.comeForward() } }
-            }
-            // a file from Finder or the Dock comes to this window, not to a new one
+            .onAppear(perform: appeared)
+            // a file from Finder or the Dock comes to a window that is there; `WindowPlace` says whether it may stay
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .focusedSceneValue(\.intakeOpen, openAction)
-            .focusedSceneValue(\.compareOpen, compare.canOpen ? CompareOpenAction { compare.open() } : nil)
+            .focusedSceneValue(\.compareOpen, compare.canOpen ? CompareOpenAction { place.openComparison() } : nil)
             // the empty window and the analysis are the same in both views: nothing to switch there
             .toolbar {
                 if hasReport {
@@ -149,18 +155,16 @@ struct IntakeScreen: View {
         return compare.canChoose ? IntakeOpenAction { compare.chooseNext() } : nil
     }
 
-    /// From Finder or the Dock.
-    private func opened(_ file: URL) {
-        guard !compare.giveWay() else { return OpenedTogether.shared.open(file, at: many) }
-        OpenedTogether.shared.openElsewhere(file) {
-            openWindow(id: RootView.windowID)
-        } refused: { [weak compare] in
-            compare?.refuse(file)
+    private func appeared() {
+        place.bringWindow = { openWindow(id: RootView.windowID) }
+        book.asksToClose = { [weak place] in place?.asksToClose == true }
+        book.mayClose = { [weak place] in await place?.mayClose() ?? true }
+        session.onOpened = { [weak recent] in recent?.note($0) }
+        many.openElsewhere = { [weak place, weak many] book in
+            guard let place else { return }
+            OpenedTogether.shared.openApart(book, through: many?.scope(of: book), from: place)
         }
-    }
-
-    private func take(_ files: [URL]) {
-        if compare.model.isActive { compare.model.put(files, into: nil) } else { many.open(files) }
+        if OpenedTogether.shared.register(place) { place.comeForward() }
     }
 
     private var announcement: String? {
@@ -214,7 +218,7 @@ struct IntakeScreen: View {
     private func empty(_ notice: IntakeNotice?) -> some View {
         IntakeEmptyView(
             localizer: localizer, notice: notice, isTargeted: isTargeted,
-            choose: { isChoosing = true }, dismiss: session.cancel, compare: { compare.open() }
+            choose: { isChoosing = true }, dismiss: session.cancel, compare: { place.openComparison() }
         )
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if VersionReminder.shared.isShown {

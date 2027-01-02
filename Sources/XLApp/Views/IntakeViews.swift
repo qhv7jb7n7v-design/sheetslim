@@ -1,6 +1,12 @@
 import SwiftUI
 import XLReport
 
+extension Color {
+    /// Explanations beside the main words. The secondary colour of the system is paler than 4.5 : 1 on a window
+    /// (design 10.2, Л-8).
+    static let intakeQuiet = Color(nsColor: .labelColor).opacity(0.8)
+}
+
 /// The drop zone on the whole window, with the button for the open panel (design 1.7 §2).
 struct IntakeEmptyView: View {
     let localizer: Localizer
@@ -14,8 +20,16 @@ struct IntakeEmptyView: View {
     var body: some View {
         VStack(spacing: 16) {
             if let notice {
-                Label(IntakeText(localizer: localizer).notice(notice), systemImage: "exclamationmark.triangle")
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 4) {
+                    if case .notABook(let name) = notice {
+                        Text(TextSafety.line(name))
+                            .font(.headline)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                    }
+                    Label(IntakeText(localizer: localizer).notice(notice), systemImage: "exclamationmark.triangle")
+                }
+                .multilineTextAlignment(.center)
             }
             Image(systemName: "tablecells")
                 .font(.system(size: 48))
@@ -25,7 +39,7 @@ struct IntakeEmptyView: View {
                 .font(.title2)
                 .multilineTextAlignment(.center)
             Text(localizer.t(.intakePromise))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.intakeQuiet)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 460)
@@ -81,7 +95,7 @@ struct IntakeProgressView: View {
                 .multilineTextAlignment(.center)
             if let size = progress.fileSize {
                 Text(localizer.byteCount(size))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.intakeQuiet)
             }
             ProgressView(value: IntakeText.fraction(of: progress.stage))
                 .progressViewStyle(.linear)
@@ -90,7 +104,7 @@ struct IntakeProgressView: View {
                 .accessibilityValue(detail ?? "")
                 .accessibilityHidden(detail == nil)
             Text(words.stage(progress.stage))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.intakeQuiet)
             Button(localizer.t(.analyzeCancel), role: .cancel, action: cancel)
                 .keyboardShortcut(.cancelAction)
         }

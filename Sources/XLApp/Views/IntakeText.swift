@@ -23,6 +23,15 @@ struct IntakeText {
         case .folder: localizer.t(.intakeFolder)
         case .notAFile: localizer.t(.intakeNotAFile)
         case .analysisFailed: localizer.t(.intakeAnalysisFailed)
+        case .notABook: localizer.t(.intakeNotABook)
+        case .fileWaits(let names):
+            localizer.t(
+                .intakeFileWaits,
+                [
+                    .literal(
+                        names.map { localizer.t(.intakeQuotedName, [.literal(TextSafety.line($0))]) }
+                            .joined(separator: ", "))
+                ])
         }
     }
 

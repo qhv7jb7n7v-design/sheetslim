@@ -8,7 +8,7 @@ public struct RootView: View {
     public init() {}
 
     public var body: some View {
-        IntakeScreen()
+        IntakeScreen(recent: .shared)
             .disclosureGroupStyle(WholeLineDisclosureStyle())
     }
 }

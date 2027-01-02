@@ -215,7 +215,7 @@ private let signature = SimpleQuestion(
 
         // refused: a report without a model; "Back" and "Another workbook" are the same there
         for action: SimpleAction in [.back, .anotherBook] {
-            session.open([AnalysisFixtures.url("F-01/neg_random.xlsx")])
+            session.open([AnalysisFixtures.url("F-01/neg_lo_encrypted.xlsx")])
             await session.task?.value
             try #require(session.result != nil && session.optimization == nil)
             flow.perform(action, plan: nil, session: session)

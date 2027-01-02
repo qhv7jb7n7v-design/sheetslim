@@ -115,14 +115,34 @@
     },
     "ui.intake.copiesPrompt": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Save Here" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Сохранить здесь" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить здесь"
+          }
+        }
       }
     },
     "ui.intake.copiesMessage": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Choose a place. We will make a new folder there and save the copies into it." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Выберите место. Мы создадим там новую папку и сохраним в неё копии." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a place. We will make a new folder there and save the copies into it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите место. Мы создадим там новую папку и сохраним в неё копии."
+          }
+        }
       }
     },
     "ui.intake.analysisFailed": {
@@ -262,13 +282,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We show what is not needed in Excel workbooks and save optimized copies. The original files will not change. Your data stays on this Mac."
+            "value": "We make an Excel workbook smaller, repair one that does not open, or fix a file from Google Sheets. We save a new copy, and the original file does not change. Your data stays on this Mac."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Покажем, что в книгах Excel лишнего, и сохраним оптимизированные копии. Исходные файлы не изменятся. Данные не покидают этот Mac."
+            "value": "Уменьшим книгу Excel, починим ту, что не открывается, или поправим файл из Google Таблиц. Сохраним новую копию, исходный файл не изменится. Данные не покидают этот Mac."
           }
         }
       }
@@ -381,6 +401,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Карта веса"
+          }
+        }
+      }
+    },
+    "ui.intake.notABook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not an Excel workbook. Choose an .xlsx, .xlsm or .xlsb file."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не книга Excel. Выберите файл .xlsx, .xlsm или .xlsb."
+          }
+        }
+      }
+    },
+    "ui.intake.fileWaits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not opened: %1$@. This window has unfinished work in it, and a new window did not open. Choose File → New Window and open again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не открыли: %1$@. В этом окне есть незаконченная работа, а новое окно не появилось. Выберите «Файл → Новое окно» и откройте ещё раз."
+          }
+        }
+      }
+    },
+    "ui.intake.quotedName": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@»"
+          }
+        }
+      }
+    },
+    "ui.intake.menuRecent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Recent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть недавние"
+          }
+        }
+      }
+    },
+    "ui.intake.menuClearRecent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Menu"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить меню"
           }
         }
       }

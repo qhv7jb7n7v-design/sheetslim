@@ -110,7 +110,7 @@ private let printer = OpportunityID(rawValue: "META-001.printerSettings")
 
 @MainActor @Suite(.serialized) struct RenderSimpleRootTests {
     @Test(arguments: [
-        ("refused", "F-01/neg_lo_xls_biff8.xls"), ("noBook", "F-01/neg_random.xlsx"),
+        ("refused", "F-01/neg_lo_xls_biff8.xls"), ("encrypted", "F-01/neg_lo_encrypted.xlsx"),
         ("addIn", "F-01/pos_xlam_addin.xlam"),
         ("macros", "RANGE-001/pos_macro_book.xlsm"), ("mayNotOpen", "GSHEET-001/pos_wont_open.xlsx"),
     ])
@@ -118,7 +118,7 @@ private let printer = OpportunityID(rawValue: "META-001.printerSettings")
         let stand = try await Stand(fixture)
         defer { stand.folder.remove() }
         try stand.draw("found-\(name)", step: .found)
-        if ["refused", "noBook", "addIn"].contains(name) {
+        if ["refused", "encrypted", "addIn"].contains(name) {
             let chrome = try stand.root(.en).shown.chrome
             #expect(chrome.primary?.action == .anotherBook && chrome.primary?.isEnabled == true)
         }

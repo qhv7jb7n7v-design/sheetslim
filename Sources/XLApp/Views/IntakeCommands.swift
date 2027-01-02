@@ -32,10 +32,11 @@ extension FocusedValues {
     }
 }
 
-/// «File → Open…» ⌘O and «Compare Workbooks…» ⇧⌘D, below «New Window» (design 1.7 §2).
+/// «File → Open…» ⌘O, «Open Recent» and «Compare Workbooks…» ⇧⌘D, below «New Window» (design 1.7 §2).
 public struct IntakeCommands: Commands {
     @FocusedValue(\.intakeOpen) private var open
     @FocusedValue(\.compareOpen) private var compare
+    @Environment(\.openWindow) private var openWindow
 
     public init() {}
 
@@ -44,6 +45,9 @@ public struct IntakeCommands: Commands {
             Button(Localizer.app.t(.menuOpen)) { open?.run() }
                 .keyboardShortcut("o")
                 .disabled(open == nil)
+            RecentMenu(recent: .shared, localizer: .app) { book in
+                OpenedTogether.shared.openRecent(book) { openWindow(id: RootView.windowID) }
+            }
             Button(Localizer.app.t(.compareMenu)) { compare?.run() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(compare == nil)
