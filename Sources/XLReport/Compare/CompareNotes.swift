@@ -12,9 +12,7 @@ extension CompareWording {
         var notes = Notes(limit: limit)
         for sheet in sheets {
             guard let name = sheet.newName else { continue }
-            for cell in sheet.cells where cell.kind != .recalculated && cell.kind != .format {
-                notes.add(name, cell.new) { text(cell) }
-            }
+            for stretch in Self.edited(sheet) { add(stretch, name, &notes) }
             for (lines, isRow) in [(sheet.rows, true), (sheet.columns, false)] {
                 for run in Self.runs(lines, foldsRemoved: true) {
                     guard let address = Self.firstCell(of: run, isRow: isRow) else { continue }
@@ -24,13 +22,25 @@ extension CompareWording {
         }
         for sheet in sheets {
             guard let name = sheet.newName else { continue }
-            for cell in sheet.cells where cell.kind == .format { notes.add(name, cell.new) { text(cell) } }
+            for stretch in Self.reformatted(sheet) { add(stretch, name, &notes) }
         }
         return notes.all
     }
 
-    private func text(_ cell: CellDiff) -> String {
-        let (what, before, after) = told(cell)
+    private func add(_ stretch: CompareStretch, _ sheet: String, _ notes: inout Notes) {
+        guard let first = stretch.cells.first, let last = stretch.cells.last else { return }
+        notes.add(sheet, first.new, upTo: stretch.isOne ? nil : last.new) { text(stretch) }
+    }
+
+    private func text(_ stretch: CompareStretch) -> String {
+        guard let cell = stretch.cells.first else { return "" }
+        let (what, before, after) = told(stretch)
+        if !stretch.isOne {
+            return [
+                what, string("note.cells", stretch.place), before.map { string("note.before", $0) },
+                after.map { string("note.after", $0) }, stretch.oldPlace.map { string("note.cells.place", $0) },
+            ].compactMap(\.self).joined(separator: "\n")
+        }
         return [
             what, before.map { string("note.before", $0) }, after.map { string("note.after", $0) },
             cell.old == cell.new ? nil : string("note.place", cell.old.text),
@@ -59,13 +69,24 @@ extension CompareWording {
 
         init(limit: Int) { self.limit = limit }
 
-        mutating func add(_ sheet: String, _ address: CompareAddress, _ text: () -> String) {
+        /// - Parameter last: of several cells the note is about.
+        mutating func add(
+            _ sheet: String, _ address: CompareAddress, upTo last: CompareAddress? = nil, _ text: () -> String
+        ) {
             let link = MarkedSheet.Link(sheet: sheet, address: address)
-            if let place = places[link] {
-                all[place].text += "\n" + text()
-            } else if all.count < limit {
+            guard let place = places[link] else {
+                guard all.count < limit else { return }
+                let text = text()
                 places[link] = all.count
-                all.append(MarkedSheet.Note(link: link, text: text()))
+                all.append(
+                    MarkedSheet.Note(
+                        link: link, text: text, stretch: last.map { MarkedSheet.Stretch(last: $0, text: text) }))
+                return
+            }
+            let text = text()
+            all[place].text += "\n" + text
+            if let last, all[place].stretch == nil {
+                all[place].stretch = MarkedSheet.Stretch(last: last, text: text)
             }
         }
     }

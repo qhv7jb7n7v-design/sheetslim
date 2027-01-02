@@ -32,7 +32,7 @@ extension MarkedSheet {
             for line in section.lines {
                 let isResult = line.group == .recalculated
                 guard (isResult ? roomForResults : roomForEdits) > 0 else {
-                    if isResult { left.recalculated += 1 } else { left.edits += 1 }
+                    if isResult { left.recalculated += line.changes } else { left.edits += line.changes }
                     continue
                 }
                 if isResult { roomForResults -= 1 } else { roomForEdits -= 1 }

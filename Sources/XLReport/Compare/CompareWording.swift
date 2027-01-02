@@ -25,14 +25,21 @@ struct CompareWording {
     ///   screen that reads better; a file that stays must show each of them, for nothing else does.
     func words(_ diff: BookDiff, foldsRemoved: Bool) -> CompareWords {
         var total = Counted()
-        var sections: [CompareSection] = []
-        if let (section, counted) = book(diff) {
-            sections.append(section)
-            total.add(counted)
-        }
+        var edited: [CompareSection] = []
+        var others: [CompareSection] = []
         for (index, sheet) in diff.sheets.enumerated() {
             let counted = Counted(sheet)
-            sections.append(section(sheet, index + 1, counted, foldsRemoved))
+            let section = section(sheet, index + 1, counted, foldsRemoved)
+            if counted.cells + counted.formats + counted.rows + counted.columns > 0 {
+                edited.append(section)
+            } else {
+                others.append(section)
+            }
+            total.add(counted)
+        }
+        var sections = edited + others
+        if let (section, counted) = book(diff) {
+            sections.append(section)
             total.add(counted)
         }
         let recalculated = diff.sheets.reduce(0) { $0 + ($1.kind == .matched ? $1.counts[.recalculated] : 0) }
@@ -137,10 +144,13 @@ struct CompareWording {
             func number(_ count: Int?) -> String? {
                 isCounted ? count.map { localizer.integer(Int64($0)) } : nil
             }
+            let what = string("what.\(object.object.rawValue).\(object.kind.rawValue)")
+            let isVague = object.kind == .changed && Self.visible.contains(object.object)
             lines.add(
                 .other, tone(of: object.kind.rawValue), string("object.\(object.object.rawValue)"),
-                string("what.\(object.object.rawValue).\(object.kind.rawValue)"), before: number(object.before),
-                after: number(object.after))
+                isVague ? string("what.vague", what) : what,
+                context: Self.onSheets.contains(object.object) ? onlySheet(diff) : nil,
+                before: number(object.before), after: number(object.after))
         }
         let missing = CompareSection.Missing(edits: max(0, diff.nameCount - diff.names.count))
         var section = CompareSection(
@@ -151,6 +161,19 @@ struct CompareWording {
     }
 
     private static let settings: Set<CompareObject> = [.protection, .headersFooters, .calculation, .dateSystem]
+    /// What a person can look at in both books.
+    private static let visible: Set<CompareObject> = [
+        .charts, .pictures, .pivotTables, .tables, .conditionalFormats, .dataValidation, .shapes, .filters,
+        .headersFooters,
+    ]
+    private static let onSheets = visible.union([.hiddenLines, .hyperlinks, .arrayFormulas])
+
+    /// The comparison does not say on which sheet an object is; where there is one sheet, it is known.
+    private func onlySheet(_ diff: BookDiff) -> String? {
+        guard diff.sheets.count == 1, let sheet = diff.sheets.first, sheet.kind == .matched, let name = sheet.newName
+        else { return nil }
+        return string("context.sheet", TextSafety.line(name))
+    }
 
     func cut(_ missing: CompareSection.Missing) -> String? {
         let words = [("cut", missing.edits), ("cut.recalculated", missing.recalculated)]
@@ -193,12 +216,12 @@ struct CompareWording {
             return CompareSection(id: id, title: title, summary: summary, hasEdits: true, lines: lines.all)
         }
         let linked = sheet.isOpaque ? nil : sheet.newName
-        for cell in sheet.cells where cell.kind != .recalculated && cell.kind != .format { add(cell, linked, &lines) }
+        addStretches(Self.edited(sheet), linked, &lines)
         add(sheet.rows, isRow: true, linked, foldsRemoved, &lines)
         add(sheet.columns, isRow: false, linked, foldsRemoved, &lines)
         for note in sheet.notes { add(note, "note", linked, &lines) }
         for merge in sheet.merges { add(merge, "merge", linked, &lines) }
-        for cell in sheet.cells where cell.kind == .format { add(cell, linked, &lines) }
+        addStretches(Self.reformatted(sheet), linked, &lines)
         for cell in sheet.cells where cell.kind == .recalculated { add(cell, linked, &lines) }
 
         let results = lines.all.count { $0.group == .recalculated }
@@ -240,6 +263,70 @@ struct CompareWording {
     }
 
     // MARK: cells
+
+    static func edited(_ sheet: SheetDiff) -> [CompareStretch] {
+        CompareStretch.all(sheet.cells.filter { $0.kind != .recalculated && $0.kind != .format })
+    }
+
+    static func reformatted(_ sheet: SheetDiff) -> [CompareStretch] {
+        CompareStretch.all(sheet.cells.filter { $0.kind == .format })
+    }
+
+    /// The same for several cells. A formula is that of the first one, its results are not told: each cell has its own.
+    func told(_ stretch: CompareStretch) -> (what: String, before: String?, after: String?) {
+        guard let cell = stretch.cells.first else { return ("", nil, nil) }
+        var (what, before, after) = told(cell)
+        if stretch.isOne { return (what, before, after) }
+        func going(_ formula: String) -> String {
+            string(stretch.direction == .down ? "value.down" : "value.right", formula)
+        }
+        if let old = cell.before.formula, let new = cell.after.formula {
+            let (old, new) = values.formulas(old, new)
+            (before, after) = (going(old), going(new))
+        } else if cell.kind != .format {
+            if let old = cell.before.formula { before = going(CompareValues.cut(CompareValues.formula(old))) }
+            if let new = cell.after.formula { after = going(CompareValues.cut(CompareValues.formula(new))) }
+        }
+        let count = TextArgument.integer(Int64(stretch.cells.count))
+        switch cell.kind {
+        case .filled, .cleared: what = localizer.string("compare.what.\(cell.kind.rawValue).many", [count])
+        default: what = localizer.string("compare.what.many", [.literal(what), count])
+        }
+        return (what, before, after)
+    }
+
+    private func addStretches(_ stretches: [CompareStretch], _ sheet: String?, _ lines: inout Lines) {
+        for stretch in stretches {
+            guard let first = stretch.cells.first else { continue }
+            if stretch.isOne {
+                add(first, sheet, &lines)
+                continue
+            }
+            var parts = Lines()
+            for cell in stretch.cells { add(cell, sheet, &parts) }
+            let (what, before, after) = told(stretch)
+            lines.add(
+                first.kind == .format ? .formats : .cells, .edited,
+                stretch.oldPlace.map { string("place.cell.moved", stretch.place, $0) } ?? stretch.place, what,
+                context: context(stretch), before: before, after: after,
+                link: sheet.map { MarkedSheet.Link(sheet: $0, address: first.new) }, changes: stretch.cells.count,
+                parts: parts.all)
+        }
+    }
+
+    /// The heading of the column, or the first text of the row, if all the cells have the same.
+    private func context(_ stretch: CompareStretch) -> String? {
+        guard var cell = stretch.cells.first else { return nil }
+        switch stretch.direction {
+        case .down:
+            cell.rowLabel = nil
+            if !stretch.cells.allSatisfy({ $0.columnLabel == cell.columnLabel }) { return nil }
+        case .right:
+            cell.columnLabel = nil
+            if !stretch.cells.allSatisfy({ $0.rowLabel == cell.rowLabel }) { return nil }
+        }
+        return context(cell)
+    }
 
     /// What happened to a cell, for its line and for its note. Never a line break in it.
     func told(_ cell: CellDiff) -> (what: String, before: String?, after: String?) {
@@ -380,7 +467,8 @@ struct CompareWording {
             context: kind == .moved ? content : nil, before: kind == .removed ? content ?? values.empty : nil,
             after: kind == .added ? content ?? values.empty : nil,
             link: kind == .removed
-                ? nil : sheet.flatMap { name in address.map { MarkedSheet.Link(sheet: name, address: $0) } })
+                ? nil : sheet.flatMap { name in address.map { MarkedSheet.Link(sheet: name, address: $0) } },
+            changes: run.count)
     }
 
     /// "Cable · m · 120; Wire · m · 30; and 4 more rows"; nil: all are empty.
@@ -455,11 +543,14 @@ private struct Lines {
 
     mutating func add(
         _ group: CompareLine.Group, _ tone: CompareTone, _ place: String, _ what: String, context: String? = nil,
-        before: String? = nil, after: String? = nil, link: MarkedSheet.Link? = nil
+        before: String? = nil, after: String? = nil, link: MarkedSheet.Link? = nil, changes: Int = 1,
+        parts: [CompareLine] = []
     ) {
-        all.append(
-            CompareLine(
-                id: all.count, group: group, tone: tone, place: place, context: context, what: what, before: before,
-                after: after, link: link))
+        var line = CompareLine(
+            id: all.count, group: group, tone: tone, place: place, context: context, what: what, before: before,
+            after: after, link: link)
+        line.changes = changes
+        line.parts = parts
+        all.append(line)
     }
 }

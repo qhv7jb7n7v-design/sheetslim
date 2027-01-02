@@ -62,7 +62,7 @@ public struct CompareRenderer: Sendable {
                 lines += table(results.prefix(Self.recalculatedLimit), wording)
             }
             var left = section.missing
-            left.edits += max(0, edits.count - Self.lineLimit)
+            left.edits += edits.dropFirst(Self.lineLimit).reduce(0) { $0 + $1.changes }
             left.recalculated += max(0, results.count - Self.recalculatedLimit)
             if let cut = wording.cut(left) { lines += [TextSafety.markdown(cut), ""] }
         }

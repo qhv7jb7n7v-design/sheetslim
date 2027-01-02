@@ -8,18 +8,19 @@ struct MarkAreas {
 
     private(set) var areas: [CompareTone: [GridArea]] = [:]
     /// Cells with a mark, each once.
-    private(set) var cells = 0
+    private(set) var cells = MarkedCells()
 
     /// `used`: the cells of the sheet that are not empty; a row is marked as wide as they are.
     init(_ diff: SheetDiff, used: GridArea?) {
         let edited = Self.editedCells(diff)
         if !edited.isEmpty { areas[.edited] = Self.rectangles(edited) }
         guard let used else {
-            cells = edited.count
+            cells.edited = edited.count
             return
         }
-        var rows: Set<Int32> = []
-        var columns: Set<Int32> = []
+        // each kind of lines adds what is not marked yet, so the numbers always come to the whole
+        var union = Union(edited: edited, used: used)
+        cells.edited = union.count
         for (kind, tone) in [(LineDiff.Kind.added, CompareTone.added), (.moved, .moved)] {
             let ownRows = Self.lines(diff.rows, kind, limit: Self.lastRow)
             let ownColumns = Self.lines(diff.columns, kind, limit: Self.lastColumn)
@@ -35,21 +36,54 @@ struct MarkAreas {
                         lastColumn: $0.upperBound)
                 }
             if !found.isEmpty { areas[tone] = found }
-            rows.formUnion(ownRows)
-            columns.formUnion(ownColumns)
+            let (rows, columns) = (union.add(rows: ownRows), union.add(columns: ownColumns))
+            if kind == .added {
+                (cells.inAddedRows, cells.inAddedColumns) = (rows, columns)
+            } else {
+                (cells.inMovedRows, cells.inMovedColumns) = (rows, columns)
+            }
         }
-        // a whole sheet has more cells than a 32-bit `Int` counts
-        let width = Int64(used.lastColumn - used.firstColumn) + 1
-        let height = Int64(used.lastRow - used.firstRow) + 1
-        func inRows(_ row: Int32) -> Bool { used.firstRow <= row && row <= used.lastRow }
-        func inColumns(_ column: Int32) -> Bool { used.firstColumn <= column && column <= used.lastColumn }
-        var total = Int64(rows.count) * width + Int64(columns.count) * height
-        total -= Int64(rows.count(where: inRows)) * Int64(columns.count(where: inColumns))
-        total += Int64(
-            edited.count {
-                !(rows.contains($0.row) && inColumns($0.column)) && !(columns.contains($0.column) && inRows($0.row))
-            })
-        cells = Int(clamping: total)
+    }
+
+    /// Single cells, whole rows and whole columns of a sheet, each cell counted once.
+    private struct Union {
+        let edited: [Cell]
+        let used: GridArea
+        private var rows: Set<Int32> = []
+        private var columns: Set<Int32> = []
+        private(set) var count: Int
+
+        init(edited: [Cell], used: GridArea) {
+            self.edited = edited
+            self.used = used
+            count = edited.count
+        }
+
+        /// How many cells it adds.
+        mutating func add(rows new: [Int32] = [], columns newColumns: [Int32] = []) -> Int {
+            if new.isEmpty, newColumns.isEmpty { return 0 }
+            rows.formUnion(new)
+            columns.formUnion(newColumns)
+            let before = count
+            count = whole()
+            return count - before
+        }
+
+        private func whole() -> Int {
+            // a whole sheet has more cells than a 32-bit `Int` counts
+            let width = Int64(used.lastColumn - used.firstColumn) + 1
+            let height = Int64(used.lastRow - used.firstRow) + 1
+            func inRows(_ row: Int32) -> Bool { used.firstRow <= row && row <= used.lastRow }
+            func inColumns(_ column: Int32) -> Bool { used.firstColumn <= column && column <= used.lastColumn }
+            var total = Int64(rows.count) * width + Int64(columns.count) * height
+            total -= Int64(rows.count(where: inRows)) * Int64(columns.count(where: inColumns))
+            total += Int64(
+                edited.count {
+                    !(rows.contains($0.row) && inColumns($0.column))
+                        && !(columns.contains($0.column) && inRows($0.row))
+                })
+            return Int(clamping: total)
+        }
     }
 
     /// The texts of `sqref`, one per rule, the colour that covers the others first.

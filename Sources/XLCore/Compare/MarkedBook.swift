@@ -46,10 +46,37 @@ public struct MarkedSheet: Sendable, Hashable {
         public var link: Link
         /// Lines are parted by "\n".
         public var text: String
+        /// The note speaks of more cells than `link`.
+        public var stretch: Stretch?
 
-        public init(link: Link, text: String) {
+        public init(link: Link, text: String, stretch: Stretch? = nil) {
             self.link = link
             self.text = text
+            self.stretch = stretch
+        }
+    }
+
+    /// Cells of one column or of one row, from that of `Note.link` to `last`: if the first one has a note of its own,
+    /// the next one that has none takes the note.
+    public struct Stretch: Sendable, Hashable {
+        public var last: CompareAddress
+        /// For any cell but the first one, whose note may speak of its row as well.
+        public var text: String
+
+        public init(last: CompareAddress, text: String) {
+            self.last = last
+            self.text = text
+        }
+
+        /// Without the first cell, in order; empty: the two ends are not in one line.
+        func others(after first: CompareAddress) -> [CompareAddress] {
+            if first.column == last.column, first.row < last.row {
+                return (first.row + 1...last.row).map { CompareAddress(row: $0, column: first.column) }
+            }
+            if first.row == last.row, first.column < last.column {
+                return (first.column + 1...last.column).map { CompareAddress(row: first.row, column: $0) }
+            }
+            return []
         }
     }
 
@@ -80,11 +107,43 @@ public struct MarkedSheet: Sendable, Hashable {
     }
 }
 
+/// Why the cells with a mark have one; each cell is counted once, by the colour that is seen.
+public struct MarkedCells: Sendable, Equatable {
+    /// Another value, formula or look, filled and cleared ones.
+    public var edited = 0
+    public var inAddedRows = 0
+    public var inAddedColumns = 0
+    public var inMovedRows = 0
+    public var inMovedColumns = 0
+
+    public init(
+        edited: Int = 0, inAddedRows: Int = 0, inAddedColumns: Int = 0, inMovedRows: Int = 0, inMovedColumns: Int = 0
+    ) {
+        self.edited = edited
+        self.inAddedRows = inAddedRows
+        self.inAddedColumns = inAddedColumns
+        self.inMovedRows = inMovedRows
+        self.inMovedColumns = inMovedColumns
+    }
+
+    public var total: Int { edited + inAddedRows + inAddedColumns + inMovedRows + inMovedColumns }
+
+    static func + (one: MarkedCells, other: MarkedCells) -> MarkedCells {
+        MarkedCells(
+            edited: one.edited + other.edited, inAddedRows: one.inAddedRows + other.inAddedRows,
+            inAddedColumns: one.inAddedColumns + other.inAddedColumns,
+            inMovedRows: one.inMovedRows + other.inMovedRows,
+            inMovedColumns: one.inMovedColumns + other.inMovedColumns)
+    }
+}
+
 public struct MarkedBookReport: Sendable, Equatable {
     public let target: URL
     public let size: Int64
     /// Cells with a mark.
     public let markedCells: Int
+    /// The same cells by the reason.
+    public var marks = MarkedCells()
     /// The name the sheet of changes got.
     public let sheetName: String
     public var protectionLosses: [ProtectionLoss] = []
@@ -205,7 +264,8 @@ public enum MarkedBook {
 
         let losses = try pipeline.commit(copy, result: result, progress: progress)
         return MarkedBookReport(
-            target: pipeline.target, size: written.size, markedCells: plan.markedCells, sheetName: plan.sheetName,
+            target: pipeline.target, size: written.size, markedCells: plan.marks.total,
+            marks: plan.marks, sheetName: plan.sheetName,
             protectionLosses: losses, droppedRows: plan.droppedRows,
             notes: plan.noteCount, notesSkipped: sheet.notes.count - plan.noteCount)
     }

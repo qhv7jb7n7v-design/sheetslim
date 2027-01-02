@@ -20,12 +20,28 @@ struct MarkNoteProof {
         let address: CompareAddress
     }
 
+    private struct Asked {
+        let number: Int
+        let text: String
+    }
+
     func failures() throws -> [(L1Reason, PartName)] {
         var failures: [(L1Reason, PartName)] = []
         var count = 0
         let requests = Dictionary(
-            plan.wantedNotes.map { (Request(sheet: $0.link.sheet, address: $0.link.address), [$0.text]) },
-            uniquingKeysWith: +)
+            plan.wantedNotes.enumerated().map { number, note in
+                (Request(sheet: note.link.sheet, address: note.link.address), [Asked(number: number, text: note.text)])
+            }, uniquingKeysWith: +)
+        // by any cell but the first of several that one note speaks of
+        var stretches: [Request: [Asked]] = [:]
+        for (number, note) in plan.wantedNotes.enumerated() {
+            guard let stretch = note.stretch else { continue }
+            for address in stretch.others(after: note.link.address) {
+                stretches[Request(sheet: note.link.sheet, address: address), default: []]
+                    .append(Asked(number: number, text: stretch.text))
+            }
+        }
+        var answered: Set<Int> = []
         // every drawing of the copy: a number may stand in it once. One that is no XML has nothing new in it
         var shapes: [String: Int] = [:]
         for part in after.index.parts where graph.contentTypes.contentType(of: part) == MarkVML.contentType {
@@ -47,14 +63,23 @@ struct MarkNoteProof {
             if !isOwn || !leads(from: sheet, facts, to: notes) { failures.append((.brokenRelationship, sheet)) }
             // at the cell itself, unless a merged area hides it
             let covered = Self.covered(notes.notes.map(\.wanted), by: facts)
-            let isAsked = notes.notes.allSatisfy { note in
-                let wanted = requests[Request(sheet: name, address: note.wanted)] ?? []
-                let own = XMLCellAddress(row: note.wanted.row, column: note.wanted.column)
-                return wanted.contains { Self.holds(note.text, $0) } && covered != nil
-                    && XMLCellAddress(row: note.row, column: note.column) == covered?[note.wanted] ?? own
-            }
-            if !isAsked { failures.append((.modelDiffers, sheet)) }
             let noted = try cells(of: notes, in: sheet)
+            var late: [(first: CompareAddress, place: CompareAddress)] = []
+            let isAsked = notes.notes.allSatisfy { note in
+                let request = Request(sheet: name, address: note.wanted)
+                func answers(_ asked: [Asked]?) -> Int? {
+                    asked?.first { !answered.contains($0.number) && Self.holds(note.text, $0.text) }?.number
+                }
+                let own = XMLCellAddress(row: note.wanted.row, column: note.wanted.column)
+                guard covered != nil,
+                    XMLCellAddress(row: note.row, column: note.column) == covered?[note.wanted] ?? own
+                else { return false }
+                if let number = answers(requests[request]) { return answered.insert(number).inserted }
+                guard let number = answers(stretches[request]) else { return false }
+                late.append((plan.wantedNotes[number].link.address, note.wanted))
+                return answered.insert(number).inserted
+            }
+            if !isAsked || !isFirstTaken(late, noted ?? [], facts) { failures.append((.modelDiffers, sheet)) }
             let drawn = try shown(by: notes, shapes)
             if noted == nil { failures.append((.contentChanged, notes.comments)) }
             // every note, for Excel refuses a book where one has a shape and another has none
@@ -66,6 +91,18 @@ struct MarkNoteProof {
             failures.append((.modelDiffers, .contentTypes))
         }
         return failures
+    }
+
+    /// A note that is not at the first of its cells: the first one has another note.
+    private func isFirstTaken(
+        _ late: [(first: CompareAddress, place: CompareAddress)], _ noted: Set<XMLCellAddress>, _ facts: MarkSheetFacts
+    ) -> Bool {
+        guard !late.isEmpty else { return true }
+        guard let covered = Self.covered(late.map(\.first), by: facts) else { return false }
+        return late.allSatisfy { item in
+            let own = XMLCellAddress(row: item.first.row, column: item.first.column)
+            return item.first != item.place && noted.contains(covered[item.first] ?? own)
+        }
     }
 
     private func name(of sheet: PartName) -> String? {

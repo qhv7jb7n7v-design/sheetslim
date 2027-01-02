@@ -27,7 +27,7 @@ struct MarkPlan {
     private(set) var added: [NewPart] = []
     private(set) var sheetName = ""
     private(set) var sheetPart = PartName(rawValue: "")
-    private(set) var markedCells = 0
+    private(set) var marks = MarkedCells()
     private(set) var droppedRows = 0
 
     // for the check of the copy: what was asked for, not how it was done
@@ -101,7 +101,7 @@ struct MarkPlan {
             scans.append((part, scan, marks))
             if let item, let marks, !marks.areas.isEmpty {
                 diffs[part] = item
-                markedCells += marks.cells
+                self.marks = self.marks + marks.cells
             }
         }
         tones = MarkAreas.tones.filter { tone in scans.contains { $0.marks?.areas[tone] != nil } }

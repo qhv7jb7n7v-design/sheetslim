@@ -695,6 +695,41 @@ private enum Parts {
         #expect(!(try await failures(await Book.open(url), notes).isEmpty))
     }
 
+    private func long(_ row: Int, upTo last: Int, in sheet: String = "S") -> MarkedSheet.Note {
+        var long = note(row, 1, "Все\nСтрока тоже", in: sheet)
+        long.stretch = MarkedSheet.Stretch(last: CompareAddress(row: last, column: 1), text: "Все")
+        return long
+    }
+
+    /// A note of several cells goes to the first one without a note of its own, and leaves the places of others.
+    @Test func aNoteOfSeveralCells() async throws {
+        let (report, copy) = try await write(twoSheets, [long(1, upTo: 5), note(2, 1, "другое")])
+        #expect(report.notes == 2 && report.notesSkipped == 0)
+        let seen = try SeenNotes(1, copy)
+        #expect(seen.notes.map(\.cell) == ["A1", "A2", "A3"])
+        #expect(seen.notes.dropFirst().map(\.text) == ["другое", "Все"])
+        // the first cell is free: the whole text stands there
+        let (_, free) = try await write(twoSheets, [long(2, upTo: 5)])
+        #expect(try SeenNotes(1, free).notes.last?.text == "Все\nСтрока тоже")
+        // no free cell at all
+        #expect(try await write(twoSheets, [long(1, upTo: 2), note(2, 1, "другое")]).report.notesSkipped == 1)
+    }
+
+    /// The check knows where such a note may stand, and that the first cell was not free.
+    @Test func aNoteOfSeveralCellsInTheWrongPlace() async throws {
+        let (_, copy) = try await write(twoSheets, [long(1, upTo: 5), note(3, 2, in: "T")])
+        #expect(try await failures(copy, [long(1, upTo: 5), note(3, 2, in: "T")]).isEmpty)
+        var other = long(1, upTo: 5)
+        other.stretch?.text = "Иное"
+        #expect(!(try await failures(copy, [other, note(3, 2, in: "T")]).isEmpty))
+        // A2, asked for by nobody, and A3, though A2 is free
+        for range in ["ref=\"A6\"", "ref=\"B2\""] {
+            let url = try space.save(
+                try await spoiled(copy, "/xl/comments1.xml", "ref=\"A2\"", range), as: "spoiled.xlsx")
+            #expect(!(try await failures(await Book.open(url), [long(1, upTo: 5), note(3, 2, in: "T")]).isEmpty))
+        }
+    }
+
     @Test func aNoteNobodyAskedFor() async throws {
         let (_, copy) = try await write(twoSheets, [note(3, 2), note(3, 2, in: "T")])
         #expect(!(try await failures(copy, [note(3, 2, "another"), note(3, 2, in: "T")]).isEmpty))
