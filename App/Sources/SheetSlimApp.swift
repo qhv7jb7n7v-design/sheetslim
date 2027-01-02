@@ -10,6 +10,8 @@ struct SheetSlimApp: App {
         WindowGroup(id: RootView.windowID) {
             RootView()
         }
+        // files of the system go to `QuitDelegate` and `OpenedTogether`: SwiftUI would make a window for every one
+        .handlesExternalEvents(matching: [])
         .commands {
             VersionCommands()
             IntakeCommands()

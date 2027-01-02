@@ -74,12 +74,10 @@ struct IntakeScreen: View {
                 // a failure of the panel leaves the window as it was
                 if case .success(let files) = choice { place.take(files) }
             }
-            // SwiftUI calls this once, with the first of the files the system opens together: no "first of N" here
-            .onOpenURL { OpenedTogether.shared.open($0, at: place) }
             // this window may be the one a file waits for
             .onAppear(perform: appeared)
-            // a file from Finder or the Dock comes to a window that is there; `WindowPlace` says whether it may stay
-            .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+            // a file from Finder or the Dock comes to `QuitDelegate`, not to a window
+            .handlesExternalEvents(preferring: [], allowing: [])
             .focusedSceneValue(\.intakeOpen, openAction)
             .focusedSceneValue(\.compareOpen, compare.canOpen ? CompareOpenAction { place.openComparison() } : nil)
             // the empty window and the analysis are the same in both views: nothing to switch there

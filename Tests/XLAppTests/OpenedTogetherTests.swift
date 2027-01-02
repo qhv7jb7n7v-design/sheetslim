@@ -101,6 +101,26 @@ private func file(_ name: String) -> URL { URL(filePath: "/books/\(name)") }
         #expect(none.register(new) && new.opened == [["x"]])
     }
 
+    /// As the running program gets them: everything by the delegate, one portion right after another.
+    @Test func portionsOfTheDelegateComeTogether() async throws {
+        let quick = OpenedTogether(patience: .milliseconds(20))
+        quick.register(StandInPlace())
+        quick.register(place)
+        quick.openRest([file("b"), file("d"), file("e")])
+        quick.openRest([file("a"), file("c")])
+        #expect(try await until { !place.opened.isEmpty })
+        #expect(place.opened == [["b", "d", "e", "a", "c"]], "one window, once")
+    }
+
+    @Test func aWindowIsMadeWhenThereIsNone() async throws {
+        let quick = OpenedTogether(patience: .milliseconds(1))
+        quick.bringWindow = { quick.register(place) }
+        quick.openRest([file("a")])
+        quick.openRest([file("b")])
+        #expect(try await until { !place.opened.isEmpty })
+        #expect(place.opened == [["a", "b"]])
+    }
+
     @Test func theSameFileOnceMore() {
         portion("a", at: place)
         portion("a", at: place)

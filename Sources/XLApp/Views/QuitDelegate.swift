@@ -16,7 +16,7 @@ public final class QuitDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { RecentBooks.shared.refresh() }
     }
 
-    /// What `onOpenURL` leaves of several files that were opened at once.
+    /// Every file from Finder and the Dock: the scene takes none (`handlesExternalEvents`).
     public func application(_ application: NSApplication, open urls: [URL]) {
         OpenedTogether.shared.openRest(urls)
     }

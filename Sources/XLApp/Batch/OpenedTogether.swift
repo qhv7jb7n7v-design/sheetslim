@@ -2,10 +2,11 @@ import Foundation
 
 /// Files opened from outside: Finder, the Dock, "Open Recent" (design 10.2, М-1 and М-2).
 ///
-/// Several at once come in portions: the system gives the first of a portion to a window (`onOpenURL`) and right after
-/// it the rest to the delegate of the program, and files with the mark of a download come as a portion of their own.
-/// Here they come together again: what comes within `patience` is one drop of all of them. Later it is another action
-/// of the person, and it never takes the place of work: an empty window gets the files, or a new one.
+/// Several at once come in portions: files with the mark of a download are a portion of their own. All of them come to
+/// the delegate of the program (`openRest`), and SwiftUI has no part in it: left to itself it makes a window for every
+/// file, and the files went to windows that nobody saw (seen in the running program, 02.01.2027). What comes within
+/// `gathering` is given to one window at once, what comes within `patience` joins it. Later it is another action of the
+/// person, and it never takes the place of work: an empty window gets the files, or a new one.
 @MainActor final class OpenedTogether {
     static let shared = OpenedTogether()
 
@@ -53,10 +54,15 @@ import Foundation
 
     /// A portion, and a window, come soon; with time to spare for a busy Mac.
     private let patience: Duration
+    /// Portions of one action are 5 to 50 ms apart.
+    private let gathering: Duration
+    /// "New Window" of the program, for files that come while there is no window at all.
+    var bringWindow: @MainActor () -> Void = {}
     private let access: AnalysisSession.Access
 
     init(patience: Duration = .seconds(2), access: @escaping AnalysisSession.Access = AnalysisSession.securityScope) {
         self.patience = patience
+        gathering = min(patience, .milliseconds(300))
         self.access = access
     }
 
@@ -98,8 +104,7 @@ import Foundation
 
     // MARK: From outside
 
-    /// The system has given the file to this window. At once: whether there are more is not known, and one file is the
-    /// usual case.
+    /// One file for this window, at once: whether there are more is not known, and one file is the usual case.
     func open(_ url: URL, at place: any FilePlace) {
         place.forgetRefusal()
         var files = [url]
@@ -116,18 +121,20 @@ import Foundation
         settle(files, at: place)
     }
 
-    /// The rest of a portion. Without the first one they wait for it, and then go the same way without it.
+    /// A portion of the system. With nothing to join it waits a moment for the other portions.
     func openRest(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         if let lastWaiting {
             lastWaiting.files = Self.merged(lastWaiting.files, urls)
         } else if let delivery {
             if !join(urls) { settle(urls, at: delivery.place) }
+        } else if let group = waiting.first(where: \.isHeadless) {
+            group.files = Self.merged(group.files, urls)
         } else {
             let group = Waiting(urls, origin: nil)
             group.isHeadless = true
             waiting.append(group)
-            group.clock = later { [weak group] in
+            group.clock = later(after: gathering) { [weak group] in
                 if let group { $0.noFirstCame(group) }
             }
         }
@@ -229,9 +236,19 @@ import Foundation
     }
 
     private func noFirstCame(_ group: Waiting) {
-        guard !places.isEmpty else { return }  // the next window takes them
+        guard !places.isEmpty else {
+            // the next window takes them: at the start of the program its own is on the way
+            group.clock = later(after: gathering * 4) { [weak group] in
+                if let group, $0.waiting.contains(where: { $0 === group }), $0.places.isEmpty { $0.bringWindow() }
+            }
+            return
+        }
         remove(group)
-        settle(group.files, at: emptyPlace() ?? places.last)
+        let place = places.first(where: \.isFront) ?? emptyPlace() ?? places.last
+        place?.forgetRefusal()
+        settle(group.files, at: place)
+        // another window of the program may be over it
+        if let taker = delivery?.place, !taker.isFront { taker.comeForward() }
     }
 
     private func remove(_ group: Waiting) {
@@ -248,9 +265,11 @@ import Foundation
         }
     }
 
-    private func later(_ action: @escaping @MainActor (OpenedTogether) -> Void) -> Task<Void, Never> {
-        Task { [weak self, patience] in
-            try? await Task.sleep(for: patience)
+    private func later(
+        after time: Duration? = nil, _ action: @escaping @MainActor (OpenedTogether) -> Void
+    ) -> Task<Void, Never> {
+        Task { [weak self, time = time ?? patience] in
+            try? await Task.sleep(for: time)
             if !Task.isCancelled, let self { action(self) }
         }
     }
