@@ -294,9 +294,13 @@ struct MatchRealBookTests {
                 }
             }
             for row in sheet.rows {
-                let words =
-                    row.old.map { words(old, $0, pool) } ?? row.new.map { words(new.sheets[number], $0, pool) } ?? ""
-                found.append("row \(row.kind) " + words)
+                var text = ""
+                if let place = row.old {
+                    text = words(old, place, pool)
+                } else if let place = row.new {
+                    text = words(new.sheets[number], place, pool)
+                }
+                found.append("row \(row.kind) " + text)
             }
             for column in sheet.columns { found.append("column \(column.kind)") }
             // the last column of two cells or less: whether it was removed or cleared cannot be told
