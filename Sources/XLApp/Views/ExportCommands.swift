@@ -39,7 +39,7 @@ extension FocusedValues {
     }
 }
 
-/// The two items of the menu and of the toolbar button.
+/// The items of the menu and of the toolbar button.
 struct ExportButtons: View {
     let localizer: Localizer
     let action: ReportExportAction?
@@ -47,15 +47,17 @@ struct ExportButtons: View {
     var hasShortcut = false
 
     var body: some View {
-        Button(localizer.t(.menuExportMarkdown)) { action?.run(.markdown) }
+        Button(localizer.t(.menuExportPDF)) { action?.run(.pdf) }
             .keyboardShortcut(hasShortcut ? KeyboardShortcut("e", modifiers: [.command, .shift]) : nil)
+            .disabled(action == nil)
+        Button(localizer.t(.menuExportMarkdown)) { action?.run(.markdown) }
             .disabled(action == nil)
         Button(localizer.t(.menuExportJSON)) { action?.run(.json) }
             .disabled(action == nil)
     }
 }
 
-/// «File → Export Report → Markdown… ⇧⌘E / JSON…» (design 1.7 §2).
+/// «File → Export Report → PDF… ⇧⌘E / Markdown… / JSON…» (design 1.7 §2, design 10.2).
 public struct ExportCommands: Commands {
     @FocusedValue(\.reportExport) private var export
     @FocusedValue(\.optimizationReportExport) private var optimization

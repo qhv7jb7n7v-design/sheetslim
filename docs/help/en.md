@@ -2,7 +2,7 @@
 
 [RU](ru.md) · **EN**
 
-This help describes version 1.5. What changed from version to version is in the [changelog](../../CHANGELOG.md).
+This help describes version 1.6. What changed from version to version is in the [changelog](../../CHANGELOG.md).
 
 - [What the app does](#what-the-app-does)
 - [Installation and first launch](#installation-and-first-launch)
@@ -13,6 +13,7 @@ This help describes version 1.5. What changed from version to version is in the 
 - [Repairing a workbook](#repairing-a-workbook)
 - [Styles](#styles)
 - [A workbook from Google Sheets](#a-workbook-from-google-sheets)
+- [Comparing two versions](#comparing-two-versions)
 - [Optimization in the advanced view](#optimization-in-the-advanced-view)
 - [Confirmations](#confirmations)
 - [Operations](#operations)
@@ -33,13 +34,17 @@ If Excel may not open the workbook and the cause can be fixed, the app repairs a
 it, see [Repairing a workbook](#repairing-a-workbook). In the same way it adapts a workbook downloaded from Google
 Sheets for Excel, see [A workbook from Google Sheets](#a-workbook-from-google-sheets).
 
+It also compares two versions of a workbook, see [Comparing two versions](#comparing-two-versions). Short answers to common
+questions are in the app itself: the menu “Help” → “SheetSlim Help” (⌘?).
+
 There is also a panel inside Excel, for Mac and Windows. Unlike the app, it changes the open workbook, see [The panel in
 Excel](#the-panel-in-excel). Everything else in this help is about the app.
 
 What the app never does:
 
 - it never changes the original file: it is opened only for reading, and the result is always a new file;
-- it never sends data: it does not go online itself, and only on your command opens the releases page in the browser;
+- it never sends data: it does not go online itself, and only on your command opens in the browser the
+  releases page, this help and the page for reporting problems;
 - it never runs macros or opens the addresses of external images and links;
 - it never performs medium-risk operations without your confirmation;
 - it never fixes anything in the workbook that you did not tick.
@@ -272,8 +277,15 @@ Excel may not open the workbook, a warning with the button “Show Problems” s
 
 **Problems** — what deserves your attention, see [Problems](#problems).
 
-To save a report, choose “File → Export Report”, as Markdown (to read) or as JSON (for programs). It contains the names
-of the file and the sheets: before you send it to anyone, see [what saved reports contain](#what-saved-reports-contain).
+To save a report, choose “File → Export Report”:
+
+- **PDF** (⇧⌘E) — to read and print. Its text can be selected and searched, and the app puts no links to click in it;
+- **Markdown** — the same text for editors and systems that understand it;
+- **JSON** — for other programs.
+
+A very long report does not go into the PDF whole: then its beginning and its end say how many lines are missing. The
+Markdown has all of it. A report contains the names of the file and the sheets: before you send it to anyone, see [what
+saved reports contain](#what-saved-reports-contain).
 
 ## Problems
 
@@ -536,6 +548,57 @@ which the workbook may not open. Every line has to be ticked, and there is one c
 
 The other Google formulas stay as they were, and the app says so below the list. To change them too, open the finished
 copy here and click “Adapt for Excel”. The command `xlopt adapt` does everything at once.
+
+## Comparing two versions
+
+If two people edited a workbook, or some time has passed, the app shows how the new version differs from the old one. It
+only reads both versions.
+
+### How to compare
+
+1. Choose “File → Compare Workbooks…” (⇧⌘D), or “Compare Two Versions of a Workbook…” on the first screen.
+2. Give the old version, “Before”, and the new one, “After”. You can drop both workbooks at once. If the order is wrong,
+   press “Swap”.
+3. Press “Compare”. The changes are shown sheet by sheet; you can search them and filter them by kind.
+
+An inserted row or column does not make every cell below it or to its right changed: the app first finds which rows and
+columns correspond. If the table has a column whose values do not repeat, for example an item code, choose it in “Match
+the rows by a column…”: this is more exact. The same edit in neighboring cells of one column or row is one entry. Cells
+that nobody edited and Excel only recalculated are shown apart.
+
+Values, formulas, rows, columns, sheets, notes, merged cells and defined names are compared. Of charts, images, macros and
+links the app only says that they changed. Cell formatting is compared if you tick “Compare the formatting too”. What
+is not compared is written on the screen and in the report.
+
+### A workbook with marks
+
+“Save a Workbook with Marks…” writes a copy of the new version. Its data, formulas and cell formats stay the same, and
+this is added:
+
+- **The sheet “Changes”** comes first. It lists everything that changed. Removed rows, columns and sheets are only there.
+- **Color.** Changed, added and moved cells are highlighted by conditional formatting.
+- **Notes.** They say what was there and what is there now. Neighboring cells with the same edit have one note, at the
+  first of them; an added row or column has it at its first filled cell. If a cell already has a note of yours, it stays and
+  no second one is added. When there are very many changes, not all of them get notes: the app says how many have none.
+  What was removed cannot have a note: the new version does not have those cells.
+
+If you need no more than the list, “Save a Report…” writes it to a file of its own.
+
+### How to remove the marks
+
+Do this in the workbook with marks, not in your own, and repeat it on each sheet that has them:
+
+- **Color:** Home → Conditional Formatting → Clear Rules → Clear Rules from Entire Sheet. Your own rules on the sheet go too.
+  To keep them, choose Manage Rules there and delete only the rules with the formula `=TRUE`.
+- **Notes:** select the whole sheet, then Review → Delete. Your own notes on the sheet go too.
+- **The sheet “Changes”** is deleted like any other sheet.
+
+The simplest way is to take the new version: it has no marks.
+
+### What cannot be compared
+
+`.xlsb` and `.xls` workbooks, workbooks with a password, add-ins and damaged files. The screen says what to do with them.
+Workbooks that are too large, with more than 6 million filled cells, are not compared either.
 
 ## Optimization in the advanced view
 
@@ -891,7 +954,8 @@ in “Details”.
 
 ## What saved reports contain
 
-Look a report through before you send it: the names of files and sheets may themselves tell too much.
+Look a report through before you send it: the names of files and sheets may themselves tell too much. A PDF
+holds the same as the Markdown.
 
 | File | What it contains | What it does not |
 | --- | --- | --- |
@@ -899,7 +963,7 @@ Look a report through before you send it: the names of files and sheets may them
 | Optimization report | the SHA-256; the sizes; what was done and what was not; the names of sheets | the file name and path; cell values; the removed names themselves, only their number |
 | List of names and links (“Save the list…”, `--removed-list`) | the names, their sheets and what they contain; link addresses and URLs are replaced by hashes | cell values. But what a name contains stays readable: it may be a number, a text, a server name or an e-mail address |
 | List of changes after a [repair](#repairing-a-workbook) or an [adaptation](#a-workbook-from-google-sheets) (“Save the Whole List…”) | the names of sheets and tables, addresses, formulas and texts before and after the fix, the full text of shortened cells | what was not changed |
-| `xlopt compare` report, the sheet “Changes” and the notes in the copy with marks | the names of both files and of the sheets, addresses, defined names; values, formulas and texts of changed cells, the content of added and removed rows, labels of rows and columns | what did not change, except those labels |
+| Comparison report (of the app and of `xlopt compare`), the sheet “Changes” and the notes in the copy with marks | the names of both files and of the sheets, addresses, defined names; values, formulas and texts of changed cells, the content of added and removed rows, labels of rows and columns | what did not change, except those labels |
 | `xlopt validate` report | the names of both files, the names of the sheets that differ, the removed names | cell values |
 
 The SHA-256 is a fingerprint of the file. The workbook cannot be restored from it, but it can show that two people have

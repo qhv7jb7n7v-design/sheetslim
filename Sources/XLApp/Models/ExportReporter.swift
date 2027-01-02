@@ -4,12 +4,13 @@ import XLModules
 import XLPackage
 import XLReport
 
-/// The two formats of U-03.
+/// The formats of U-03 in the order of the menus: PDF is for reading and comes first (design 10.2, З-8).
 public enum ExportKind: Sendable, CaseIterable {
-    case markdown, json
+    case pdf, markdown, json
 
     public var fileExtension: String {
         switch self {
+        case .pdf: "pdf"
         case .markdown: "md"
         case .json: "json"
         }
@@ -18,6 +19,7 @@ public enum ExportKind: Sendable, CaseIterable {
     /// Every extension a save panel of this format lets a file name end with, lower case.
     var panelExtensions: Set<String> {
         switch self {
+        case .pdf: ["pdf"]
         case .markdown: ["md", "markdown", "mdown", "markdn", "mdwn", "mkd", "mkdn", "mdtext", "mdtxt"]
         case .json: ["json"]
         }
@@ -70,6 +72,8 @@ public enum ExportError: Error, Equatable {
     case sourceExtension
     /// The chosen target leads to the analyzed file, or to a file of another kind behind a link (НФТ-1).
     case protectedTarget
+    /// The system gave no place to draw the PDF in.
+    case pdf
 }
 
 /// The only write of the app (design 1.7 §2): whole or not at all, never into the analyzed file.
@@ -118,6 +122,7 @@ enum ReportWriter {
             switch error as? ExportError {
             case .sourceExtension: localizer.string(UIKey.exportSourceExtension.rawValue)
             case .protectedTarget: localizer.string(UIKey.exportProtectedTarget.rawValue)
+            case .pdf: localizer.string(UIKey.exportPdfFailed.rawValue)
             case .noReport, nil: error.localizedDescription
             }
         return localizer.string(UIKey.exportFailed.rawValue, [.literal(reason)])
@@ -146,16 +151,26 @@ enum ReportExporter {
             xloptVersion: xloptVersion)
         let data: Data
         switch kind {
-        case .markdown:
+        case .pdf, .markdown:
             let renderer = MarkdownRenderer(language: language, sections: ReportSections.release01)
-            data = Data(renderer.render(report, redaction: redaction).utf8)
+            data = try words(renderer.render(report, redaction: redaction), as: kind, title: source, language)
         case .json:
             data = try ReportExport.encode(report, redaction: redaction, topics: ProblemCatalog.topics)
         }
         return ReportFile(kind: kind, data: data, defaultName: defaultName(for: source, kind), source: mark)
     }
 
-    /// `<name without extension>.report.md|json`, not hidden and not too long for the disk.
+    /// The words of a report as a file: the Markdown itself, or the pages drawn from it. Without a `title` the PDF is
+    /// called what the report calls itself: only the report of an analysis holds the name of the workbook.
+    private static func words(
+        _ markdown: String, as kind: ExportKind, title: String?, _ language: ReportLanguage
+    ) throws -> Data {
+        guard kind == .pdf else { return Data(markdown.utf8) }
+        return try ReportPDF.data(
+            markdown: markdown, title: title ?? ReportMarkdown.title(of: markdown), language: language)
+    }
+
+    /// `<name without extension>.report.pdf|md|json`, not hidden and not too long for the disk.
     static func defaultName(for source: String, _ kind: ExportKind) -> String {
         let suffix = ".report." + kind.fileExtension
         var stem = String((source as NSString).deletingPathExtension.drop { $0 == "." })
@@ -283,7 +298,7 @@ extension ReportExporter {
         }
         let data: Data
         switch kind {
-        case .markdown: data = Data(markdown().utf8)
+        case .pdf, .markdown: data = try words(markdown(), as: kind, title: nil, language)
         case .json: data = try ReportExport.document(report, redaction: redaction, topics: ProblemCatalog.topics)
         }
         let suffix = " (" + Localizer(language: language).string(suffix.rawValue) + ")"
@@ -291,7 +306,7 @@ extension ReportExporter {
             kind: kind, data: data, defaultName: defaultName(for: source, kind, suffix: suffix), source: nil)
     }
 
-    /// `<name without extension> (optimization report).md|json`, not hidden and not too long for the disk.
+    /// `<name without extension> (optimization report).pdf|md|json`, not hidden and not too long for the disk.
     static func defaultName(for source: String, _ kind: ExportKind, suffix: String) -> String {
         let ending = suffix + "." + kind.fileExtension
         var stem = String((source as NSString).deletingPathExtension.drop { $0 == "." || $0 == " " })
