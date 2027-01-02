@@ -293,6 +293,8 @@ public enum CompareCaution: String, Sendable, Hashable, Codable, CaseIterable {
     case dateSystems
     /// Many rows are nearly the same: some edits may be shown as a removed and an added row.
     case similarRows
+    /// A key column was asked for, but a book has nothing in it: the rows were matched without it.
+    case keyUnused
 }
 
 public struct BookDiff: Sendable, Hashable, Codable {

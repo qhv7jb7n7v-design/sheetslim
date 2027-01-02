@@ -17,8 +17,17 @@ struct LayoutFinder {
     private static let bandCost = 8
     /// Every band reads all the cells: not for a sheet of a thousand narrow tables.
     private static let bandWork = 20_000_000
+    /// Every band has a list of all the rows, the empty ones too: a cell in the last row of the sheet makes it long.
+    private static let bandRows = 8_000_000
 
-    func find(keyColumn: Int?) throws(BookCompareError) -> (layout: SheetLayout, unsure: Int) {
+    struct Found {
+        var layout: SheetLayout
+        var unsure: Int
+        /// False: a key column was asked for, and one of the books has nothing in it.
+        var usesKey: Bool
+    }
+
+    func find(keyColumn: Int?) throws(BookCompareError) -> Found {
         let matcher = ColumnMatcher(old: old, new: new, reader: reader)
         var columnMatch = try matcher.match()
         var key: (old: Int, new: Int)?
@@ -42,11 +51,13 @@ struct LayoutFinder {
             ))
         let columns = LineMap(columnMatch.lines, limit: GridIndex.columnLimit)
         let layout = SheetLayout(columns: columns, rows: try rows(whole.lines, columns, nil, 0, isNamed: key != nil))
-        guard key == nil, let bands = bands(columnMatch.lines) else { return (layout, whole.unsure) }
+        let asFound = Found(layout: layout, unsure: whole.unsure, usesKey: keyColumn == nil || key != nil)
+        guard key == nil, let bands = bands(columnMatch.lines) else { return asFound }
         let wholeCost = try cost(columnMatch, [whole.lines], nil)
         guard wholeCost >= Self.bandCost,
+            bands.count.times(max(old.lastRow, new.lastRow), isAtMost: Self.bandRows),
             bands.count <= 4 || bands.count.times(old.cells.count + new.cells.count, isAtMost: Self.bandWork)
-        else { return (layout, whole.unsure) }
+        else { return asFound }
 
         var found: [RowMatch] = []
         for band in 0..<bands.count {
@@ -59,7 +70,7 @@ struct LayoutFinder {
                     old: old, new: new, columns: partners, tellsRows: tells, reader: reader, pool: pool
                 ).match())
         }
-        guard try cost(columnMatch, found.map(\.lines), bands) * 2 < wholeCost else { return (layout, whole.unsure) }
+        guard try cost(columnMatch, found.map(\.lines), bands) * 2 < wholeCost else { return asFound }
         var apart = layout
         apart.bands = []
         for (band, match) in found.enumerated() {
@@ -68,7 +79,7 @@ struct LayoutFinder {
         Self.tellBlanksOnce(&apart)
         apart.bandOfOld = bands.old
         apart.bandOfNew = bands.new
-        return (apart, found.reduce(0) { $0 + $1.unsure })
+        return Found(layout: apart, unsure: found.reduce(0) { $0 + $1.unsure }, usesKey: asFound.usesKey)
     }
 
     /// An empty row that went through all the tables is one, though each of them only knows about where.

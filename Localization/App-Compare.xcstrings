@@ -1094,13 +1094,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are too many filled cells in this workbook: we compare up to 6 million. Delete the sheets you do not need in a copy and choose it."
+            "value": "This workbook is too large to compare: it has more than 6 million filled cells, or its formulas are too long. Delete the sheets you do not need in a copy and choose it."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В этой книге слишком много заполненных ячеек: сравниваем до 6 миллионов. Удалите в копии лишние листы и выберите её."
+            "value": "Эта книга слишком велика для сравнения: в ней больше 6 миллионов заполненных ячеек или слишком длинные формулы. Удалите в копии лишние листы и выберите её."
           }
         }
       }
