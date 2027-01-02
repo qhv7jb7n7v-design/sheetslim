@@ -46,10 +46,10 @@ private struct SeenNotes {
             let tree = try XMLDocument(xmlString: Book.text(comments.rawValue, copy))
             let authors = try tree.nodes(forXPath: "//*[local-name()='author']").map { $0.stringValue ?? "" }
             notes = try tree.nodes(forXPath: "//*[local-name()='comment']").compactMap { $0 as? XMLElement }.map {
-                let number = try #require(Int($0.attribute(forName: "authorId")?.stringValue ?? ""))
+                let number = try #require(Int(try Self.attribute("authorId", $0)))
                 let text = try $0.nodes(forXPath: ".//*[local-name()='t']").map { $0.stringValue ?? "" }.joined()
                 return Note(
-                    cell: $0.attribute(forName: "ref")?.stringValue ?? "", author: authors[number], text: text)
+                    cell: try Self.attribute("ref", $0), author: authors[number], text: text)
             }
         }
         let legacy = try sheet.nodes(forXPath: "/*//*[local-name()='legacyDrawing']/@*[local-name()='id']")
@@ -65,7 +65,7 @@ private struct SeenNotes {
             }
             guard let row = Int(try value("Row")), let column = Int(try value("Column")) else { continue }
             shapes.append(CompareAddress(row: row + 1, column: column + 1).text)
-            ids.append(shape.attribute(forName: "id")?.stringValue ?? "")
+            ids.append(try Self.attribute("id", shape))
             anchors.append(
                 try value("Anchor").split(separator: ",").compactMap {
                     Int($0.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -74,6 +74,11 @@ private struct SeenNotes {
     }
 
     var cells: [String] { notes.map(\.cell) }
+
+    /// `attribute(forName:)` of Foundation on Linux does not find it under a default namespace.
+    private static func attribute(_ name: String, _ element: XMLElement) throws -> String {
+        try element.nodes(forXPath: "./@\(name)").first?.stringValue ?? ""
+    }
 }
 
 private func note(_ row: Int, _ column: Int, _ text: String = "Было: 1\nСтало: 2", in sheet: String = "S")
