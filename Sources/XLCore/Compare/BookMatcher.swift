@@ -10,6 +10,7 @@ enum BookMatcher {
         let reader = FormulaReader(pool: pool)
         var keyColumns: [String: Int] = [:]
         for name in options.keyColumns.keys.sorted() { keyColumns[name.lowercased()] = options.keyColumns[name] }
+        var unusedKeys = Set(keyColumns.keys)
 
         // the lines of all sheets first: a formula of one sheet is read by the lines of another
         var layouts = [SheetLayout?](repeating: nil, count: old.sheets.count)
@@ -25,6 +26,7 @@ enum BookMatcher {
                 keyColumn: keyColumns[old.sheets[left].name.lowercased()])
             layouts[left] = found.layout
             unsure += found.unsure
+            if found.usesKey { unusedKeys.remove(old.sheets[left].name.lowercased()) }
             rowCount += max(a.lastRow, b.lastRow)
             reader.forgetIfLarge()
         }
@@ -66,6 +68,7 @@ enum BookMatcher {
         if isCut || names.count > result.names.count { result.cautions.append(.listsCut) }
         if !isSure || (old.sheets + new.sheets).contains(where: \.isUnread) { result.cautions.append(.sheetUnread) }
         if old.usesDate1904 != new.usesDate1904 { result.cautions.append(.dateSystems) }
+        if !unusedKeys.isEmpty { result.cautions.append(.keyUnused) }
         if unsure >= 20 || (unsure >= 5 && unsure * 10 >= rowCount) { result.cautions.append(.similarRows) }
         return result
     }

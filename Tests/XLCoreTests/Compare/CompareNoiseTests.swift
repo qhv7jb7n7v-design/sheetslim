@@ -78,13 +78,14 @@ struct CompareNoiseTests {
         let red = "<c r=\"C1\" s=\"2\"/>"
         let bare = sheet(columns, "", "")
         check(try await words(sheet(columns, "", red), bare), [])
-        check(try await words(sheet("", " s=\"2\" customFormat=\"1\"", ""), sheet("", "", "")), [])
-        check(try await words(sheet("", "", red), sheet("", " s=\"2\" customFormat=\"1\"", "")), [])
+        check(try await words(sheet("", " s=\"2\" customFormat=\"1\"", ""), sheet("", "", "")), ["format B1>B1"])
+        // the cell looks the same, the rest of its row does not
+        check(try await words(sheet("", "", red), sheet("", " s=\"2\" customFormat=\"1\"", "")), ["format B1>B1"])
         // a style without `customFormat` is not that of the row
         check(try await words(sheet("", "", red), sheet("", " s=\"2\"", "")), ["format C1>C1"])
         // a plain row hides the red column, a plain cell does the same
         let plainRow = sheet(columns, " s=\"0\" customFormat=\"1\"", "")
-        check(try await words(sheet(columns, "", red), plainRow), [])
+        check(try await words(sheet(columns, "", red), plainRow), ["format B1>B1"])
         check(try await words(sheet(columns, "", "<c r=\"C1\" s=\"1\"/>"), bare), ["format C1>C1"])
     }
 

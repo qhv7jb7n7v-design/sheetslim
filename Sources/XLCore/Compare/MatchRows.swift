@@ -174,6 +174,7 @@ struct RowMatcher {
             }
         }
         lines.pairUnique(lines.keysOld, lines.keysNew)
+        if key == nil { try pairByPlace(&lines) }
         try pairUniqueInFull(&lines)
         try MatchCancel.check()
         let heldRows = (old: Set(heldOld.map(\.0)), new: Set(heldNew.map(\.0)))
@@ -210,6 +211,75 @@ struct RowMatcher {
             keys[row] = side.key(row)
         }
         return keys
+    }
+
+    /// Rows of formulas alone that stand where they stood: other results are a calculation, not an exchange of rows.
+    /// Only between two pairs with as many of them in both books; if one was inserted or removed, the results tell.
+    private func pairByPlace(_ lines: inout LinePairs) throws(BookCompareError) {
+        func isFree(_ side: Side, _ keys: [UInt64], _ pairs: [Int32], _ row: Int) -> Bool {
+            keys[row] != 0 && pairs[row] == 0 && !side.hasConstant(row)
+        }
+        let paired = lines.pairOld.indices.filter { lines.pairOld[$0] != 0 }
+        let keeps = MatchOrder.rising(paired.map { lines.pairOld[$0] })
+        var ends = zip(paired, keeps).filter(\.1).map { (old: $0.0, new: Int(lines.pairOld[$0.0])) }
+        ends.append((lines.lastOld + 1, lines.lastNew + 1))
+        var start = (old: 0, new: 0)
+        for end in ends {
+            defer { start = end }
+            guard end.old - start.old > 1, end.new - start.new > 1 else { continue }
+            try MatchCancel.check()
+            try old.reader.checkWork()
+            let a = (start.old + 1..<end.old).filter { isFree(old, lines.keysOld, lines.pairOld, $0) }
+            let b = (start.new + 1..<end.new).filter { isFree(new, lines.keysNew, lines.pairNew, $0) }
+            guard !a.isEmpty, a.count == b.count else { continue }
+            let signs = zip(a, b).map(shift)
+            // rows that changed places: some of their references went up and others down
+            if signs.contains(1), signs.contains(-1) { continue }
+            guard signs.count(where: { $0 != nil }) * 2 >= signs.count else { continue }
+            for (index, sign) in signs.enumerated() where sign != nil { lines.pair(a[index], b[index]) }
+        }
+    }
+
+    /// Nil: other formulas. 0: the same ones; 1, -1: the same, but what they refer to went down or up.
+    private func shift(_ oldRow: Int, _ newRow: Int) -> Int? {
+        func formulas(_ side: Side, _ row: Int) -> [GridCell] {
+            side.grid.range(ofRow: row).map { side.grid.cells[$0] }.filter { $0.formula >= 0 && side.column($0) != 0 }
+        }
+        let after = formulas(new, newRow)
+        let before = formulas(old, oldRow).sorted { old.column($0) < old.column($1) }
+        guard before.count == after.count else { return nil }
+        var sign = 0
+        for (a, b) in zip(before, after) {
+            guard old.column(a) == b.column else { return nil }
+            if a.formula == b.formula { continue }
+            let reader = old.reader
+            let first = reader.read(a.formula)
+            let second = reader.read(b.formula)
+            guard first.skeleton == second.skeleton, first.references.count == second.references.count else {
+                return nil
+            }
+            reader.addWork(first.references.count)
+            for (i, j) in zip(first.references, second.references) {
+                let from = reader.references[i]
+                let to = reader.references[j]
+                guard from.shape == to.shape, from.fixed == to.fixed, from.sheet == to.sheet,
+                    from.lastSheet == to.lastSheet
+                else { return nil }
+                for (x, y) in [(from.row, to.row), (from.lastRow, to.lastRow)]
+                where x != y && Int(y) - Int(x) != newRow - oldRow {
+                    let step = y > x ? 1 : -1
+                    if sign == -step { return nil }
+                    sign = step
+                }
+                for (x, y) in [(from.column, to.column), (from.lastColumn, to.lastColumn)] where x != y {
+                    let isMoved = Int(x) < old.columns.count && old.columns[Int(x)] == y
+                    guard isMoved || y - x == b.column - a.column || from.sheet != FormulaReference.ownSheet else {
+                        return nil
+                    }
+                }
+            }
+        }
+        return sign
     }
 
     private func pairUniqueInFull(_ lines: inout LinePairs) throws(BookCompareError) {

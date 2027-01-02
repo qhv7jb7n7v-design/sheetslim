@@ -120,10 +120,26 @@ struct SheetComparer {
                             ? labelsOld.column(oldColumn, at: oldRow) : labelsNew.column(newColumn, at: row)))
             }
         }
+        if options.comparesFormats { try addLineLooks(&diff, &counts) }
         for kind in CellDiff.Kind.allCases where counts[kind.index] > 0 {
             diff.counts.cells[kind.rawValue] = counts[kind.index]
         }
         return compared
+    }
+
+    private func addLineLooks(_ diff: inout SheetDiff, _ counts: inout [Int]) throws(BookCompareError) {
+        let places = try LineLookComparer(old: old, new: new, layout: layout).places()
+        guard !places.isEmpty else { return }
+        counts[CellDiff.Kind.format.index] += places.count
+        for place in places.prefix(max(0, options.listLimit - diff.cells.count)) {
+            diff.cells.append(
+                CellDiff(
+                    kind: .format, old: CompareAddress(row: place.oldRow, column: place.oldColumn),
+                    new: CompareAddress(row: place.newRow, column: place.newColumn), before: .empty, after: .empty,
+                    rowLabel: labelsNew.row(place.newRow, except: place.newColumn),
+                    columnLabel: labelsNew.column(place.newColumn, at: place.newRow)))
+        }
+        diff.cells.sort { ($0.new.row, $0.new.column) < ($1.new.row, $1.new.column) }
     }
 
     /// The last cells may have been cleared: the old sheet then goes on below the new one.
