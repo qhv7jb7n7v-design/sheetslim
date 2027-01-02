@@ -128,8 +128,9 @@ private struct Estimate {
             cell(.value, 6, 1, text(t("Иванов И. И.")), text(t("Иванов И. И. ")), column: t("Ответственный")),
             cell(.value, 7, 4, text("1250"), number(1_250), row: t("Монтаж"), column: t("Сумма")),
             cell(
-                .formula, 20, 4, oldRow: 18, number(180_000, formula: "SUM(D5:D17)"),
-                number(192_500, formula: "SUM(D5:D19)*1.05"), row: t("Итого"), column: t("Сумма")),
+                .formula, 20, 4, oldRow: 18, number(180_000, formula: "IF(SUM(D5:D17)>150000,ROUND(SUM(D5:D17),2),0)"),
+                number(192_500, formula: "IF(SUM(D5:D17)>150000,ROUND(SUM(D5:D17),2),0)+G2"), row: t("Итого"),
+                column: t("Сумма")),
             cell(
                 .formulaToValue, 12, 4, number(1_250, formula: "B12*C12"), number(1_250), row: t("Труба"),
                 column: t("Сумма")),

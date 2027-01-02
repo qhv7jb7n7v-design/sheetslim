@@ -33,6 +33,8 @@ public struct CompareLine: Sendable, Hashable, Identifiable {
     public var changes = 1
     /// The lines of the single cells, if it is about several: for a search, not for the eyes.
     public var parts: [CompareLine] = []
+    /// What of two long texts differs; only after `CompareWords.withDifferences`.
+    public var difference: CompareDifference?
 
     public init(
         id: Int, group: Group, tone: CompareTone, place: String, context: String? = nil, what: String,

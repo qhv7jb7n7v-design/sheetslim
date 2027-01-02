@@ -129,6 +129,7 @@ struct Compared: Sendable {
         report: @escaping @Sendable () -> String,
         write: @escaping @Sendable (URL, any ExecutionProgress) async -> Result<CompareSaved, ExecutionError>
     ) {
+        let words = words.withDifferences()
         self.words = words
         listing = CompareListing(words.sections, filter: CompareFilter())
         // section 0 is the workbook, the sheets follow in the order of `diff`

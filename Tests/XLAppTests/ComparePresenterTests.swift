@@ -5,6 +5,25 @@ import XLReport
 
 @testable import XLApp
 
+/// Н-11: what differs in two long texts is bold, the rest of both is as it was.
+@Suite struct CompareMarkedTests {
+    @MainActor @Test func theMiddleIsBold() throws {
+        let long = String(repeating: "B2*", count: 20)
+        let (before, after) = (long + "G2", long + "G2+1")
+        let found = try #require(CompareDifference(before, after))
+        func bold(_ text: AttributedString) -> [String] {
+            text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+                .map { String(text[$0.range].characters) }
+        }
+        let (old, new) = (
+            CompareLineView.marked(before, found.before), CompareLineView.marked(after, found.after)
+        )
+        #expect(bold(old).isEmpty && bold(new) == ["+1"])
+        #expect(String(old.characters) == before && String(new.characters) == after)
+        #expect(bold(CompareLineView.marked(after, nil)).isEmpty)
+    }
+}
+
 @Suite struct CompareListingTests {
     private func listing(
         _ filter: CompareFilter = CompareFilter(), _ sections: [CompareSection] = CompareSamples.sections
