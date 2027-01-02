@@ -40,7 +40,7 @@ All notable changes by version. Full release notes (RU/EN) are in [docs/release-
   шаги: что попробовать самому. / The repair says what to check in the copy, and its result begins with what was fixed. For
   a workbook that cannot be repaired there are steps to try yourself.
 - Простой вид делит проблемы на «Проверьте сами» и «Это уберём мы», а под вопросом об именах показывает сами имена. / The
-  simple view divides the problems into “Check yourself” and “We take care of these”, and shows the names themselves under
+  simple view divides the problems into “For you to check” and “We take care of these”, and shows the names themselves under
   a question about names.
 - «Цепочка вычислений» на экранах теперь называется «служебные записи о порядке вычислений». / On the screens the
   “calculation chain” is now called “service records of the calculation order”.

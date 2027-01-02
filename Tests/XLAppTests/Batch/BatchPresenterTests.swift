@@ -391,7 +391,7 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         #expect(try row(.names, [.broken], [books[0]]).title == "Убрать сломанные имена: 2")
         #expect(try row(.names, [.external], [books[0]]).title == "Убрать имена, которые ведут в другие книги: 2")
         let plain = try row(.plainNames, [.ordinary, .hidden], books)
-        #expect(plain.title == "Убрать исправные имена, которыми книги не пользуются: 10")
+        #expect(plain.title == "Убрать неиспользуемые имена, которые ещё работают: 10")
         #expect(plain.figure == "В 5 книгах: 0.xlsx, 1.xlsx и ещё 3" && plain.spoken.contains(plain.figure))
     }
 

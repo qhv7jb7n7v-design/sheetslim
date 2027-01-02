@@ -108,7 +108,7 @@ bottom of the screen says that the original file is not changed.
    [several workbooks or a folder](#several-workbooks-at-once).
 2. **Findings.** How much the workbook weighs now and how much the copy will weigh, what the app removes and what stays
    the same. The details are under “What exactly we remove”. If the workbook has problems, they are listed under
-   “Problems found: …”: “Check yourself” is what only you can correct, “We take care of these” is what the copy will not
+   “Problems found: …”: “For you to check” is what only you can correct, “We take care of these” is what the copy will not
    have. While it says “≈ …, refining…”, the size is still being calculated; you can click “Next” already. If something
    could not be worked out, a yellow line says what: the app does not offer it.
 3. **Permissions.** Questions about what may be removed only with your consent. No checkbox is ticked in advance, and you

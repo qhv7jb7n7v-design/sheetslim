@@ -710,13 +710,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whether iterative calculation is on could not be determined, so removing the chain needs your confirmation."
+            "value": "Whether iterative calculation is on could not be determined, so removing the records of the calculation order needs your confirmation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось определить, включён ли итеративный расчёт, поэтому удаление цепочки требует подтверждения."
+            "value": "Не удалось определить, включён ли итеративный расчёт, поэтому удаление записей о порядке вычислений требует подтверждения."
           }
         }
       }
@@ -726,13 +726,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iterative calculation is on: the order of recalculation may matter, so removing the chain needs your confirmation."
+            "value": "Iterative calculation is on: the order of recalculation may matter, so removing the records of the calculation order needs your confirmation."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включён итеративный расчёт: порядок пересчёта может иметь значение, поэтому удаление цепочки требует подтверждения."
+            "value": "Включён итеративный расчёт: порядок пересчёта может иметь значение, поэтому удаление записей о порядке вычислений требует подтверждения."
           }
         }
       }
@@ -742,13 +742,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The calculation chain is not stored in the file (the relationship leads outside it): nothing to remove."
+            "value": "The calculation order is not stored in the file (the relationship leads outside it): nothing to remove."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Цепочка вычислений не хранится в файле (связь ведёт за его пределы): удалять нечего."
+            "value": "Записи о порядке вычислений не хранятся в файле (связь ведёт за его пределы): удалять нечего."
           }
         }
       }
@@ -758,13 +758,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The workbook calls the part %1$@ its calculation chain, but it is not one: it is not removed."
+            "value": "The workbook calls the part %1$@ the records of its calculation order, but it is something else: it is not removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Книга называет часть %1$@ цепочкой вычислений, но это не она: часть не удаляется."
+            "value": "Книга называет часть %1$@ записями о порядке вычислений, но это не они: часть не удаляется."
           }
         }
       }
@@ -774,13 +774,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The part %1$@ could not be read (%2$@): the calculation chain is not offered for removal."
+            "value": "The part %1$@ could not be read (%2$@): the records of the calculation order are not offered for removal."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Часть %1$@ не удалось прочитать (%2$@): удаление цепочки вычислений не предлагается."
+            "value": "Часть %1$@ не удалось прочитать (%2$@): удаление записей о порядке вычислений не предлагается."
           }
         }
       }
@@ -790,13 +790,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The relationship to the calculation chain repeats an identifier of another relationship: it is not removed."
+            "value": "The relationship to the records of the calculation order repeats an identifier of another relationship: they are not removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Связь с цепочкой вычислений повторяет идентификатор другой связи: цепочка не удаляется."
+            "value": "Связь с записями о порядке вычислений повторяет идентификатор другой связи: записи не удаляются."
           }
         }
       }
@@ -806,13 +806,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The part %1$@ names the relationship to the calculation chain: the chain is not removed."
+            "value": "The part %1$@ names the relationship to the records of the calculation order: they are not removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Часть %1$@ ссылается на цепочку вычислений: цепочка не удаляется."
+            "value": "Часть %1$@ ссылается на записи о порядке вычислений: они не удаляются."
           }
         }
       }
@@ -822,13 +822,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The calculation chain %1$@ is referenced more than once: it is not removed."
+            "value": "The records of the calculation order (%1$@) are referenced more than once: they are not removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На цепочку вычислений %1$@ ссылаются несколько раз: она не удаляется."
+            "value": "На записи о порядке вычислений (%1$@) ссылаются несколько раз: они не удаляются."
           }
         }
       }
@@ -838,13 +838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The calculation chain %1$@ has relationships of its own: it is not removed."
+            "value": "The records of the calculation order (%1$@) have relationships of their own: they are not removed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У цепочки вычислений %1$@ есть собственные связи: она не удаляется."
+            "value": "У записей о порядке вычислений (%1$@) есть собственные связи: они не удаляются."
           }
         }
       }
@@ -854,13 +854,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The calculation chain %1$@ is named in the relationships but is not in the file: nothing to remove."
+            "value": "The records of the calculation order (%1$@) are named in the relationships but are not in the file: nothing to remove."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Цепочка вычислений %1$@ указана в связях, но в файле её нет: удалять нечего."
+            "value": "Записи о порядке вычислений (%1$@) указаны в связях, но в файле их нет: удалять нечего."
           }
         }
       }

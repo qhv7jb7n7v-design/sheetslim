@@ -166,7 +166,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We removed nothing from the workbook: the file is only packed more densely."
+            "value": "We removed nothing from the workbook: the file is only packed more tightly."
           }
         },
         "ru": {
@@ -182,7 +182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denser packing saved %1$@ more."
+            "value": "Packing more tightly saved %1$@ more."
           }
         },
         "ru": {
@@ -1014,7 +1014,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check yourself: %1$lld"
+            "value": "For you to check: %1$lld"
           }
         },
         "ru": {

@@ -38,7 +38,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We removed nothing from the workbooks: the files are only packed more densely."
+            "value": "We removed nothing from the workbooks: the files are only packed more tightly."
           }
         },
         "ru": {
@@ -2094,13 +2094,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove working names that the workbooks do not use: %1$lld"
+            "value": "Remove unused names that still work: %1$lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Убрать исправные имена, которыми книги не пользуются: %1$lld"
+            "value": "Убрать неиспользуемые имена, которые ещё работают: %1$lld"
           }
         }
       }
