@@ -7,7 +7,13 @@ import XLReport
 public final class QuitDelegate: NSObject, NSApplicationDelegate {
     /// The corrected workbooks of a program that crashed are not left on the disk until the next repair.
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated { RecentBooks.shared.refresh() }
         Task.detached(priority: .utility) { RepairSession.removeLeftovers() }
+    }
+
+    /// Files of the list may have been removed meanwhile.
+    public func applicationDidBecomeActive(_ notification: Notification) {
+        MainActor.assumeIsolated { RecentBooks.shared.refresh() }
     }
 
     /// What `onOpenURL` leaves of several files that were opened at once.
@@ -19,7 +25,8 @@ public final class QuitDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             guard QuitGuard.shared.mustWait else { return .terminateNow }
             Task { @MainActor in
-                let mayQuit = await QuitGuard.shared.prepareToQuit(ask: { Self.ask() })
+                let mayQuit = await QuitGuard.shared.prepareToQuit(
+                    unsaved: { await OpenedTogether.shared.mayQuit() }, ask: { Self.ask() })
                 sender.reply(toApplicationShouldTerminate: mayQuit)
             }
             return .terminateLater

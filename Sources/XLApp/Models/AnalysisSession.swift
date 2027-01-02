@@ -9,6 +9,8 @@ public enum IntakeNotice: Sendable, Equatable {
     case folder
     case notAFile  // a URL of another scheme, e.g. from `onOpenURL`
     case analysisFailed  // the service threw; a failure of one module is part of the report
+    case notABook(String)  // the name of a file that is not a workbook of Excel at all
+    case fileWaits([String])  // the window has work in it, and no other one came for these files
 }
 
 /// One window: takes a file, runs the analysis, keeps its result (design 1.7 §2, §3).
@@ -62,6 +64,9 @@ public final class AnalysisSession {
     /// Where the file of the report was opened from, kept in memory only while the report is on the screen
     /// (design 2.7 O-1): the save panel opens in its folder and names the copy after it; "analyze again" uses it.
     @ObservationIgnored private(set) var sourceURL: URL?
+    /// The file of the window from the moment it is given, and what the access to it comes from; nil: from itself.
+    @ObservationIgnored private(set) var given: URL?
+    @ObservationIgnored private var scope: URL?
     /// The language of the screen and of the Markdown export.
     public let language: ReportLanguage
 
@@ -70,6 +75,8 @@ public final class AnalysisSession {
     /// The analysis of a file is to begin, and the window is to belong to it. False: the batch is not to be disturbed,
     /// and the file is not taken.
     @ObservationIgnored var onStart: @MainActor () -> Bool = { true }
+    /// A workbook was analyzed: for "Open Recent".
+    @ObservationIgnored var onOpened: (@MainActor (URL) -> Void)?
 
     @ObservationIgnored private let service: any AnalysisService
     @ObservationIgnored private let access: Access
@@ -88,6 +95,8 @@ public final class AnalysisSession {
     @ObservationIgnored private var probeTask: Task<Void, Never>?
     /// The number of the last `open`: a look at the file that is not the last is dropped.
     @ObservationIgnored private var probeTicket = 0
+    /// The disk has not answered yet about the file of this ticket.
+    @ObservationIgnored private var askedTicket: Int?
     /// Raises `opening` when the look at the file takes longer than `openingDelay`.
     @ObservationIgnored private var openingTimer: Task<Void, Never>?
     @ObservationIgnored private let openingDelay: Duration
@@ -153,7 +162,10 @@ public final class AnalysisSession {
 
     /// One file at a time: the first of `urls`. A running analysis is cancelled. No URL is kept after the
     /// analysis, no bookmark is made.
-    public func open(_ urls: [URL]) {
+    public func open(_ urls: [URL]) { open(urls, through: nil) }
+
+    /// `scope`: the folder the access to the file comes from. It is held as long as the file is.
+    func open(_ urls: [URL], through scope: URL?) {
         guard let file = urls.first else { return }
         if optimization?.isWriting == true {
             optimization?.noteFileWhileWriting()  // a copy is being written: wait or cancel it (design 2.7 §3.5)
@@ -163,9 +175,10 @@ public final class AnalysisSession {
             refuse(.notAFile)
             return
         }
-        let release = access(file)
+        let release = access(scope ?? file)
         probeTicket += 1
         let ticket = probeTicket
+        askedTicket = ticket
         let count = urls.count
         opening = nil
         openingTimer?.cancel()
@@ -180,7 +193,9 @@ public final class AnalysisSession {
             // the questions to the disk (folder? size? which file?) are answered off the main actor
             let facts = await OffMain.run { look(file) }
             // the window is not held while the analysis runs: a closed window must be freed and stop it
-            guard let analysis = self?.proceed(facts, file: file, count: count, ticket: ticket, release: release)
+            guard
+                let analysis = self?.proceed(
+                    facts, file: file, scope: scope, count: count, ticket: ticket, release: release)
             else {
                 if self == nil { release() }
                 return
@@ -191,12 +206,13 @@ public final class AnalysisSession {
 
     /// What follows the look at the file: nothing (the file was dropped or refused) or the analysis that began.
     private func proceed(
-        _ facts: FileFacts?, file: URL, count: Int, ticket: Int, release: @escaping @Sendable () -> Void
+        _ facts: FileFacts?, file: URL, scope: URL?, count: Int, ticket: Int, release: @escaping @Sendable () -> Void
     ) -> Task<Void, Never>? {
         guard ticket == probeTicket else {
             release()  // overtaken by a later file, which owns the waiting now
             return nil
         }
+        askedTicket = nil
         openingTimer?.cancel()
         opening = nil
         guard let facts else {
@@ -224,6 +240,8 @@ public final class AnalysisSession {
         supersede()
         // a file that cannot be looked at goes on: Preflight says why as a finding
         openedFirstOf = count > 1 ? count : nil
+        given = file
+        self.scope = scope
         start(file, size: facts.size, mark: facts.mark, release: release)
         return analysisTask
     }
@@ -291,6 +309,46 @@ public final class AnalysisSession {
         state = .empty
     }
 
+    // MARK: What the window would lose
+
+    /// Of the workbook alone; a tick of the signature and the steps are known to the desk of the simple view.
+    var load: WindowLoad {
+        if askedTicket == probeTicket { return hasWork ? .work : .untouched }
+        return switch state {
+        case .empty, .notice: .empty
+        case .analyzing: .untouched
+        case .report: hasWork ? .work : .untouched
+        }
+    }
+
+    private var hasWork: Bool {
+        for content in [repair, adaptation].compactMap(\.self) {
+            if content.isWorking || content.book != nil || content.hasAnswersToLose { return true }
+            if case .repaired = content.state { return true }
+        }
+        // both: the plan of the workbook as it is waits while the other one is on the screen
+        return [current, corrected].compactMap(\.self).contains { model in
+            switch model.phase {
+            case .loading, .unavailable: false
+            case .plan:
+                model.proposal.map { model.selection != $0.defaultSelection } == true
+                    || model.nameTicks != Set(NameOptimizer.groupsTickedByDefault).intersection(model.offeredNameGroups)
+            case .confirming, .choosingTarget, .writing, .result, .nothingToOptimize, .failed: true
+            }
+        }
+    }
+
+    /// The corrected workbook is ready and no copy of it is saved.
+    var hasUnsavedRepair: Bool { repair?.book != nil }
+
+    /// The window keeps what it has, and nobody else took the files.
+    func tellWaiting(_ files: [URL]) { refused = .fileWaits(files.map(\.lastPathComponent)) }
+
+    /// The person opens something again: what was said about the last time is over.
+    func forgetWaiting() {
+        if case .fileWaits = refused { refused = nil }
+    }
+
     /// A missed drop does not take the report or the analysis away.
     private func refuse(_ notice: IntakeNotice) {
         switch state {
@@ -314,6 +372,8 @@ public final class AnalysisSession {
         adaptation = nil
         repairedPreflight = nil
         sourceURL = nil
+        given = nil
+        scope = nil
         // a running analysis reads the file until it ends: its own task ends the access then (see `finish`)
         if case .analyzing = state {} else { release?() }
         release = nil
@@ -364,10 +424,19 @@ public final class AnalysisSession {
             return
         }
         source = mark
+        if case .report(let result) = outcome, result.snapshot.policy.displayVerdict == .notSpreadsheet {
+            // one line says it all: there are no problems of a workbook to list (design 10.2, Л-5)
+            once.call()
+            release = nil
+            given = nil
+            state = .notice(.notABook(result.file.name.value))
+            return
+        }
         state = outcome
         if case .report(let result) = outcome, let preflight = result.preflight, result.snapshot.policy.canAnalyze {
             // the access stays: the copy is read from the file (O-1)
             sourceURL = file
+            onOpened?(file)
             let findings = result.snapshot.modules.flatMap(\.findings)
             let opening = findings.filter { ProblemCatalog.topic(of: $0) == .opening }
             let hasAdaptable = findings.contains { ProblemCatalog.isAdaptable($0.code.rawValue) }
@@ -486,7 +555,7 @@ public final class AnalysisSession {
     /// Analyzes the file of the report again (the action of an error that the file itself caused).
     func reopenSource() {
         guard let sourceURL, optimization?.isWriting != true else { return }
-        open([sourceURL])
+        open([sourceURL], through: scope)
     }
 
     /// Ends the access once, whoever comes first: the end of the window, a new file, an analysis without a report.
@@ -508,7 +577,7 @@ public final class AnalysisSession {
     }
 
     /// In the sandbox a file from a drop or a panel may need this; for any other URL it does nothing.
-    private static let securityScope: Access = { file in
+    nonisolated static let securityScope: Access = { file in
         let started = file.startAccessingSecurityScopedResource()
         return {
             if started { file.stopAccessingSecurityScopedResource() }

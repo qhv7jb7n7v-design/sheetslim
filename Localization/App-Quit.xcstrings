@@ -3,14 +3,34 @@
   "strings": {
     "ui.quit.batchTitle": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Copies are being saved" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Идёт сохранение копий" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies are being saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идёт сохранение копий"
+          }
+        }
       }
     },
     "ui.quit.batchMessage": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "If you quit now, the unfinished copies are removed and the other workbooks get no copies. The finished copies and the original workbooks are not changed." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Если выйти сейчас, недописанные копии будут удалены, а остальные книги останутся без копий. Готовые копии и исходные книги не изменятся." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you quit now, the unfinished copies are removed and the other workbooks get no copies. The finished copies and the original workbooks are not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если выйти сейчас, недописанные копии будут удалены, а остальные книги останутся без копий. Готовые копии и исходные книги не изменятся."
+          }
+        }
       }
     },
     "ui.quit.cancelAndQuit": {
@@ -73,6 +93,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "Идёт сохранение копии"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.closeTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The repaired copy is not saved. Close?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправленная копия не сохранена. Закрыть?"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.quitTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The repaired copy is not saved. Quit?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправленная копия не сохранена. Выйти?"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.anotherTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The repaired copy is not saved. Go on without it?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправленная копия не сохранена. Продолжить без неё?"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To get a copy of “%1$@” later, you will have to repair the workbook again. The original file is not changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы получить копию «%1$@» позже, книгу придётся исправить заново. Исходный файл не изменится."
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.stay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go Back to the Workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуться к книге"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.closeButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close without Saving"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть без сохранения"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.quitButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit without Saving"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти без сохранения"
+          }
+        }
+      }
+    },
+    "ui.quit.unsaved.anotherButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go On without Saving"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить без сохранения"
           }
         }
       }

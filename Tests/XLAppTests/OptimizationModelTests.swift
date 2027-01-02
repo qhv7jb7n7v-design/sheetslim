@@ -200,7 +200,7 @@ func sha(_ file: URL) throws -> String {
     }
 
     @Test func aRefusedFileHasNoOptimization() async throws {
-        let (session, found) = await openedSession(AnalysisFixtures.url("F-01/neg_random.xlsx"))
+        let (session, found) = await openedSession(AnalysisFixtures.url("F-01/neg_lo_encrypted.xlsx"))
         #expect(found == nil)
         #expect(session.optimization == nil)
     }

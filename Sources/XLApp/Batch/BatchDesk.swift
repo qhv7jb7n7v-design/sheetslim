@@ -6,8 +6,12 @@ import XLReport
 /// The window's side of the batch (design 8.1): what the person gave goes to the session of one workbook or to the
 /// batch, the panel of the folder is shown here, and only one of the two is on the screen.
 @MainActor @Observable
-final class BatchDesk {
+final class BatchDesk: FilePlace {
     let batch: BatchModel
+    /// "Open in a New Window" of a workbook of the batch; the window puts in the real one.
+    @ObservationIgnored var openElsewhere: @MainActor (URL) -> Void = { _ in }
+    /// What the batch was started with: the access to its workbooks comes from here.
+    @ObservationIgnored private var given: [URL] = []
     private let session: AnalysisSession
     @ObservationIgnored private let choose: @MainActor (_ startingAt: URL) async -> URL?
     @ObservationIgnored private let reveal: @MainActor (URL) -> Void
@@ -44,13 +48,13 @@ final class BatchDesk {
         }
     }
 
-    /// From a drop, the open panel or the system.
-    func open(_ urls: [URL]) {
+    /// From a drop, the open panel or the system. `scope`: what the access to one file comes from, if not from itself.
+    func open(_ urls: [URL], through scope: URL? = nil) {
         guard isFree else { return }
         if urls.count > 1, urls.allSatisfy(\.isFileURL), session.optimization?.isWriting != true {
             take(urls)
         } else {
-            session.open(urls)  // also the word about a file that came during a write
+            session.open(urls, through: scope)  // also the word about a file that came during a write
         }
     }
 
@@ -64,7 +68,35 @@ final class BatchDesk {
         // a sheet or a panel of the copy is not taken away from the person
         guard isFree, session.optimization?.isChoosing != true else { return }
         session.close()
+        given = urls
         batch.start(urls)
+    }
+
+    /// What was given and holds this workbook of the batch: the file itself or its folder.
+    func scope(of book: URL) -> URL? {
+        given.first { $0 == book } ?? given.first { book.path.hasPrefix($0.path + "/") }
+    }
+
+    // MARK: Files from outside
+
+    /// Of the workbook and the batch; what else the window has is known to `WindowPlace`.
+    var load: WindowLoad {
+        if batch.isActive || choosing != nil { return .work }
+        return session.load
+    }
+
+    var takesMore: Bool {
+        guard batch.isActive else { return load != .work }
+        let shown = batch.snapshot
+        guard choosing == nil, shown.step == .found, shown.ticked.isEmpty else { return false }
+        switch shown.state {
+        case .listing, .examining: return true
+        case .choosing:
+            // the checkboxes of the workbooks are as they came
+            return shown.included
+                == Set(shown.books.filter { $0.verdict.plan != nil && !$0.looksLikeCopy }.map(\.id))
+        case .writing, .finished: return false
+        }
     }
 
     func perform(_ action: BatchAction) {

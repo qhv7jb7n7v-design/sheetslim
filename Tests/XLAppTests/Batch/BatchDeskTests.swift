@@ -129,6 +129,31 @@ import XLCore
         #expect(desk.batch.snapshot.books.count == given.count)
     }
 
+    /// Design 10.2, М-1: the files with the mark of a download come as a portion of their own.
+    @Test func twoPortionsFromFinderAreOneBatch() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let given = try books(folder)
+        let session = AnalysisSession(language: .en)
+        let desk = desk(session, into: nil)
+        let together = OpenedTogether(patience: .seconds(3600))
+        together.open(given[0], at: desk)
+        await session.task?.value
+        #expect(session.optimization != nil)  // open already, as one workbook
+        together.open(given[1], at: desk)
+        together.openRest([given[2]])
+        await desk.batch.task?.value
+        #expect(desk.batch.snapshot.books.count == given.count && desk.stage == .chosen)
+        #expect(session.optimization == nil)
+        #expect(desk.scope(of: given[1]) == given[1])
+
+        desk.open([folder.url])
+        await session.task?.value
+        await desk.batch.task?.value
+        let book = try #require(desk.batch.snapshot.books.first)
+        #expect(desk.scope(of: book.url) == folder.url && desk.scope(of: URL(filePath: "/else.xlsx")) == nil)
+    }
+
     @Test func thePanelIsCancelledAndTheChoiceStays() async throws {
         let folder = try Workfolder()
         defer { folder.remove() }

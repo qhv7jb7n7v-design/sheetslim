@@ -4,7 +4,7 @@ import Foundation
 /// temporary file of the writer behind. The program asks the user, stops the writes, waits until they have
 /// cleaned up after themselves and only then quits. The original file and a copy that was finished before
 /// are not touched by any of it. The same for a repair, whose corrected file stays on the disk until the copy is
-/// saved: a repair that is running is asked about, a file that only waits is removed without a question. The writing of
+/// saved: a repair that is running is asked about, and its window asks about a copy that is not saved. The writing of
 /// a batch is a write; its analysis writes nothing and is not waited for.
 @MainActor
 public final class QuitGuard {
@@ -104,8 +104,12 @@ public final class QuitGuard {
     /// True when the program may quit. With no write it is true at once. With one, `ask` is the question to the
     /// user ("cancel the write and quit?"); on no, nothing is touched and the answer is false; on yes the writes
     /// are cancelled and awaited, so their temporary files are gone when this returns.
-    public func prepareToQuit(ask: () async -> Bool) async -> Bool {
-        await prepareToQuit(among: nil, ask: ask)
+    ///
+    /// `unsaved` asks about repaired copies that are ready and not saved. First: its "no" must not come after a write
+    /// was cancelled.
+    public func prepareToQuit(unsaved: () async -> Bool = { true }, ask: () async -> Bool) async -> Bool {
+        guard await unsaved() else { return false }
+        return await prepareToQuit(among: nil, ask: ask)
     }
 
     func prepareToQuit(

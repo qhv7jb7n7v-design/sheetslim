@@ -68,7 +68,7 @@ private struct BrokenAnalyzer: Analyzer {
     @Test func aRefusedFileGivesAReportWithoutModules() async throws {
         let session = AnalysisSession(language: .en)
 
-        session.open([AnalysisFixtures.url("F-01/neg_random.xlsx")])
+        session.open([AnalysisFixtures.url("F-01/neg_lo_encrypted.xlsx")])
         await session.task?.value
 
         let result = try #require(session.result)

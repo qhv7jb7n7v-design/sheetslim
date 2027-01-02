@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 import Testing
@@ -20,7 +21,7 @@ import XLReport
     @Test(arguments: ReportLanguage.allCases)
     func emptyWindowDraws(language: ReportLanguage) {
         let localizer = Localizer(language: language)
-        for notice in [nil, IntakeNotice.folder, .notAFile, .analysisFailed] {
+        for notice in [nil, IntakeNotice.folder, .notAFile, .analysisFailed, .notABook("Notes.txt")] {
             expectDrawn(IntakeEmptyView(localizer: localizer, notice: notice, choose: {}, dismiss: {}))
         }
     }
@@ -42,7 +43,7 @@ import XLReport
     func noTextIsAKey(language: ReportLanguage) {
         let text = IntakeText(localizer: Localizer(language: language))
         let modules = ["A-01", "A-02", "A-03"].map { ModuleID(rawValue: $0) }
-        var strings = [IntakeNotice.folder, .notAFile, .analysisFailed].map(text.notice)
+        var strings = [IntakeNotice.folder, .notAFile, .analysisFailed, .notABook("Notes.txt")].map(text.notice)
         strings += [1, 2, 5, 21].map(text.openedFirst)
         strings += [.checkingFormat, .finishing].map(text.stage)
         strings += modules.map { text.stage(.module($0, number: 1, total: 3)) }
@@ -66,6 +67,68 @@ import XLReport
                 == localizer.t(.analyzeModule, [.integer(2), .integer(3), .literal(localizer.t(.moduleStructure))]))
         #expect(text.stageDetail(.checkingFormat) == nil)
         #expect(text.stageDetail(.finishing) == nil)
+    }
+}
+
+/// Design 10.2, Л-5: a file that is not a workbook is one line, with nothing of a report around it.
+@MainActor @Suite struct NotABookTests {
+    @Test func aTextFileHasNoReport() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let notes = folder.url.appending(path: "Notes.txt")
+        try Data("Buy milk\n".utf8).write(to: notes)
+        let recorder = Recorder()
+        let session = AnalysisSession(service: RunnerService(), language: .ru, access: recorder.access)
+        session.open([notes])
+        await session.task?.value
+        #expect(session.notice == .notABook("Notes.txt") && session.result == nil && session.optimization == nil)
+        #expect(recorder.all == ["start Notes.txt", "stop Notes.txt"])
+        let text = IntakeText(localizer: Localizer(language: .ru))
+        #expect(text.notice(.notABook("Notes.txt")) == "Это не книга Excel. Выберите файл .xlsx, .xlsm или .xlsb.")
+        session.cancel()
+        #expect(session.isEmpty)
+    }
+
+    /// The access of a workbook of a folder comes from the folder, also when the file is read again.
+    @Test func theAccessMayComeFromTheFolder() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let file = try folder.copy("PKG-003/pos_calcchain.xlsx")
+        let recorder = Recorder()
+        let session = AnalysisSession(service: RunnerService(), language: .en, access: recorder.access)
+        session.open([file], through: folder.url)
+        await session.task?.value
+        session.reopenSource()
+        await session.task?.value
+        session.close()
+        let name = folder.url.lastPathComponent
+        #expect(recorder.all == ["start \(name)", "start \(name)", "stop \(name)", "stop \(name)"])
+    }
+}
+
+/// Design 10.2, Л-8: 4.5 : 1 for the explanations, on the window as it is in both themes.
+@MainActor @Suite struct IntakeContrastTests {
+    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+    func theExplanationsAreReadable(name: NSAppearance.Name) throws {
+        var ratio = 0.0
+        try #require(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+            guard let back = NSColor.windowBackgroundColor.usingColorSpace(.sRGB),
+                let words = NSColor(Color.intakeQuiet).usingColorSpace(.sRGB)
+            else { return }
+            let light = [back, words].map { color in
+                let alpha = color.alphaComponent
+                let parts = [
+                    (color.redComponent, back.redComponent), (color.greenComponent, back.greenComponent),
+                    (color.blueComponent, back.blueComponent),
+                ].map { part, under in
+                    let value = part * alpha + under * (1 - alpha)
+                    return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+                }
+                return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2] + 0.05
+            }
+            ratio = max(light[0], light[1]) / min(light[0], light[1])
+        }
+        #expect(ratio >= 4.5, "\(ratio)")
     }
 }
 
