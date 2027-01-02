@@ -1,6 +1,5 @@
 import Foundation
 import XLCore
-import XLModules
 import XLReport
 
 // The words and figures of the batch (design 8.1). A consequence is said with the words of the simple view; only what
@@ -236,7 +235,7 @@ struct BatchPresenter: Sendable {
 
     // MARK: Lists
 
-    /// Something can be done about most of them, so they are seen at once.
+    /// Something can be done about most of them, so they are seen at once, before the write and after it.
     private func attention(_ books: [BatchBook]) -> BatchList? {
         let rows = skippedRows(books)
         guard !rows.isEmpty else { return nil }
@@ -310,7 +309,7 @@ struct BatchPresenter: Sendable {
     private func row(_ shown: BatchQuestionShown) -> BatchQuestionRow {
         let isSignature = shown.kind == .signature
         let common = common(shown)
-        let title = isSignature ? string(.batchQSignedTitle) : title(common)
+        let title = isSignature ? string(.batchQSignedTitle) : simple.title(common)
         let texts = isSignature ? [string(.batchQSignedText)] : texts(shown, common)
         // no bytes: only the sum of all the ticks is counted exactly, and it stands under the questions
         let figure =
@@ -328,29 +327,6 @@ struct BatchPresenter: Sendable {
         let first = names.prefix(Self.named - 1)
         return string(
             .batchPermAndMore, .literal(first.joined(separator: ", ")), .integer(Int64(names.count - first.count)))
-    }
-
-    /// The two questions about names are told apart by what the names are: those of `.names` are broken or lead to other
-    /// workbooks, by the operations the question really has; those of `.plainNames` work.
-    private func title(_ question: SimpleQuestion) -> String {
-        let count = TextArgument.integer(Int64(question.count))
-        guard question.count > 0 else { return simple.title(question) }
-        switch question.kind {
-        case .plainNames: return string(.batchQNamesPlain, count)
-        case .names:
-            func has(_ group: NameGroup) -> Bool {
-                question.opportunities.contains(NameOptimizer.opportunityID(of: group))
-            }
-            let names =
-                switch (has(.broken), has(.external)) {
-                case (true, false): string(.batchQNamesBroken, count)
-                case (false, true): string(.batchQNamesExternal, count)
-                case (true, true), (false, false): string(.batchQNamesBoth, count)
-                }
-            return question.links > 0
-                ? string(.batchQNamesWithLinks, .literal(names), .integer(Int64(question.links))) : names
-        default: return simple.title(question)
-        }
     }
 
     /// The question of the simple view with the numbers of all the workbooks. What only some of them need is left out:
@@ -419,8 +395,11 @@ struct BatchPresenter: Sendable {
         func say(_ key: UIKey, _ number: Int) {
             if number > 0 { words.append(string(key, .integer(Int64(number)))) }
         }
+        // its title has the same numbers
+        let names = simple.list(question)
         switch question.kind {
         case .names, .plainNames:
+            guard names == nil else { break }
             say(.batchPermNames, question.count)
             say(.batchPermLinks, question.links)
         case .printer: say(.batchPermSheets, question.count)
@@ -428,7 +407,8 @@ struct BatchPresenter: Sendable {
         }
         if entry.hasMacros { words.append(string(.batchPermHasMacros)) }
         return BatchListRow(
-            id: entry.id, name: TextSafety.line(entry.name), text: words.isEmpty ? nil : words.joined(separator: ", "))
+            id: entry.id, name: TextSafety.line(entry.name), text: words.isEmpty ? nil : words.joined(separator: ", "),
+            names: names)
     }
 
     // MARK: Finished
@@ -538,11 +518,12 @@ struct BatchPresenter: Sendable {
         }
         let compact = gainless + compactRows(snapshot.books)
         return list(.failed, .batchDoneFailed, failed, isOpen: true)
+            // the same as before the write: what was not touched still waits for the user
+            + [attention(snapshot.books)].compactMap(\.self)
             + list(.signed, .batchDoneSigned, signed)
             + list(.declined, .batchDoneDeclined, declined)
             + list(.notStarted, .batchDoneNotStarted, waiting)
             + (compact.isEmpty ? [] : [compactList(compact)])
-            + list(.skipped, .batchDoneSkipped, skippedRows(snapshot.books))
             + list(.unticked, .batchDoneUnticked, unticked)
             + list(.saved, .batchDoneSaved, saved)
     }

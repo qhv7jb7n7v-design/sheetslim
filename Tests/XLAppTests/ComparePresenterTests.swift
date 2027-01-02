@@ -168,13 +168,14 @@ import XLReport
         let russian = try await screen(saved, .ru).lines.map(\.text)
         #expect(
             russian[2...3] == [
-                "У изменённых ячеек 7 примечаний: что было и что стало.",
+                "Примечаний на листах: 7. Они стоят у изменённых ячеек и у добавленных или переставленных строк и столбцов; "
+                    + "на группу соседних одинаковых изменений – одно.",
                 "У 2 изменений нет примечаний: они есть в списке на первом листе и выделены цветом.",
             ])
         #expect(russian.count == 5 && russian[4].contains("«Удалить правила»"))
         #expect(russian[4].contains("«Рецензирование»") && russian[4].contains("только в этой копии"))
         let english = try await screen(saved, .en).lines.map(\.text)
-        #expect(english[2].hasPrefix("7 notes at the changed cells") && english[3].hasPrefix("2 changes have no notes"))
+        #expect(english[2].hasPrefix("Notes on the sheets: 7.") && english[3].hasPrefix("2 changes have no notes"))
     }
 
     /// The number of coloured cells is not that of the changes, and the line says why.

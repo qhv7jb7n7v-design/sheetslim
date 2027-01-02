@@ -90,14 +90,29 @@ private func words(_ change: (inout SheetDiff) -> Void, _ language: ReportLangua
     @Test func aLongTextShowsTheDifference() {
         let start = String(repeating: "а", count: 1_000)
         let pair = values().texts(start + "было" + start, start + "стало" + start)
-        #expect(pair.before.hasPrefix("…ааа") && pair.before.contains("было") && pair.before.hasSuffix("а…"))
+        let head = String(repeating: "а", count: 40)
+        #expect(pair.before.hasPrefix(head + "…" + head + "было") && pair.before.hasSuffix("а…"))
         #expect(pair.after.contains("стало") && pair.after.count == CompareValues.textLimit + 2)
         // a tail that was added
         let longer = values().texts(start, start + "хвост")
         #expect(longer.after.hasSuffix("хвост") && !longer.before.contains("х"))
-        #expect(longer.before == "…" + String(repeating: "а", count: 40))
+        #expect(longer.before == head + "…" + head)
         // near the beginning nothing is left out there
         #expect(values().texts("б" + start, "в" + start).after.hasPrefix("ваа"))
+    }
+
+    /// Н-11: both sides of every cut are whole characters, and no text is longer than before.
+    @Test func aCutDoesNotBreakACharacter() {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"
+        let accent = "е\u{301}"
+        let start = String(repeating: family + accent, count: 150)
+        let (before, after) = CompareValues.cut(start + "1" + start, start + "2" + start)
+        #expect(before != after && before.count == CompareValues.textLimit + 2 && after.count == before.count)
+        let whole: Set<Character> = [Character(family), Character(accent), "1", "2", "…"]
+        #expect(Set(before + after) == whole)
+        // the first of several differences is enough
+        let several = CompareValues.cut(start + "1" + start + "1", start + "2" + start + "2")
+        #expect(several == (before, after))
     }
 
     @Test func aLongFormulaShowsTheDifference() {

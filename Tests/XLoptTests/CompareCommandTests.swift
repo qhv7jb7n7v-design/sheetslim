@@ -223,7 +223,8 @@ private func text(_ outcome: Outcome) -> String { String(decoding: outcome.outpu
         let outcome = try await run(arguments, copy: copy, asked: asked)
         #expect(
             text(outcome).split(separator: "\n").suffix(2) == [
-                "В ней 2 примечания у изменённых ячеек: что было и что стало",
+                "Примечаний в ней: 2 – у изменённых ячеек и у добавленных или переставленных строк и столбцов; "
+                    + "на группу соседних одинаковых изменений – одно",
                 "У 5 изменений нет примечаний: они есть в списке на первом листе и выделены цветом.",
             ])
         #expect(asked.sheet.withLock { $0?.notes.map(\.text) } == ["Изменено значение\nБыло: 1\nСтало: 2"])

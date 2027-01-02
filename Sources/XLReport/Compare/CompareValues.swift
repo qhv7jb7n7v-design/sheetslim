@@ -5,8 +5,9 @@ import XLCore
 struct CompareValues {
     /// Of a shown text, in characters.
     static let textLimit = 200
-    /// How much of the equal beginning stays in front of the first difference of two long texts.
-    private static let lead = 40
+    /// Of two long texts that differ far from their beginning: so much of the beginning is shown, and so much of what
+    /// is equal in front of the first difference.
+    private static let head = 40, lead = 40
 
     let localizer: Localizer
 
@@ -124,15 +125,18 @@ struct CompareValues {
         return String(text[..<end]) + "\u{2026}"
     }
 
-    /// Both from the same place, so that the first difference is seen.
+    /// The first difference is seen in both: where it is far, the beginning, an ellipsis and the text around it. By
+    /// characters, so that none is cut in two.
     static func cut(_ before: String, _ after: String) -> (String, String) {
         guard before.utf8.count > textLimit || after.utf8.count > textLimit else { return (before, after) }
         let (old, new) = (Array(before), Array(after))
         let common = zip(old, new).prefix { $0 == $1 }.count
-        let start = common > textLimit - lead ? common - lead : 0
+        let isFar = common > textLimit - lead
+        let start = isFar ? common - lead : 0
         func window(_ text: [Character]) -> String {
-            let end = min(text.count, start + textLimit)
-            return (start > 0 ? "\u{2026}" : "") + String(text[start..<end]) + (end < text.count ? "\u{2026}" : "")
+            let end = min(text.count, start + (isFar ? textLimit - head : textLimit))
+            return (isFar ? String(text[..<head]) + "\u{2026}" : "") + String(text[start..<end])
+                + (end < text.count ? "\u{2026}" : "")
         }
         return (window(old), window(new))
     }

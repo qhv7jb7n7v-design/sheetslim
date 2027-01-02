@@ -360,7 +360,7 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         let row = try #require(shown.questions.first)
         #expect(
             plain(row.title)
-                == "Убрать сломанные имена и имена, которые ведут в другие книги: 1 240 (и связи с другими книгами: 3)")
+                == "Убрать неиспользуемые имена: 1 240 (и связи с другими книгами: 3)")
         #expect(row.figure == "В 2 книгах: a.xlsx, b.xlsm")
         #expect(row.texts.first?.hasPrefix(Localizer(language: .ru).t(.simpleQNamesText)) == true)
         #expect(row.texts.contains("Это уберёт причину, по которой Excel может не открыть 1 книгу."))
@@ -373,26 +373,42 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         #expect(row.texts.allSatisfy { row.spoken.contains($0) }, "the tick is the consent to all of it")
     }
 
-    /// З-3: the title says what the names are, by the operations the question has.
-    @Test func theTwoQuestionsAboutNamesAreToldApart() throws {
+    /// Н-12: the same title as for one workbook, whatever the names of the question are.
+    @Test(arguments: ReportLanguage.allCases)
+    func theQuestionsAboutNamesAreCalledAsInTheSimpleView(language: ReportLanguage) throws {
         let books = (0..<5).map { batchBook("\($0).xlsx", 9_000) }
-        func row(_ kind: SimpleQuestion.Kind, _ groups: [NameGroup], _ books: [BatchBook]) throws -> BatchQuestionRow {
-            let question = SimpleQuestion(
-                id: "q", kind: kind, opportunities: Set(groups.map(NameOptimizer.opportunityID)),
-                grants: [.definedNameRemoval], savedBytes: nil, isRequired: false, fixesOpening: false, count: 2)
-            let shown = try permissions(
-                batchSnapshot(
-                    step: .permissions, books: books, questions: [batchAsked(kind, books.map { ($0, question) })]))
-            return try #require(shown.questions.first)
+        let cases: [(SimpleQuestion.Kind, [NameGroup], Int)] = [
+            (.names, [.broken, .external], 0), (.names, [.broken], 0), (.names, [.external], 2),
+            (.plainNames, [.ordinary, .hidden], 0),
+        ]
+        for (kind, groups, links) in cases {
+            func question(_ share: Int) -> SimpleQuestion {
+                SimpleQuestion(
+                    id: "q", kind: kind, opportunities: Set(groups.map(NameOptimizer.opportunityID)),
+                    grants: [.definedNameRemoval], savedBytes: nil, isRequired: false, fixesOpening: false,
+                    count: 2 * share, links: links * share)
+            }
+            let asked = batchAsked(kind, books.map { ($0, question(1)) })
+            let shown = screen(batchSnapshot(step: .permissions, books: books, questions: [asked]), language)
+            guard case .permissions(let permissions) = shown.content else { throw Missing() }
+            #expect(permissions.questions.first?.title == SimplePresenter(language: language).title(question(5)))
         }
-        #expect(
-            try row(.names, [.broken, .external], [books[0]]).title
-                == "Убрать сломанные имена и имена, которые ведут в другие книги: 2")
-        #expect(try row(.names, [.broken], [books[0]]).title == "Убрать сломанные имена: 2")
-        #expect(try row(.names, [.external], [books[0]]).title == "Убрать имена, которые ведут в другие книги: 2")
-        let plain = try row(.plainNames, [.ordinary, .hidden], books)
-        #expect(plain.title == "Убрать неиспользуемые имена, которые ещё работают: 10")
-        #expect(plain.figure == "В 5 книгах: 0.xlsx, 1.xlsx и ещё 3" && plain.spoken.contains(plain.figure))
+    }
+
+    /// Н-3: each workbook has the list of its own names, and the numbers are said once.
+    @Test func aWorkbookOffersItsOwnNames() throws {
+        let (one, two) = (batchBook("a.xlsx", 9_000), batchBook("b.xlsm", 9_000, hasMacros: true))
+        var (first, second) = (
+            batchQuestion(.names, grants: [.definedNameRemoval], count: 2, links: 1),
+            batchQuestion(.names, grants: [.definedNameRemoval], count: 1)
+        )
+        (first.nameIndexes, first.linkNumbers, second.nameIndexes) = ([4, 7], [1], [0])
+        let asked = batchAsked(.names, [(one, first), (two, second)])
+        let shown = try permissions(batchSnapshot(step: .permissions, books: [one, two], questions: [asked]))
+        let rows = try #require(shown.questions.first).books
+        #expect(rows.map { $0.names?.title } == ["Показать имена: 2, связи: 1", "Показать имена: 1"])
+        #expect(rows.first?.names?.names == [4, 7] && rows.first?.names?.links == [1])
+        #expect(rows.map(\.text) == [nil, "есть макросы"])
     }
 
     /// A lead with its own number for what is about other workbooks.
@@ -514,6 +530,22 @@ private func plain(_ text: String?) -> String? { text?.replacing("\u{A0}", with:
         #expect(shown.title == "Сохранено копий: 1 из 1", "the signed one is left out by the user")
         let rows = shown.lists.flatMap(\.rows)
         #expect(rows.count == books.count && Set(rows.map(\.id)) == Set(books.map(\.id)))
+    }
+
+    /// Н-8: the same heading, rows and buttons before the write and after it, when nothing was written too.
+    @Test func whatNeedsAttentionIsCalledSoAfterTheWrite() throws {
+        let books = [
+            batchBook("a.xlsx", 9_000, saves: 10), batchBook("b.xlsx", 9, .skipped(.needsRepair)),
+            batchBook("c.xls", 9, .skipped(.refused(.legacyXls))),
+        ]
+        let before = try #require(try found(batchSnapshot(books: books)).attention)
+        for outcome in [batchWritten(books[0], 4), .notStarted] {
+            let shown = try finished(batchResult([(books[0], outcome)]), books)
+            #expect(shown.lists.first { $0.kind == .skipped } == before)
+        }
+        #expect(before.title == "Требуют внимания: 2" && before.isOpen && before.rows.first?.open != nil)
+        let fine = try finished(batchResult([(books[0], batchWritten(books[0], 4))]), [books[0]])
+        #expect(!fine.lists.contains { $0.kind == .skipped })
     }
 
     // MARK: Words

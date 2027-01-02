@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import SwiftUI
 import Testing
 import XLCore
 
@@ -60,6 +62,121 @@ import XLCore
         #expect(revealed == copies.first.map { [$0] })
         desk.perform(.anotherBooks)
         #expect(!desk.batch.isActive && desk.stage == .none)
+    }
+
+    // MARK: The names of a question (Н-3)
+
+    /// At the step "Permissions" with two workbooks with names, and the lists the questions offer, by the workbook.
+    private func asked(
+        _ folder: Workfolder
+    ) async throws -> (desk: BatchDesk, rows: [(list: SimpleNamesList, book: BatchBook)]) {
+        let given = try ["NAME-001/pos_groups_left_holds.xlsx", "NAME-001/pos_groups_all.xlsx"].map(folder.copy)
+        let desk = desk(AnalysisSession(language: .en), into: folder.url)
+        desk.open(given)
+        await desk.batch.task?.value
+        desk.perform(.next)
+        let shown = desk.batch.snapshot
+        guard case .permissions(let screen) = BatchPresenter(language: .ru).screen(shown).content else {
+            throw CancellationError()
+        }
+        let rows = screen.questions.flatMap(\.books).compactMap { row in
+            row.names.flatMap { list in shown.books.first { $0.id == row.id }.map { (list: list, book: $0) } }
+        }
+        try #require(Set(rows.map(\.book.id)).count == 2)
+        return (desk, rows)
+    }
+
+    /// The same names with the same words as in the list of the workbook opened alone.
+    @Test func aWorkbookShowsTheNamesOfItsQuestion() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let (desk, rows) = try await asked(folder)
+        for (list, book) in rows {
+            let model = try #require(await desk.names(list, of: book.id))
+            let (_, found) = await openedSession(book.url)
+            let alone = try #require(found)
+            await alone.settle()
+            let whole = try #require(await alone.namesList())
+            let part = whole.part(names: list.names, links: list.links)
+            #expect(model.rows == part.rows && !model.rows.isEmpty)
+            #expect(model.nameCount == list.names.count && model.linkCount == list.links.count)
+            for id in model.rows {
+                model.need(id, language: .ru)
+                part.need(id, language: .ru)
+            }
+            await model.loadTask?.value
+            await part.loadTask?.value
+            #expect(model.loaded == part.loaded && model.loaded.count == min(model.rows.count, NamesListModel.page))
+            model.close()
+            part.close()
+        }
+    }
+
+    @Test func aListOfNamesIsNotKept() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let (desk, rows) = try await asked(folder)
+        weak var gone: NamesListModel?
+        do {
+            let model = await desk.names(rows[0].list, of: rows[0].book.id)
+            gone = model
+            #expect(gone != nil)
+        }
+        #expect(gone == nil)
+    }
+
+    @Test func aListOfNamesEndsWithTheWindow() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let (desk, rows) = try await asked(folder)
+        let open = try #require(await desk.names(rows[0].list, of: rows[0].book.id))
+        let late = Task { await desk.names(rows[0].list, of: rows[0].book.id) }
+        await Task.yield()
+        desk.windowClosed()
+        #expect(open.isClosed)
+        #expect(await late.value == nil)
+        #expect(await desk.names(rows[0].list, of: rows[0].book.id) == nil)
+    }
+
+    @Test func aChangedWorkbookHasNoListOfNames() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let (desk, rows) = try await asked(folder)
+        let other = try Data(contentsOf: AnalysisFixtures.url("STYLE-003/pos_basic.xlsx"))
+        try other.write(to: rows[0].book.url)
+        #expect(await desk.names(rows[0].list, of: rows[0].book.id) == nil)
+    }
+
+    /// Inside the list of the workbooks: made when it is opened, and its rows are read.
+    @Test func theOpenListOfNamesIsDrawn() async throws {
+        let folder = try Workfolder()
+        defer { folder.remove() }
+        let (desk, rows) = try await asked(folder)
+        var opened: [NamesListModel] = []
+        let view = BatchRootView(
+            snapshot: desk.batch.snapshot, language: .ru,
+            readNames: { list, id in
+                let model = await desk.names(list, of: id)
+                if let model { opened.append(model) }
+                return model
+            }, perform: { _ in }
+        )
+        .environment(\.opensSimpleDisclosures, true)
+        .background(Color(.windowBackgroundColor))
+        let window = NSWindow(
+            contentRect: NSRect(x: -5000, y: 0, width: 760, height: 1_800), styleMask: [.borderless],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: view)
+        window.orderBack(nil)
+        defer { window.orderOut(nil) }
+        for _ in 1...3_000 where opened.count < rows.count || opened.contains(where: \.loaded.isEmpty) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(opened.count == rows.count && opened.allSatisfy { !$0.loaded.isEmpty && !$0.isClosed })
+        if let content = window.contentView { _ = try png(of: content, "batch-names-open") }
+        window.contentView = nil
     }
 
     @Test func severalFilesAreABatchAndOneIsNot() async throws {

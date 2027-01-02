@@ -337,22 +337,6 @@
         }
       }
     },
-    "ui.batch.done.skipped": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipped: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пропущены: %1$lld"
-          }
-        }
-      }
-    },
     "ui.batch.done.stopped": {
       "localizations": {
         "en": {
@@ -2021,86 +2005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранять нечего: с этими отметками копии не станут меньше."
-          }
-        }
-      }
-    },
-    "ui.batch.q.names.both": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove broken names and names that lead to other workbooks: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать сломанные имена и имена, которые ведут в другие книги: %1$lld"
-          }
-        }
-      }
-    },
-    "ui.batch.q.names.broken": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove broken names: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать сломанные имена: %1$lld"
-          }
-        }
-      }
-    },
-    "ui.batch.q.names.external": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove names that lead to other workbooks: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать имена, которые ведут в другие книги: %1$lld"
-          }
-        }
-      }
-    },
-    "ui.batch.q.names.withLinks": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (and links to other workbooks: %2$lld)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (и связи с другими книгами: %2$lld)"
-          }
-        }
-      }
-    },
-    "ui.batch.q.names.plain": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove unused names that still work: %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать неиспользуемые имена, которые ещё работают: %1$lld"
           }
         }
       }

@@ -405,7 +405,7 @@ struct SimplePresenter: Sendable {
     }
 
     /// The names and links this very question takes away, as it is ticked now.
-    private func list(_ question: SimpleQuestion) -> SimpleNamesList? {
+    func list(_ question: SimpleQuestion) -> SimpleNamesList? {
         let (names, links) = (question.nameIndexes, question.linkNumbers)
         guard !(names.isEmpty && links.isEmpty) else { return nil }
         let (nameCount, linkCount) = (

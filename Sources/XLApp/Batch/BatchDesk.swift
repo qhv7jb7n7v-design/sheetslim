@@ -15,17 +15,24 @@ final class BatchDesk: FilePlace {
     private let session: AnalysisSession
     @ObservationIgnored private let choose: @MainActor (_ startingAt: URL) async -> URL?
     @ObservationIgnored private let reveal: @MainActor (URL) -> Void
+    /// Reads the names of one workbook from its file.
+    @ObservationIgnored private let readNames: @Sendable (BatchBook) async -> NamesListModel?
+    /// The lists of names that are being read, and those that are open.
+    @ObservationIgnored private var reading: [UUID: Task<NamesListModel?, Never>] = [:]
+    @ObservationIgnored private var openLists: [OpenList] = []
     /// The panel of the folder is open; tests wait for it.
     @ObservationIgnored private(set) var choosing: Task<Void, Never>?
 
     init(
         session: AnalysisSession, batch: BatchModel, choose: @escaping @MainActor (URL) async -> URL?,
-        reveal: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+        reveal: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
+        readNames: @escaping @Sendable (BatchBook) async -> NamesListModel? = { await BatchBookWorker.names(of: $0) }
     ) {
         self.session = session
         self.batch = batch
         self.choose = choose
         self.reveal = reveal
+        self.readNames = readNames
         // one URL: the session asks the disk what it is
         session.onFolder = { [weak self] in self?.take([$0]) }
         session.onStart = { [weak self] in
@@ -75,6 +82,45 @@ final class BatchDesk: FilePlace {
     /// What was given and holds this workbook of the batch: the file itself or its folder.
     func scope(of book: URL) -> URL? {
         given.first { $0 == book } ?? given.first { book.path.hasPrefix($0.path + "/") }
+    }
+
+    // MARK: The names of a question
+
+    private struct OpenList {
+        weak var model: NamesListModel?
+    }
+
+    /// The names and links one question takes from one workbook. They are read when the list is opened, and whoever
+    /// shows it lets go of it when it is closed: nothing is kept here. nil: the file cannot be read or has changed.
+    func names(_ list: SimpleNamesList, of id: UUID) async -> NamesListModel? {
+        guard let book = offered(id) else { return nil }
+        let key = UUID()
+        let work = Task { [readNames] in await readNames(book) }
+        reading[key] = work
+        let whole = await withTaskCancellationHandler {
+            await work.value
+        } onCancel: {
+            work.cancel()
+        }
+        reading[key] = nil
+        // the window may have been closed meanwhile
+        guard let whole, !work.isCancelled, offered(id) == book else { return nil }
+        let part = whole.part(names: list.names, links: list.links)
+        // fewer than the question says: better no list than a wrong one
+        guard part.nameCount == list.names.count, part.linkCount == list.links.count else { return nil }
+        openLists = openLists.filter { $0.model != nil } + [OpenList(model: part)]
+        return part
+    }
+
+    private func offered(_ id: UUID) -> BatchBook? {
+        guard batch.isActive, case .choosing = batch.snapshot.state else { return nil }
+        return batch.snapshot.books.first { $0.id == id }
+    }
+
+    private func closeLists() {
+        for work in reading.values { work.cancel() }
+        for list in openLists { list.model?.close() }
+        openLists = []
     }
 
     // MARK: Files from outside
@@ -132,7 +178,10 @@ final class BatchDesk: FilePlace {
             guard let self else { return }
             choosing = nil
             // a window that was closed meanwhile has no batch any more: `write` does nothing then
-            if let place { batch.write(into: place) }
+            if let place {
+                closeLists()
+                batch.write(into: place)
+            }
         }
     }
 
@@ -167,6 +216,7 @@ final class BatchDesk: FilePlace {
     /// The window is closed.
     func windowClosed() {
         choosing?.cancel()
+        closeLists()
         batch.shutDown()
     }
 }

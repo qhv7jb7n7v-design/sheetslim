@@ -214,9 +214,10 @@ usual [simple view](#simple-view).
    “(optimized)”, “(оптимизировано)” or “(fixed)” in the name look like finished copies and are not ticked. Above the
    list is the section [“Need your attention”](#workbooks-that-need-your-attention), below it “Already compact: …”:
    click that line to see the names.
-3. **Permissions.** One answer for all the ticked workbooks. The questions are the same as
-   [for one workbook](#what-it-asks-about). Under a question you see how many workbooks have it, and “Show the workbooks”
-   lists them. Each workbook gets only what was asked about it. Nothing is ticked in advance. If there is nothing to
+3. **Permissions.** One answer for all the ticked workbooks. The questions are the same as [for one
+   workbook](#what-it-asks-about). Under a question you see how many workbooks have it, and “Show the workbooks” lists
+   them. If the question is about names, “Show the names: …” under each workbook opens the names and links themselves,
+   with a search. Each workbook gets only what was asked about it. Nothing is ticked in advance. If there is nothing to
    ask, there is no such step.
 4. **Copies.** Click “Save Copies…” and choose a place. The app creates a new folder there, for example “Optimized
    2026-12-27 10.45”, and saves the copies into it. The copies are named as for one workbook. If two names are the same,
@@ -243,7 +244,8 @@ the one you would get if you opened that workbook by itself in the simple view a
   that is not an Excel workbook.
 
 The first two kinds have the button “Open in New Window”: you can deal with such a workbook there, and the batch stays
-where it is. The other workbooks of the batch do not wait for it. At the end these files are in the list “Skipped”.
+where it is. The other workbooks of the batch do not wait for it. The section stays on the screen after the copies
+are written.
 
 `.xlsb` workbooks are only compressed.
 
@@ -257,11 +259,11 @@ workbooks remain not started. If the disk runs out of space or the folder disapp
 screen says what to do. An error in one workbook does not stop the others.
 
 At the end you see how many copies of how many were saved, the name of the folder, the sizes before and after, and what
-was removed from the workbooks. Below are the lists: “Not saved” with reasons, “Signed, not saved without your consent”,
-“Nothing to remove without your permission”, “Not started”, “Already compact”,
-“Skipped”, “Not ticked”, “Saved copies”. A workbook goes to “Already compact” and gets no copy if the copy would not be
-smaller. “Show in Finder” opens the folder, “Other Workbooks” starts over. If some copies have macros, run their main
-macros and compare the results.
+was removed from the workbooks. Below are the lists: “Not saved” with reasons, “Need your attention”, “Signed, not saved
+without your consent”, “Nothing to remove without your permission”, “Not started”, “Already compact”, “Not ticked”,
+“Saved copies”. A workbook goes to “Already compact” and gets no copy if the copy would not be smaller. “Show in Finder”
+opens the folder, “Other Workbooks” starts over. If some copies have macros, run their main macros and compare the
+results.
 
 ### Limits
 
@@ -633,6 +635,9 @@ this is added:
   its first filled cell. If a cell already has a note of yours, it stays and no second one is added. When there are very
   many changes, not all of them get notes: the app says how many have none. What was removed cannot have a note: the new
   version does not have those cells.
+
+If a text or a formula is longer than 200 characters, the list, the report and the notes show its beginning and the
+place of the first difference, with an ellipsis for what is left out.
 
 If you do not need a workbook with marks, “Save a Report…” writes the same list to a PDF. A very long list does not go
 into it whole, just like [the analysis report](#analyzing-a-workbook). The command `xlopt compare` with `--report`
@@ -1268,7 +1273,7 @@ as column widths and the look of charts.
 - Both workbooks are only read. `.xlsx`, `.xlsm`, `.xltx` and `.xltm` will do; save an `.xlsb` in Excel as `.xlsx` first.
 - In the copy that `--out` writes, the changes are marked in color, and the first sheet, “Changes”, lists them. Removed rows
   are only on that sheet. It also says how to remove the color and the notes. If nothing was edited, there is no copy.
-- The changed cells of the copy have Excel notes: what was there and what is there now. A cell that already has a note of
+- Changed cells and added or moved rows and columns of the copy have Excel notes. A cell that already has a note of
   its own keeps it and gets no second one. For a copy without notes, use `--no-notes`.
 - If the new version is signed, the signature is not valid in the copy. If the workbook cannot be changed safely, there is
   no copy (code 73), but you can have the report without `--out`.

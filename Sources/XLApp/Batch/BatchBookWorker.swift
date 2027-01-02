@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import XLCore
 import XLModules
+import XLPackage
 import XLReport
 
 /// One workbook of the batch: the analysis and the write (design 8.1). Every call opens the file for itself, and all it
@@ -101,6 +102,24 @@ struct BatchBookWorker: BatchWorker {
 
     private static func session(_ preflight: PreflightResult, _ url: URL) -> OptimizationSession {
         OptimizationSession(preflight: preflight, optimizers: ModuleCatalog.optimizers05, sourceURL: url)
+    }
+
+    // MARK: The names
+
+    /// What the lists of names under the questions are parts of. The file is read anew, and only by the two modules
+    /// that find names and links: nothing of this is kept from the analysis. nil: cancelled, or it is not the workbook
+    /// that was analyzed any more.
+    static func names(of book: BatchBook) async -> NamesListModel? {
+        guard let result = try? await RunnerService(analyzers: []).run(book.url, progress: { _ in }), isRead(result),
+            let preflight = result.preflight, result.file.sha256 == book.sha256
+        else { return nil }
+        let service = SessionService(
+            preflight: preflight, sourceURL: book.url, optimizers: [NameOptimizer(), LinkOptimizer()])
+        let proposal = await service.proposals()
+        guard !Task.isCancelled, let source = await service.listSource() else { return nil }
+        return await NamesListModel(
+            source: source, readers: FileReaders(path: book.url.path) ?? .owner,
+            opportunities: proposal.opportunities)
     }
 
     // MARK: The write

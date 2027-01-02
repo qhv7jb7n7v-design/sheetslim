@@ -119,7 +119,7 @@ private typealias Sample = CompareSamples
         }
         #expect(texts.allSatisfy { $0.count < 500 && $0.contains("…") })
         #expect(texts.map { $0.split(separator: "\n").count } == [3, 2])
-        #expect(texts[0].contains("x\nСтало: …") && texts[0].hasSuffix("y"))
+        #expect(texts[0].contains("слово x\nСтало: слово ") && texts[0].contains("…") && texts[0].hasSuffix("y"))
     }
 
     /// The last ones are left out: looks after everything, rows after the cells, the sheets as they stand.
